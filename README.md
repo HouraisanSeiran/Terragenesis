@@ -34,4 +34,16 @@ print(result.elevation_m.shape)
 5. 岩性与冰川地貌（可选）：`pyramid_lithology`、`pyramid_glacial_relief`；
 6. 径流降尺度：`pyramid_runoff_downscale`（Smith–Barstad 地形降水）。
 
-名称带 `candidate` 的模块是默认关闭的试验选项。完整工程里串联这些步骤的运行脚本和验收数据不在此发行范围。
+名称带 `candidate` 的模块是默认关闭的试验选项。
+
+### 一条命令生成山脉区域
+
+`terrain_pipeline/mountain_region.py` 把上面各步按现行基底的配方串起来：只用世界种子，依次生成板块与造山带网络、P2 构造场（含两次均衡反馈）、大陆基底、60 步瞬态河流下切（带均衡回弹）、碎石搬运和只挖通的洼地修复，不读任何预存数据。在仓库根目录运行：
+
+```sh
+python -m terrain_pipeline.mountain_region --out mountain-demo --size-km 600 --png
+```
+
+输出 `mountain-region.npz`（`bed_m` 高程、`land` 陆地、`lake_id` 湖泊，960 m 格距）、统计 `mountain-region.json`，加 `--png` 时另存晕渲图（需要 matplotlib）。默认种子和原点落在一条主山带上；换 `--seed` 或 `--origin-x-m`、`--origin-z-m` 可以看别处。参考耗时（Windows，2 线程）：600 km 约 2.3 分钟、进程树内存峰值约 0.6 GB；1000 km 约 5 分钟、约 0.7 GB。
+
+窗口作为独立区域求解：四周和海作固定出口，没有窗外的汇水流入。和完整工程 2000 km 全区域的结果相比，山带和海岸线一致，窗口边缘附近有小差异。标定常数只适用于 960 m 格距。

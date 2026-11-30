@@ -264,9 +264,8 @@ def make_conditioning_map(spec, config, *, origin_world_m,
     """Build a conditioning map for one window. **Pure CPU, no model, no GPU.**
 
     Returns a **callable** factory exposing ``sample_raw(i1, j1, i2, j2)``, matching the
-    protocol ``WorldPipeline`` uses: both ``geography_physical.make_physical_map_factory``
-    and ``geography_v5.make_geographic_map_factory`` return a *function* that carries
-    ``.finalize`` (and, in v5, ``.sample_components``). ``sample_raw`` takes **integer
+    protocol ``WorldPipeline`` uses: ``geography_physical.make_physical_map_factory``
+    returns a *function* that carries ``.finalize``. ``sample_raw`` takes **integer
     conditioning indices**, not metres.
 
     Index units matter

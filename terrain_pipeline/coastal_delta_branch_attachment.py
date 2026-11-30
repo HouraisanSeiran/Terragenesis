@@ -44,7 +44,8 @@ def _illegal_intersection(a, b, c, d, positions):
 
 def attach_multicell_branch(state, progress, *, parent_index, fork_index, path_zx,
                             path_xz_m, hydraulic_config, sea_level_m=0.,
-                            max_cut_m=.5, design_fraction=.5, rejoin_index=None):
+                            max_cut_m=.5, design_fraction=.5, rejoin_index=None,
+                            candidate_is_safe=None):
     """Trial an explicitly supplied irregular mesh arm; return state, progress, report.
 
     Failure returns the original objects. The supplied arm starts at the fork;
@@ -92,10 +93,23 @@ def attach_multicell_branch(state, progress, *, parent_index, fork_index, path_z
         if not new_cells or any(c in occupied_nodes for c in new_cells) or (not rejoin and cells[-1] in occupied_nodes):
             return fail('path intersects existing network')
         geometry = progress['route_geometry']
+        source_mode = bool(progress.get('dynamic_plan', {}).get('existing_topology'))
+        if source_mode and (not callable(candidate_is_safe) or progress['dynamic_plan']['lineage']):
+            return fail('source candidate safety callback or new-event budget unavailable')
         mesh = grid_mesh(state.bed_m.shape, x0_m=state.origin_xz_m[0], z0_m=state.origin_xz_m[1],
                          dx_m=state.spacing_m, world_seed=geometry['seed'])
         ids = np.ravel_multi_index(path.T, state.bed_m.shape)
         expected = np.column_stack((mesh.node_x_m[ids], mesh.node_z_m[ids]))
+        if source_mode:
+            saved_positions = {tuple(row[:2]): row[2:] for row in geometry['nodes']}
+            expected[0] = saved_positions[fork]
+            if rejoin:
+                expected[-1] = saved_positions[cells[-1]]
+            ports = [(fork, xy[0])] + ([(cells[-1], xy[-1])] if rejoin else [])
+            for cell, point in ports:
+                actual_cell = tuple(np.floor((point-np.asarray(state.origin_xz_m))/state.spacing_m+.5).astype(int)[::-1])
+                if actual_cell != cell:
+                    return fail('exact source port outside original account cell')
         if (not np.allclose(xy, expected, rtol=0, atol=1e-8)
                 or any(b not in mesh.indices[mesh.indptr[a]:mesh.indptr[a+1]] for a, b in zip(ids, ids[1:]))):
             return fail('path is not valid irregular mesh geometry')
@@ -119,10 +133,32 @@ def attach_multicell_branch(state, progress, *, parent_index, fork_index, path_z
         policy = dynamic['config'] if dynamic else {}
         if dynamic:
             from .coastal_delta_network_plan import _dynamic_policy_identity, _shared_upstream_prefix
-            if _shared_upstream_prefix(routes, parent_index, fork_index):
+            if not source_mode and _shared_upstream_prefix(routes, parent_index, fork_index):
                 return fail('dynamic fork lies on existing child upstream prefix')
             if dynamic.get('policy_identity') != _dynamic_policy_identity(state, progress, policy, hydraulic_config, sea_level_m):
                 return fail('dynamic policy identity differs')
+        if source_mode:
+            from .delta_network_branch_adapter import heading_report, edge_paths, trigger_evidence
+            trigger = trigger_evidence(progress,parent_index,fork_index)
+            if trigger['rise_m'] < policy['min_rise_m']:
+                return fail('source arm lacks fresh standard owned bed rise')
+            before_solution = solve(state, progress, sea_level_m, hydraulic_config)
+            headings = heading_report(progress, parent_index=parent_index, fork_index=fork_index,
+                path_zx=path, path_xz_m=xy, hydraulic=before_solution, rejoin_index=rejoin_index)
+            if not headings['ok']:
+                return fail('source split/confluence heading policy rejected candidate')
+            for old_key, raw_path in edge_paths(progress).items():
+                for a, b in zip(xy, xy[1:]):
+                    for c, d in zip(raw_path, raw_path[1:]):
+                        points = [a,b,c,d]
+                        keys = []
+                        locations = {}
+                        for point in points:
+                            key = next((k for k,v in locations.items() if np.linalg.norm(point-v)<=1e-7),len(locations))
+                            locations.setdefault(key,point)
+                            keys.append(key)
+                        if _illegal_intersection(*keys,locations):
+                            return fail('path crosses or overlaps original source polyline')
         new_edges = set(zip(cells, cells[1:]))
         combined_edges = set(edges) | new_edges
         for a, b in combined_edges:
@@ -172,7 +208,8 @@ def attach_multicell_branch(state, progress, *, parent_index, fork_index, path_z
             max_width_m=params.get('max_width_m', max(section[3], 1.))).width_m)
         widths_by_node = {cell: nominal_width for cell in cells}
         targets = {cell: float(state.bed_m[cell]) for cell in cells}
-        subdivisions = p.get('geological_network', {}).get('footprint_subdivisions', 8)
+        subdivisions = p.get('geological_network', {}).get('footprint_subdivisions',
+            p.get('complex_network', {}).get('footprint_subdivisions', 8))
         ordered, _, _, _, _, _, footprints = _footprint(
             state, state.valid_mask, [cells], [xy], widths_by_node, targets, subdivisions)
         candidates = {node: parts for node, parts in zip(ordered, footprints) if node in new_cells}
@@ -256,13 +293,24 @@ def attach_multicell_branch(state, progress, *, parent_index, fork_index, path_z
         for node in p['hydraulic_sections']['nodes']:
             key = tuple(node[:2])
             reference = design.setdefault(str(key), node[3])
-            node[3] = min(reference, pool.area(key)/node_control_length(p, key, state.spacing_m, metrics))
+            if not source_mode or key in new_cells:
+                node[3] = min(reference, pool.area(key)/node_control_length(p, key, state.spacing_m, metrics))
             if key in new_cells:
                 widths.append(node[3])
         main_widths = p['integrated']['sections']['section_width_m']
         for i, node in enumerate(p['hydraulic_sections']['nodes'][:len(main_widths)]):
             main_widths[i] = node[3]
         trial_state, p = pool.commit(trial_state, p)
+        if source_mode:
+            from .delta_network_branch_adapter import check_candidate_safety
+            candidate = {'path_zx': path.tolist(), 'path_xz_m': xy.tolist(),
+                'parent_index': int(parent_index), 'fork_index': int(fork_index),
+                'new_node_footprints': deepcopy(p['node_footprints'][len(progress['node_footprints']):]),
+                'solid_cut_m3': float(cut_total), 'max_cut_m': max_cut_m,
+                'widths_m': list(widths), 'rejoin_index': rejoin_index,
+                'corridor_node_widths_m': [[*cell, next(n[3] for n in p['hydraulic_sections']['nodes'] if tuple(n[:2])==cell)] for cell in cells]}
+            if not check_candidate_safety(state, progress, candidate, candidate_is_safe):
+                return fail('source protection or water-stock safety callback rejected candidate')
         if not branching.mouth_exterior_faces(trial_state, p, sea_level_m=sea_level_m)[-1]:
             return fail('new mouth has no actual exterior ocean face')
         solution = solve(trial_state, p, sea_level_m, hydraulic_config)
@@ -286,6 +334,14 @@ def attach_multicell_branch(state, progress, *, parent_index, fork_index, path_z
                 return fail('actual effective owned width below minimum')
             actual_arm = {'min_new_edge_q_m3_s': min(arm_q), 'retained_parent_q_m3_s': retained_q,
                           'min_new_effective_width_m': min(effective[c] for c in new_cells)}
+        if source_mode:
+            headings_after = heading_report(p, parent_index=parent_index, fork_index=fork_index,
+                path_zx=path, path_xz_m=xy, hydraulic=solution, rejoin_index=rejoin_index)
+            if not headings_after['ok']:
+                return fail('actual-flow source heading policy rejected candidate')
+            old_faces = branching.mouth_exterior_faces(trial_state, p, sea_level_m=sea_level_m)
+            if not all(old_faces):
+                return fail('source attachment disconnected an existing mouth')
         p['river_hydraulics'] = solution
         p['actual_shares'] = solution['actual_shares']
         p['active'] = solution['active']
@@ -298,6 +354,9 @@ def attach_multicell_branch(state, progress, *, parent_index, fork_index, path_z
                   'parent_index': int(parent_index), 'fork_index': int(fork_index),
                   'fork_zx': list(fork), 'rejoin_zx': list(cells[-1]) if rejoin else None,
                   'actual_arm': actual_arm}
+        if source_mode:
+            report['source_headings'] = headings_after
+            report['source_trigger'] = trigger
         if dynamic:
             p['dynamic_plan']['lineage'].append({'route_index': len(p['routes'])-1,
                 'parent_index': int(parent_index), 'fork_index': int(fork_index),

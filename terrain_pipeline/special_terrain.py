@@ -1,86 +1,35 @@
 """Consolidated special_terrain implementations; numeric expressions preserved."""
 from __future__ import annotations
 from terrain_pipeline.common_infra import file_sha256 as _kernel_file_sha256
-import numpy as _i27_np
-from dataclasses import asdict as _i28_asdict
-from dataclasses import dataclass as _i28_dataclass
-import hashlib as _i28_hashlib
-import json as _i28_json
-import math as _i28_math
-from pathlib import Path as _i28_Path
-import sys as _i28_sys
-import time as _i28_time
-import numpy as _i28_np
-from dataclasses import asdict as _i30_asdict
-from dataclasses import dataclass as _i30_dataclass
-from dataclasses import replace as _i30_replace
-import math as _i30_math
-import numpy as _i30_np
+import numpy as np
+from dataclasses import asdict
+from dataclasses import dataclass
+import hashlib
+import json
+import math
+from pathlib import Path
+import sys
+import time
+from dataclasses import replace
 from terrain_pipeline.common_infra import SOURCE_MAX_CELLS as _i30_MAX_CELLS
-from terrain_pipeline.common_infra import MAX_METADATA as _i30_MAX_METADATA
-from terrain_pipeline.common_infra import identity as _i30_identity
-from terrain_pipeline.common_infra import load_bundle as _i30_load_bundle
-from terrain_pipeline.common_infra import readonly as _i30_readonly
-from terrain_pipeline.common_infra import save_bundle as _i30_save_bundle
-from dataclasses import asdict as _i29_asdict
-from dataclasses import dataclass as _i29_dataclass
-import hashlib as _i29_hashlib
-import json as _i29_json
-import math as _i29_math
-from pathlib import Path as _i29_Path
-import numpy as _i29_np
-from diffusion.geographic_noise import field as _i29_field
-from terrain_pipeline.common_infra import SOURCE_MAX_CELLS as _i29_SOURCE_MAX_CELLS
+from terrain_pipeline.common_infra import MAX_METADATA
+from terrain_pipeline.common_infra import identity
+from terrain_pipeline.common_infra import load_bundle
+from terrain_pipeline.common_infra import readonly
+from terrain_pipeline.common_infra import save_bundle
+from diffusion.geographic_noise import field
+from terrain_pipeline.common_infra import SOURCE_MAX_CELLS
 from terrain_pipeline.common_infra import GRID_MAX_CELLS as _i29_MAX_CELLS
-from terrain_pipeline.common_infra import MAX_METADATA as _i29_MAX_METADATA
-from terrain_pipeline.common_infra import identity as _i29_identity
-from terrain_pipeline.common_infra import readonly as _i29_readonly
-from terrain_pipeline.common_infra import load_bundle as _i29_load_bundle
-from terrain_pipeline.common_infra import save_bundle as _i29_save_bundle
-from terrain_pipeline.common_infra import BoundaryGrid as _i29_BoundaryGrid
-from terrain_pipeline.common_infra import TerrainGrid as _i29_TerrainGrid
-from terrain_pipeline.drainage import accumulate_local_discharge as _i29_accumulate_local_discharge
-from terrain_pipeline.drainage import route_diagnostic as _i29_route_diagnostic
-from terrain_pipeline.surface_rivers.metric_fluvial_morphodynamics import conservative_diffusion_step as _i29_conservative_diffusion_step
-from terrain_pipeline.surface_rivers.metric_fluvial_morphodynamics import phase_record as _i29_phase_record
-from terrain_pipeline.surface_rivers.metric_fluvial_slope_stability import relax_mobile_slopes as _i29_relax_mobile_slopes
-from dataclasses import asdict as _i31_asdict
-from dataclasses import dataclass as _i31_dataclass
-import hashlib as _i31_hashlib
-import importlib as _i31_importlib
-import json as _i31_json
-import math as _i31_math
-from pathlib import Path as _i31_Path
-import numpy as _i31_np
-from dataclasses import asdict as _i32_asdict
-from dataclasses import dataclass as _i32_dataclass
-from importlib.metadata import version as _i32_version
-import hashlib as _i32_hashlib
-import json as _i32_json
-import math as _i32_math
-from pathlib import Path as _i32_Path
-import numpy as _i32_np
-from dataclasses import asdict as _i33_asdict
-from dataclasses import dataclass as _i33_dataclass
-import hashlib as _i33_hashlib
-import importlib as _i33_importlib
-import json as _i33_json
-import math as _i33_math
-from pathlib import Path as _i33_Path
-import sys as _i33_sys
-import numpy as _i33_np
-from dataclasses import asdict as _i34_asdict
-from dataclasses import dataclass as _i34_dataclass
-import hashlib as _i34_hashlib
-import json as _i34_json
-import math as _i34_math
-from pathlib import Path as _i34_Path
-import sys as _i34_sys
-import numpy as _i34_np
-import math as _i35_math
-import numpy as _i35_np
-from terrain_pipeline.common_infra import identity as _i35_identity
-from terrain_pipeline.fine_subgrid import build_fine_geometry as _i35_build_fine_geometry
+from terrain_pipeline.common_infra import BoundaryGrid
+from terrain_pipeline.common_infra import TerrainGrid
+from terrain_pipeline.drainage import accumulate_local_discharge
+from terrain_pipeline.drainage import route_diagnostic
+from terrain_pipeline.surface_rivers.metric_fluvial_morphodynamics import conservative_diffusion_step
+from terrain_pipeline.surface_rivers.metric_fluvial_morphodynamics import phase_record
+from terrain_pipeline.surface_rivers.metric_fluvial_slope_stability import relax_mobile_slopes
+import importlib
+from importlib.metadata import version
+from terrain_pipeline.fine_subgrid import build_fine_geometry
 from terrain_pipeline.hybrid_geometry import ray_hits as _x0_ray_hits
 from terrain_pipeline.hybrid_geometry import seal as _x1_hybrid_cave_geometry_seal
 from terrain_pipeline.hybrid_geometry import signed_volume as _x2_signed_volume
@@ -146,8 +95,8 @@ from terrain_pipeline.hybrid_geometry import excavate as _x70_excavate
 CATEGORY = 'C'
 
 def as_origin(origin):
-    origin = _i27_np.asarray(origin, float)
-    if origin.shape != (3,) or not _i27_np.isfinite(origin).all():
+    origin = np.asarray(origin, float)
+    if origin.shape != (3,) or not np.isfinite(origin).all():
         raise ValueError('finite three-component local origin required')
     return origin
 
@@ -155,8 +104,8 @@ def make_origin_normalizer(DEFAULT_ORIGIN):
     """_origin of uluru_flare/pillars3d: None selects the module default."""
 
     def _origin(origin):
-        origin = DEFAULT_ORIGIN.copy() if origin is None else _i27_np.asarray(origin, float)
-        if origin.shape != (3,) or not _i27_np.isfinite(origin).all():
+        origin = DEFAULT_ORIGIN.copy() if origin is None else np.asarray(origin, float)
+        if origin.shape != (3,) or not np.isfinite(origin).all():
             raise ValueError('finite three-component local origin required')
         return origin
     return _origin
@@ -177,8 +126,8 @@ BASE_KIND = 'synthetic_analytic'
 SOLID_ROLE = 'pillar_field_rock'
 PLATEAU_ROLE = 'plateau'
 PILLAR_ROLE_PREFIX = 'pillar-'
-DEFAULT_ORIGIN = _i28_np.array([0.0, 0.0, 0.0])
-DEFAULT_OUTPUT = _i28_Path('.scratch/special-terrain/l1-preview-20261020/pillars3d')
+DEFAULT_ORIGIN = np.array([0.0, 0.0, 0.0])
+DEFAULT_OUTPUT = Path('.scratch/special-terrain/l1-preview-20261020/pillars3d')
 PROBE_CUBE_EDGE_M = 0.2
 WORLD_FRAME_NOTE = 'witness coordinates are world metres (local mesh frame + local_origin_xyz_m); y is elevation and the model base plane is world y = 0'
 FIGURE_SCOPE = 'display only; a figure is never a certification'
@@ -188,7 +137,7 @@ EXPLICIT_ASSUMPTIONS = ({'name': 'pitch_m', 'value': 30.0, 'grade': 'assumed', '
 DEFAULT_CARVE_BACKOFF = (1.0, 0.7, 0.5, 0.35, 0.22, 0.12, 0.0)
 
 def _finite_float(name, value, *, low=None, high=None):
-    if type(value) is not float or not _i28_math.isfinite(value):
+    if type(value) is not float or not math.isfinite(value):
         raise ValueError('explicit finite float required for ' + name)
     if low is not None and value < low:
         raise ValueError('value below the explicit bound required for ' + name)
@@ -200,11 +149,11 @@ def _pair(name, value):
     if not isinstance(value, tuple) or len(value) != 2:
         raise ValueError('explicit two-component tuple required for ' + name)
     for item in value:
-        if type(item) is not float or not _i28_math.isfinite(item) or item <= 0.0:
+        if type(item) is not float or not math.isfinite(item) or item <= 0.0:
             raise ValueError('positive finite float components required for ' + name)
     return value
 
-@_i28_dataclass(frozen=True)
+@dataclass(frozen=True)
 class PillarParameters:
     """Every dimension is an explicit assumption; no default is a survey value.
 
@@ -270,9 +219,9 @@ class PillarParameters:
             raise ValueError('the finest flute pitch must satisfy SAMPLES_PER_FEATURE = 4 against ring_spacing_m')
         if not isinstance(self.carve_backoff, tuple) or not self.carve_backoff:
             raise ValueError('explicit non-empty carve backoff ladder required')
-        previous = _i28_math.inf
+        previous = math.inf
         for step in self.carve_backoff:
-            if type(step) is not float or not _i28_math.isfinite(step) or (not 0.0 <= step <= 1.0):
+            if type(step) is not float or not math.isfinite(step) or (not 0.0 <= step <= 1.0):
                 raise ValueError('carve backoff steps must be finite floats inside [0, 1]')
             if step > previous:
                 raise ValueError('the carve backoff ladder must not increase')
@@ -299,15 +248,15 @@ def resample_ring(ring, spacing_m):
     is ~11 m: the fixture aliases into a jagged, self-crossing section. The repository states
     the same rule as ``SAMPLES_PER_FEATURE = 4`` in ``metric_special_terrain_forms``.
     """
-    closed = _i28_np.vstack((ring, ring[:1]))
-    steps = _i28_np.linalg.norm(_i28_np.diff(closed, axis=0), axis=1)
-    s = _i28_np.concatenate(([0.0], _i28_np.cumsum(steps)))
+    closed = np.vstack((ring, ring[:1]))
+    steps = np.linalg.norm(np.diff(closed, axis=0), axis=1)
+    s = np.concatenate(([0.0], np.cumsum(steps)))
     total = float(s[-1])
     count = max(8, int(round(total / spacing_m)))
-    target = _i28_np.linspace(0.0, total, count, endpoint=False)
-    x = _i28_np.interp(target, s, closed[:, 0])
-    z = _i28_np.interp(target, s, closed[:, 1])
-    return _i28_np.stack((x, z), axis=1)
+    target = np.linspace(0.0, total, count, endpoint=False)
+    x = np.interp(target, s, closed[:, 0])
+    z = np.interp(target, s, closed[:, 1])
+    return np.stack((x, z), axis=1)
 
 def smooth_ring(ring, passes):
     """Cyclic moving average.
@@ -317,9 +266,9 @@ def smooth_ring(ring, passes):
     which is exactly what carving a wall does -- folds the section through itself. Measured on
     this fixture: unsmoothed, 15 of 16 cells folded 4-16 m above the base; smoothed, none do.
     """
-    out = _i28_np.array(ring, dtype=float)
+    out = np.array(ring, dtype=float)
     for _ in range(int(passes)):
-        out = 0.5 * out + 0.25 * (_i28_np.roll(out, -1, axis=0) + _i28_np.roll(out, 1, axis=0))
+        out = 0.5 * out + 0.25 * (np.roll(out, -1, axis=0) + np.roll(out, 1, axis=0))
     return out
 
 def joint_cells(parameters):
@@ -332,7 +281,7 @@ def joint_cells(parameters):
     from shapely.geometry import Polygon
     from shapely.geometry import box
     from shapely.geometry.polygon import orient
-    rng = _i28_np.random.default_rng(parameters.seed)
+    rng = np.random.default_rng(parameters.seed)
     centres = []
     for row in range(parameters.rows):
         for col in range(parameters.cols):
@@ -340,16 +289,16 @@ def joint_cells(parameters):
             cz = (row - 0.5 * (parameters.rows - 1)) * parameters.pitch_m
             jitter = rng.uniform(-parameters.jitter_fraction, parameters.jitter_fraction, size=2) * parameters.pitch_m
             centres.append((cx + jitter[0], cz + jitter[1]))
-    centres = _i28_np.asarray(centres, dtype=float)
+    centres = np.asarray(centres, dtype=float)
     centres[:, 1] *= parameters.strike_stretch
     half = 0.5 * (max(parameters.rows, parameters.cols) * parameters.pitch_m) * parameters.strike_stretch + 2.0 * parameters.pitch_m
     mirrored = [centres]
     for sign in (-1.0, 1.0):
         for axis in (0, 1):
-            shift = _i28_np.zeros(2)
+            shift = np.zeros(2)
             shift[axis] = sign * 2.0 * half
             mirrored.append(centres + shift)
-    vor = Voronoi(_i28_np.vstack(mirrored))
+    vor = Voronoi(np.vstack(mirrored))
     frame = box(-half, -half, half, half)
     polygons = []
     for index in range(len(centres)):
@@ -362,18 +311,18 @@ def joint_cells(parameters):
         if not cell.is_valid:
             cell = cell.buffer(0.0)
         cell = orient(cell, sign=1.0)
-        ring = resample_ring(_i28_np.asarray(cell.exterior.coords)[:-1], parameters.ring_spacing_m)
+        ring = resample_ring(np.asarray(cell.exterior.coords)[:-1], parameters.ring_spacing_m)
         polygons.append(smooth_ring(ring, parameters.smooth_passes))
     heights = rng.uniform(parameters.height_min_m, parameters.height_max_m, size=len(polygons))
     return (polygons, heights, centres, half)
 
 def _outward_normals(ring):
-    following = _i28_np.roll(ring, -1, axis=0)
-    preceding = _i28_np.roll(ring, 1, axis=0)
+    following = np.roll(ring, -1, axis=0)
+    preceding = np.roll(ring, 1, axis=0)
     tangent = following - preceding
-    normal = _i28_np.stack((tangent[:, 1], -tangent[:, 0]), axis=1)
-    length = _i28_np.linalg.norm(normal, axis=1, keepdims=True)
-    return normal / _i28_np.where(length > 0.0, length, 1.0)
+    normal = np.stack((tangent[:, 1], -tangent[:, 0]), axis=1)
+    length = np.linalg.norm(normal, axis=1, keepdims=True)
+    return normal / np.where(length > 0.0, length, 1.0)
 
 def taper_factor(y, height, taper_fraction):
     """Exact similarity contraction of the section: 上细下粗, thin top over a thick base.
@@ -387,15 +336,15 @@ def taper_factor(y, height, taper_fraction):
     return 1.0 - taper_fraction * (y / height)
 
 def perimeter_arc_length(ring):
-    closed = _i28_np.vstack((ring, ring[:1]))
-    steps = _i28_np.linalg.norm(_i28_np.diff(closed, axis=0), axis=1)
-    return _i28_np.concatenate(([0.0], _i28_np.cumsum(steps)))[:len(ring)]
+    closed = np.vstack((ring, ring[:1]))
+    steps = np.linalg.norm(np.diff(closed, axis=0), axis=1)
+    return np.concatenate(([0.0], np.cumsum(steps)))[:len(ring)]
 
 def ring_area(ring):
     """Absolute shoelace area of a closed (x, z) ring, in m^2."""
-    ring = _i28_np.asarray(ring, float)
+    ring = np.asarray(ring, float)
     x, z = (ring[:, 0], ring[:, 1])
-    return float(abs(_i28_np.sum(x * _i28_np.roll(z, -1) - _i28_np.roll(x, -1) * z) / 2.0))
+    return float(abs(np.sum(x * np.roll(z, -1) - np.roll(x, -1) * z) / 2.0))
 
 def wall_displacement(ring, perimeter_s, y, height, cell_phase, carve, parameters, scale=1.0):
     """Lateral (in-plane) displacement of one wall vertex, along its outward normal.
@@ -406,23 +355,23 @@ def wall_displacement(ring, perimeter_s, y, height, cell_phase, carve, parameter
     applied separately in ``wall_ring_at``, so that it cannot fold the section.
     """
     if not carve:
-        return _i28_np.zeros(len(ring))
-    striation = sum((amplitude * _i28_np.sin(2.0 * _i28_np.pi * y / wavelength + cell_phase) for amplitude, wavelength in zip(parameters.striation_amplitude_m, parameters.striation_wavelength_m)))
-    flute = sum((amplitude * _i28_np.sin(2.0 * _i28_np.pi * perimeter_s / pitch + 1.7 * cell_phase) for amplitude, pitch in zip(parameters.flute_amplitude_m, parameters.flute_pitch_m)))
+        return np.zeros(len(ring))
+    striation = sum((amplitude * np.sin(2.0 * np.pi * y / wavelength + cell_phase) for amplitude, wavelength in zip(parameters.striation_amplitude_m, parameters.striation_wavelength_m)))
+    flute = sum((amplitude * np.sin(2.0 * np.pi * perimeter_s / pitch + 1.7 * cell_phase) for amplitude, pitch in zip(parameters.flute_amplitude_m, parameters.flute_pitch_m)))
     cap = parameters.cap_bulge_m if y >= height - parameters.cap_thickness_m else 0.0
-    return _i28_np.clip(scale * (striation + flute + cap), -parameters.inward_limit_m, parameters.outward_limit_m)
+    return np.clip(scale * (striation + flute + cap), -parameters.inward_limit_m, parameters.outward_limit_m)
 
 def wall_ring_at(ring, perimeter_s, y, height, cell_phase, carve, parameters, scale=1.0):
     """One horizontal wall section: taper first, then the additive carve along the normals."""
     displacement = wall_displacement(ring, perimeter_s, y, height, cell_phase, carve, parameters, scale)
     centre = ring.mean(axis=0)
     contracted = centre + (ring - centre) * taper_factor(y, height, parameters.taper_fraction)
-    return contracted + _outward_normals(contracted) * _i28_np.asarray(displacement)[:, None]
+    return contracted + _outward_normals(contracted) * np.asarray(displacement)[:, None]
 
 def wall_levels(height, substep_m):
-    levels = _i28_np.arange(0.0, height + 1e-09, substep_m)
+    levels = np.arange(0.0, height + 1e-09, substep_m)
     if levels[-1] < height - 1e-09:
-        levels = _i28_np.append(levels, height)
+        levels = np.append(levels, height)
     return levels
 
 def _carved_solid(ring, height, cell_phase, scale, parameters, cell_index, role, origin):
@@ -431,14 +380,14 @@ def _carved_solid(ring, height, cell_phase, scale, parameters, cell_index, role,
     count = len(ring)
     perimeter_s = perimeter_arc_length(ring)
     levels = wall_levels(float(height), parameters.substep_m)
-    walls = _i28_np.empty((len(levels), count, 2))
+    walls = np.empty((len(levels), count, 2))
     for ordinal, y in enumerate(levels):
         section = wall_ring_at(ring, perimeter_s, float(y), float(height), cell_phase, True, parameters, scale)
         polygon = Polygon(section)
         if polygon.is_empty or not polygon.is_valid or (not polygon.exterior.is_simple) or (polygon.area <= 0.0):
             raise ValueError('cell %d level %.1f m' % (cell_index, float(y)))
         walls[ordinal] = section
-    vertices = _i28_np.zeros((len(levels), count, 3))
+    vertices = np.zeros((len(levels), count, 3))
     vertices[:, :, 0] = walls[:, :, 0]
     vertices[:, :, 1] = levels[:, None]
     vertices[:, :, 2] = walls[:, :, 1]
@@ -458,9 +407,9 @@ def _carved_solid(ring, height, cell_phase, scale, parameters, cell_index, role,
     bottom_cap = [[int(value) for value in item] for item in manifold.triangulate([bottom_uv.tolist()], allow_convex=False)]
     top_cap = [[top + int(value) for value in item] for item in manifold.triangulate([top_uv.tolist()], allow_convex=False)]
     for flip_bottom, flip_top in ((False, True), (True, False), (False, False), (True, True)):
-        candidate = _i28_np.asarray(triangles + [[item[0], item[2], item[1]] if flip_bottom else item for item in bottom_cap] + [[item[0], item[2], item[1]] if flip_top else item for item in top_cap], dtype=_i28_np.uint64)
+        candidate = np.asarray(triangles + [[item[0], item[2], item[1]] if flip_bottom else item for item in bottom_cap] + [[item[0], item[2], item[1]] if flip_top else item for item in top_cap], dtype=np.uint64)
         for candid in (candidate, candidate[:, ::-1].copy()):
-            solid = manifold.Manifold(manifold.Mesh64(_i28_np.array(vertices, dtype=_i28_np.float64, order='C', copy=True), candid))
+            solid = manifold.Manifold(manifold.Mesh64(np.array(vertices, dtype=np.float64, order='C', copy=True), candid))
             if solid.status() == manifold.Error.NoError and (not solid.is_empty()) and (solid.volume() > 0.0):
                 from terrain_pipeline.hybrid_geometry import save_manifold as save_manifold
                 return save_manifold(solid, origin, role)
@@ -498,8 +447,8 @@ def plane_section_segments(record, axis, value):
     search is vectorised over triangles, because the carved field has ~2e5 of them and a
     per-triangle Python loop would make a section sweep impractical.
     """
-    vertices = _i28_np.asarray(record['vertices_local_xyz_m'], float) + _i28_np.asarray(record['local_origin_xyz_m'], float)
-    triangles = _i28_np.asarray(record['triangles'], int)
+    vertices = np.asarray(record['vertices_local_xyz_m'], float) + np.asarray(record['local_origin_xyz_m'], float)
+    triangles = np.asarray(record['triangles'], int)
     points = vertices[triangles]
     distances = points[:, :, axis] - float(value)
     keep = [index for index in range(3) if index != axis]
@@ -507,7 +456,7 @@ def plane_section_segments(record, axis, value):
     for first, second in ((0, 1), (1, 2), (2, 0)):
         a, b = (distances[:, first], distances[:, second])
         crossing = (a <= 0.0) & (b >= 0.0) | (b <= 0.0) & (a >= 0.0)
-        selected = _i28_np.nonzero(crossing & (a != b))[0]
+        selected = np.nonzero(crossing & (a != b))[0]
         if not selected.size:
             continue
         fraction = (a[selected] / (a[selected] - b[selected]))[:, None]
@@ -518,11 +467,11 @@ def plane_section_segments(record, axis, value):
     for ordinal in sorted(grouped):
         hits = grouped[ordinal]
         if len(hits) == 2:
-            segments.append((_i28_np.asarray(hits[0], float), _i28_np.asarray(hits[1], float)))
+            segments.append((np.asarray(hits[0], float), np.asarray(hits[1], float)))
         elif len(hits) == 3:
-            unique = sorted({tuple(_i28_np.round(hit, 9)) for hit in hits})
+            unique = sorted({tuple(np.round(hit, 9)) for hit in hits})
             if len(unique) == 2:
-                segments.append((_i28_np.asarray(unique[0], float), _i28_np.asarray(unique[1], float)))
+                segments.append((np.asarray(unique[0], float), np.asarray(unique[1], float)))
     return segments
 
 def section_polygon_count(record, value, axis=1, snap_decimals=6):
@@ -540,9 +489,9 @@ def section_polygon_count(record, value, axis=1, snap_decimals=6):
     segments = plane_section_segments(record, axis, value)
     lines = []
     for first, second in segments:
-        start = _i28_np.round(_i28_np.asarray(first, float), int(snap_decimals))
-        end = _i28_np.round(_i28_np.asarray(second, float), int(snap_decimals))
-        if not _i28_np.array_equal(start, end):
+        start = np.round(np.asarray(first, float), int(snap_decimals))
+        end = np.round(np.asarray(second, float), int(snap_decimals))
+        if not np.array_equal(start, end):
             lines.append(LineString([tuple(start), tuple(end)]))
     return len([item for item in polygonize(lines) if item.area > 0.0])
 
@@ -553,7 +502,7 @@ def simple_section_census(record, height, parameters):
     a plane full of mesh vertices and no triangle can be dropped as degenerate.
     """
     checked, folded = (0, 0)
-    for value in _i28_np.arange(parameters.substep_m * 0.5, float(height) - 1e-09, parameters.substep_m * 2.0):
+    for value in np.arange(parameters.substep_m * 0.5, float(height) - 1e-09, parameters.substep_m * 2.0):
         checked += 1
         if section_polygon_count(record, float(value)) != 1:
             folded += 1
@@ -567,16 +516,16 @@ def winding_number(vertices_local_xyz_m, triangles, point_world_xyz_m, origin):
     outward-oriented solid gives 1.0 for an interior point and 0.0 for an exterior one, so a
     cold reader can recompute containment from the saved record alone.
     """
-    origin = _i28_np.asarray(origin, float)
-    points = _i28_np.asarray(vertices_local_xyz_m, float) + origin - _i28_np.asarray(point_world_xyz_m, float)
+    origin = np.asarray(origin, float)
+    points = np.asarray(vertices_local_xyz_m, float) + origin - np.asarray(point_world_xyz_m, float)
     total = 0.0
-    for triangle in _i28_np.asarray(triangles, int):
+    for triangle in np.asarray(triangles, int):
         first, second, third = (points[index] for index in triangle)
-        lengths = (_i28_np.linalg.norm(first), _i28_np.linalg.norm(second), _i28_np.linalg.norm(third))
-        numerator = float(_i28_np.dot(first, _i28_np.cross(second, third)))
-        denominator = lengths[0] * lengths[1] * lengths[2] + float(_i28_np.dot(first, second)) * lengths[2] + float(_i28_np.dot(second, third)) * lengths[0] + float(_i28_np.dot(third, first)) * lengths[1]
-        total += 2.0 * _i28_math.atan2(numerator, denominator)
-    return total / (4.0 * _i28_math.pi)
+        lengths = (np.linalg.norm(first), np.linalg.norm(second), np.linalg.norm(third))
+        numerator = float(np.dot(first, np.cross(second, third)))
+        denominator = lengths[0] * lengths[1] * lengths[2] + float(np.dot(first, second)) * lengths[2] + float(np.dot(second, third)) * lengths[0] + float(np.dot(third, first)) * lengths[1]
+        total += 2.0 * math.atan2(numerator, denominator)
+    return total / (4.0 * math.pi)
 
 def inside_by_winding(record, point_world_xyz_m, origin):
     winding = winding_number(record['vertices_local_xyz_m'], record['triangles'], point_world_xyz_m, origin)
@@ -589,13 +538,13 @@ def contains_point(solid, world_point, origin):
     the overlap volume in m^3 (0.0 means the point is outside).
     """
     import manifold3d as manifold
-    local = tuple((float(value) for value in _i28_np.asarray(world_point, float) - _i28_np.asarray(origin, float)))
+    local = tuple((float(value) for value in np.asarray(world_point, float) - np.asarray(origin, float)))
     probe = manifold.Manifold.cube((PROBE_CUBE_EDGE_M,) * 3, center=True).translate(local)
     return float((probe ^ solid).volume())
 
 def _origin(origin):
-    origin = DEFAULT_ORIGIN.copy() if origin is None else _i28_np.asarray(origin, float)
-    if origin.shape != (3,) or not _i28_np.isfinite(origin).all():
+    origin = DEFAULT_ORIGIN.copy() if origin is None else np.asarray(origin, float)
+    if origin.shape != (3,) or not np.isfinite(origin).all():
         raise ValueError('finite three-component local origin required')
     return origin
 
@@ -611,7 +560,7 @@ def build(carve=True, parameters=None, origin=None):
         raise ValueError('explicit PillarParameters required')
     origin = _origin(origin)
     polygons, heights, centres, half_extent = joint_cells(parameters)
-    phases = _i28_np.random.default_rng(parameters.seed + 7).uniform(0.0, 2.0 * _i28_math.pi, size=len(polygons))
+    phases = np.random.default_rng(parameters.seed + 7).uniform(0.0, 2.0 * math.pi, size=len(polygons))
     records, roles, scales, sections = ([], [], [], [])
     for index, (ring, height) in enumerate(zip(polygons, heights)):
         role = '%s%02d' % (PILLAR_ROLE_PREFIX, index)
@@ -623,9 +572,9 @@ def build(carve=True, parameters=None, origin=None):
         sections.append({'role': role, 'height_m': float(height), 'sections_checked': checked, 'sections_folded': folded})
     base_ring = [[-half_extent, -half_extent], [half_extent, -half_extent], [half_extent, half_extent], [-half_extent, half_extent]]
     base = _x8_polygon_prism_record(base_ring, -parameters.base_thickness_m, 0.0, origin, PLATEAU_ROLE)
-    start = _i28_time.time()
+    start = time.time()
     result, meshes = _x7_combine(records + [base], origin, SOLID_ROLE, _x4_BooleanParameters())
-    elapsed = _i28_time.time() - start
+    elapsed = time.time() - start
     solid = _x9_solid_from_record(meshes[SOLID_ROLE], SOLID_ROLE)
     witnesses = field_witnesses(solid, meshes[SOLID_ROLE], polygons, heights, centres, records, roles, parameters, origin, sections)
     footprints = [{'index': index, 'role': roles[index], 'height_m': float(heights[index]), 'carve_scale': float(scales[index]), 'signed_volume_m3': float(records[index]['signed_volume_m3']), 'centre_xz_m': [float(polygons[index].mean(axis=0)[0]), float(polygons[index].mean(axis=0)[1])], 'base_ring_xz_m': [[float(point[0]), float(point[1])] for point in polygons[index]], 'ring_area_m2': ring_area(polygons[index])} for index in range(len(records))]
@@ -639,14 +588,14 @@ def field_witnesses(solid, union, polygons, heights, centres, records, roles, pa
     volume census. All coordinates are **world metres**.
     """
     axis_x, axis_z = (float(origin[0]), float(origin[2]))
-    tall = int(_i28_np.argmax(heights))
+    tall = int(np.argmax(heights))
     tall_centre = polygons[tall].mean(axis=0)
     tall_height = float(heights[tall])
     if parameters.cols >= 2:
         left, right = (0, 1)
     else:
         left, right = (0, parameters.cols if len(centres) > 1 else 0)
-    gap_xz = 0.5 * (centres[left] + centres[right]) if right != left else centres[0] + _i28_np.array([0.5 * parameters.pitch_m, 0.0])
+    gap_xz = 0.5 * (centres[left] + centres[right]) if right != left else centres[0] + np.array([0.5 * parameters.pitch_m, 0.0])
     gap_height = min(float(heights[left]), float(heights[right]))
     gap_xyz = [float(gap_xz[0]) + axis_x, gap_height / 3.0, float(gap_xz[1]) + axis_z]
     gap_top = [gap_xyz[0], parameters.height_max_m + 50.0, gap_xyz[2]]
@@ -659,10 +608,10 @@ def field_witnesses(solid, union, polygons, heights, centres, records, roles, pa
     far_inside, far_winding = inside_by_winding(union, far_xyz, origin)
     gap_hits = _x0_ray_hits(solid, gap_bottom, gap_top, origin)
     shaft_hits = _x0_ray_hits(solid, [inside_xyz[0], 1.0, inside_xyz[2]], shaft_top, origin)
-    top_hit = max((hit['position_xyz_m'][1] for hit in shaft_hits), default=-_i28_math.inf)
+    top_hit = max((hit['position_xyz_m'][1] for hit in shaft_hits), default=-math.inf)
     components = _x6_census(solid)
     base_delta = min((abs(float(centre[0]) - float(gap_xz[0])) for centre in centres))
-    return {'inter_pillar_gap_is_void': {'method': 'Solid.winding', 'solid_role': SOLID_ROLE, 'point_xyz_m': gap_xyz, 'expected_inside': False, 'verdict': bool(not gap_inside), 'claim': 'the open vertical joint between two neighbouring pillars carries no rock, so the field really is a set of separate bodies rather than one mass', 'observed': {'winding': gap_winding, 'inside': gap_inside}, 'probe_cube_intersection_volume_m3': contains_point(solid, gap_xyz, origin), 'neighbour_roles': [roles[left], roles[right]], 'neighbour_heights_m': [float(heights[left]), float(heights[right])], 'joint_gap_m': parameters.joint_gap_m, 'distance_to_nearest_seed_m': float(base_delta)}, 'control_point_inside_pillar': {'method': 'Solid.winding', 'solid_role': SOLID_ROLE, 'point_xyz_m': inside_xyz, 'expected_inside': True, 'verdict': bool(inside_inside), 'claim': 'control: the centroid of the tallest pillar at half its height is inside the union, so the void verdict above is not vacuous', 'observed': {'winding': inside_winding, 'inside': inside_inside}, 'pillar_role': roles[tall], 'pillar_height_m': tall_height, 'probe_cube_intersection_volume_m3': contains_point(solid, inside_xyz, origin)}, 'control_point_far_outside': {'method': 'Solid.winding', 'solid_role': SOLID_ROLE, 'point_xyz_m': far_xyz, 'expected_inside': False, 'verdict': bool(not far_inside), 'claim': 'control: a point well outside the field footprint is outside the union', 'observed': {'winding': far_winding, 'inside': far_inside}, 'probe_cube_intersection_volume_m3': contains_point(solid, far_xyz, origin)}, 'vertical_ray_from_gap_leaves_field_without_hitting_rock': {'method': 'Manifold.ray_cast', 'solid_role': SOLID_ROLE, 'from_xyz_m': gap_bottom, 'to_xyz_m': gap_top, 'expected_hit_count': 0, 'verdict': bool(len(gap_hits) == 0), 'claim': 'a segment rising through the inter-pillar joint from 1 m to above the tallest pillar never meets rock: the joint is open all the way up', 'observed': {'hit_count': len(gap_hits), 'hits': gap_hits}}, 'vertical_ray_from_pillar_base_hits_top_cap': {'method': 'Manifold.ray_cast', 'solid_role': SOLID_ROLE, 'from_xyz_m': [inside_xyz[0], 1.0, inside_xyz[2]], 'to_xyz_m': shaft_top, 'expected_minimum_hit_count': 1, 'verdict': bool(len(shaft_hits) >= 1 and _i28_math.isfinite(top_hit) and (abs(top_hit - tall_height) <= 2.0)), 'claim': 'a segment rising inside the tallest pillar leaves the solid at its own top elevation, so the pillar really is a closed column of that height', 'observed': {'hit_count': len(shaft_hits), 'highest_hit_y_m': top_hit, 'pillar_height_m': tall_height, 'hits': [{'face_id': hit['face_id'], 'distance': hit['distance'], 'position_xyz_m': hit['position_xyz_m']} for hit in shaft_hits]}}, 'union_single_connected_component': {'method': 'Mesh64_boolean', 'operation': 'add', 'input_roles': [PLATEAU_ROLE] + roles, 'expected_rock_after_m3': union['signed_volume_m3'], 'expected_removed_m3': 0.0, 'verdict': bool(components == 1), 'claim': 'the base plateau touches every pillar at y = 0, so the field is one connected closed solid rather than a bag of loose columns', 'observed': {'component_count': components, 'declared_minimum_components': 1, 'assembled_volume_m3': union['signed_volume_m3']}}, 'every_horizontal_section_is_simple': {'method': 'Shapely.section', 'axis': 'y', 'solid_roles': roles, 'verdict': bool(all((item['sections_folded'] == 0 and item['sections_checked'] > 0 for item in sections))), 'claim': 'every horizontal section of every pillar, taken from the saved mesh and stitched back into polygons, is a single simple polygon: no carved wall folds through itself', 'sections_checked': int(sum((item['sections_checked'] for item in sections))), 'sections_folded': int(sum((item['sections_folded'] for item in sections))), 'every_section_simple': bool(all((item['sections_folded'] == 0 for item in sections))), 'section_endpoint_snap_m': 1e-06, 'method_note': 'a section crossing on a shared vertical edge is computed twice, from the two triangles meeting there, and the two results differ by ~1e-11 m; Shapely polygonize needs exactly equal endpoints, so the endpoints are snapped to 1e-6 m before stitching. Without that snap a perfectly straight prism reports zero polygons -- a false negative, not a fold', 'per_pillar': [dict(item) for item in sections]}}
+    return {'inter_pillar_gap_is_void': {'method': 'Solid.winding', 'solid_role': SOLID_ROLE, 'point_xyz_m': gap_xyz, 'expected_inside': False, 'verdict': bool(not gap_inside), 'claim': 'the open vertical joint between two neighbouring pillars carries no rock, so the field really is a set of separate bodies rather than one mass', 'observed': {'winding': gap_winding, 'inside': gap_inside}, 'probe_cube_intersection_volume_m3': contains_point(solid, gap_xyz, origin), 'neighbour_roles': [roles[left], roles[right]], 'neighbour_heights_m': [float(heights[left]), float(heights[right])], 'joint_gap_m': parameters.joint_gap_m, 'distance_to_nearest_seed_m': float(base_delta)}, 'control_point_inside_pillar': {'method': 'Solid.winding', 'solid_role': SOLID_ROLE, 'point_xyz_m': inside_xyz, 'expected_inside': True, 'verdict': bool(inside_inside), 'claim': 'control: the centroid of the tallest pillar at half its height is inside the union, so the void verdict above is not vacuous', 'observed': {'winding': inside_winding, 'inside': inside_inside}, 'pillar_role': roles[tall], 'pillar_height_m': tall_height, 'probe_cube_intersection_volume_m3': contains_point(solid, inside_xyz, origin)}, 'control_point_far_outside': {'method': 'Solid.winding', 'solid_role': SOLID_ROLE, 'point_xyz_m': far_xyz, 'expected_inside': False, 'verdict': bool(not far_inside), 'claim': 'control: a point well outside the field footprint is outside the union', 'observed': {'winding': far_winding, 'inside': far_inside}, 'probe_cube_intersection_volume_m3': contains_point(solid, far_xyz, origin)}, 'vertical_ray_from_gap_leaves_field_without_hitting_rock': {'method': 'Manifold.ray_cast', 'solid_role': SOLID_ROLE, 'from_xyz_m': gap_bottom, 'to_xyz_m': gap_top, 'expected_hit_count': 0, 'verdict': bool(len(gap_hits) == 0), 'claim': 'a segment rising through the inter-pillar joint from 1 m to above the tallest pillar never meets rock: the joint is open all the way up', 'observed': {'hit_count': len(gap_hits), 'hits': gap_hits}}, 'vertical_ray_from_pillar_base_hits_top_cap': {'method': 'Manifold.ray_cast', 'solid_role': SOLID_ROLE, 'from_xyz_m': [inside_xyz[0], 1.0, inside_xyz[2]], 'to_xyz_m': shaft_top, 'expected_minimum_hit_count': 1, 'verdict': bool(len(shaft_hits) >= 1 and math.isfinite(top_hit) and (abs(top_hit - tall_height) <= 2.0)), 'claim': 'a segment rising inside the tallest pillar leaves the solid at its own top elevation, so the pillar really is a closed column of that height', 'observed': {'hit_count': len(shaft_hits), 'highest_hit_y_m': top_hit, 'pillar_height_m': tall_height, 'hits': [{'face_id': hit['face_id'], 'distance': hit['distance'], 'position_xyz_m': hit['position_xyz_m']} for hit in shaft_hits]}}, 'union_single_connected_component': {'method': 'Mesh64_boolean', 'operation': 'add', 'input_roles': [PLATEAU_ROLE] + roles, 'expected_rock_after_m3': union['signed_volume_m3'], 'expected_removed_m3': 0.0, 'verdict': bool(components == 1), 'claim': 'the base plateau touches every pillar at y = 0, so the field is one connected closed solid rather than a bag of loose columns', 'observed': {'component_count': components, 'declared_minimum_components': 1, 'assembled_volume_m3': union['signed_volume_m3']}}, 'every_horizontal_section_is_simple': {'method': 'Shapely.section', 'axis': 'y', 'solid_roles': roles, 'verdict': bool(all((item['sections_folded'] == 0 and item['sections_checked'] > 0 for item in sections))), 'claim': 'every horizontal section of every pillar, taken from the saved mesh and stitched back into polygons, is a single simple polygon: no carved wall folds through itself', 'sections_checked': int(sum((item['sections_checked'] for item in sections))), 'sections_folded': int(sum((item['sections_folded'] for item in sections))), 'every_section_simple': bool(all((item['sections_folded'] == 0 for item in sections))), 'section_endpoint_snap_m': 1e-06, 'method_note': 'a section crossing on a shared vertical edge is computed twice, from the two triangles meeting there, and the two results differ by ~1e-11 m; Shapely polygonize needs exactly equal endpoints, so the endpoints are snapped to 1e-6 m before stitching. Without that snap a perfectly straight prism reports zero polygons -- a false negative, not a fold', 'per_pillar': [dict(item) for item in sections]}}
 
 def volume_account(geometry, plain_geometry):
     """The saved volumes, accounted for without any implicit fill.
@@ -682,7 +631,7 @@ def variant_summary(geometry):
 
 def _library_versions():
     from importlib.metadata import version
-    return {'manifold3d': version('manifold3d'), 'numpy': _i28_np.__version__, 'scipy': version('scipy'), 'shapely': version('shapely')}
+    return {'manifold3d': version('manifold3d'), 'numpy': np.__version__, 'scipy': version('scipy'), 'shapely': version('shapely')}
 
 def _derived(parameters):
     return {'pillar_count': parameters.pillar_count, 'height_band_m': list(parameters.height_band_m), 'footprint_half_extent_m': parameters.footprint_half_extent_m, 'base_footprint_extent_m': 2.0 * parameters.footprint_half_extent_m, 'maximum_taper_contraction_fraction': parameters.taper_fraction, 'cap_fraction_of_shortest_pillar': parameters.cap_thickness_m / parameters.height_min_m, 'joint_gap_m': parameters.joint_gap_m, 'half_joint_gap_m': 0.5 * parameters.joint_gap_m, 'striation_levels': len(parameters.striation_amplitude_m), 'flute_levels': len(parameters.flute_amplitude_m), 'carve_backoff_steps': len(parameters.carve_backoff), 'wall_levels_of_tallest_pillar': int(len(wall_levels(parameters.height_max_m, parameters.substep_m)))}
@@ -693,28 +642,27 @@ def report(parameters=None, origin=None, output_directory=None, carve=True, comp
     ``compare`` builds the uncarved variant too; the report always carries the plain summary
     because the difference between the two is the only honest statement of what VDM added.
     """
-    if output_directory is not None:
-        raise NotImplementedError("Figure rendering is outside the core distribution.")
+    raise NotImplementedError("This adapter requires the private development tools.")
     carved = build(True, parameters, origin)
     plain = carved if not compare else build(False, carved['parameters'], carved['origin'])
     primary = carved if carve else plain
     parameters = primary['parameters']
     origin = primary['origin']
-    figures = []
-    record = {'schema': REPORT_SCHEMA, 'algorithm': ALGORITHM, 'status': 'candidate', 'parent_algorithm': PARENT_ALGORITHM, 'supersedes': dict(SUPERSEDES), 'synthetic_base': {'kind': BASE_KIND, 'note': 'the base plateau is analytic geometry, not TD native terrain and not surveyed'}, 'world_frame': WORLD_FRAME_NOTE, 'local_origin_xyz_m': [float(value) for value in origin], 'parameters': _i28_asdict(parameters), 'derived': _derived(parameters), 'explicit_assumptions': [dict(item) for item in EXPLICIT_ASSUMPTIONS], 'geology_note': GEOLOGY_NOTE, 'solids': {role: dict(mesh) for role, mesh in primary['solids'].items()}, 'pillar_pins': [dict(item) for item in primary['pillar_pins']], 'pillar_footprints': [dict(item) for item in primary['pillar_footprints']], 'level_schedule': dict(primary['level_schedule']), 'plateau_ring_xz_m': [list(point) for point in primary['plateau_ring_xz_m']], 'plateau_bottom_y_m': float(primary['plateau_bottom_y_m']), 'plateau_top_y_m': float(primary['plateau_top_y_m']), 'boolean': primary['result'], 'witnesses': primary['witnesses'], 'volume_account': volume_account(carved, plain), 'variants': {'primary': 'vdm_carved_walls' if carve else 'plain_prisms', 'plain_prisms': variant_summary(plain), 'vdm_carved_walls': variant_summary(carved)}, 'flags': {flag: False for flag in _x5_FLAGS}, 'library_versions': _library_versions(), 'figures': figures, 'figure_scope': FIGURE_SCOPE, 'sampled_not_native_exact': True, 'water_generated': False}
+    figures = [] if output_directory is None else render(primary, output_directory)
+    record = {'schema': REPORT_SCHEMA, 'algorithm': ALGORITHM, 'status': 'candidate', 'parent_algorithm': PARENT_ALGORITHM, 'supersedes': dict(SUPERSEDES), 'synthetic_base': {'kind': BASE_KIND, 'note': 'the base plateau is analytic geometry, not TD native terrain and not surveyed'}, 'world_frame': WORLD_FRAME_NOTE, 'local_origin_xyz_m': [float(value) for value in origin], 'parameters': asdict(parameters), 'derived': _derived(parameters), 'explicit_assumptions': [dict(item) for item in EXPLICIT_ASSUMPTIONS], 'geology_note': GEOLOGY_NOTE, 'solids': {role: dict(mesh) for role, mesh in primary['solids'].items()}, 'pillar_pins': [dict(item) for item in primary['pillar_pins']], 'pillar_footprints': [dict(item) for item in primary['pillar_footprints']], 'level_schedule': dict(primary['level_schedule']), 'plateau_ring_xz_m': [list(point) for point in primary['plateau_ring_xz_m']], 'plateau_bottom_y_m': float(primary['plateau_bottom_y_m']), 'plateau_top_y_m': float(primary['plateau_top_y_m']), 'boolean': primary['result'], 'witnesses': primary['witnesses'], 'volume_account': volume_account(carved, plain), 'variants': {'primary': 'vdm_carved_walls' if carve else 'plain_prisms', 'plain_prisms': variant_summary(plain), 'vdm_carved_walls': variant_summary(carved)}, 'flags': {flag: False for flag in _x5_FLAGS}, 'library_versions': _library_versions(), 'figures': figures, 'figure_scope': FIGURE_SCOPE, 'sampled_not_native_exact': True, 'water_generated': False}
     _x1_hybrid_cave_geometry_seal(record)
     return (record, {'carved': carved, 'plain': plain, 'primary': primary, 'solid': primary['solid'], 'origin': origin, 'parameters': parameters, 'solids': primary['solids'], 'result': primary['result'], 'witnesses': primary['witnesses'], 'polygons': primary['polygons'], 'centres': primary['centres'], 'heights': primary['heights'], 'scales': primary['scales'], 'sections': primary['sections'], 'pillar_records': primary['pillar_records'], 'pillar_footprints': primary['pillar_footprints'], 'level_schedule': primary['level_schedule'], 'plateau_ring_xz_m': primary['plateau_ring_xz_m'], 'plateau_bottom_y_m': primary['plateau_bottom_y_m'], 'plateau_top_y_m': primary['plateau_top_y_m']})
 
 def encode_report(record):
     """Compact, key-sorted, NaN-refusing JSON bytes; identical input gives identical bytes."""
-    return _i28_json.dumps(record, sort_keys=True, separators=(',', ':'), allow_nan=False).encode('utf-8')
+    return json.dumps(record, sort_keys=True, separators=(',', ':'), allow_nan=False).encode('utf-8')
 
 def report_identity(record):
     return _x10_identity({key: value for key, value in record.items() if key != 'identity_sha256'})
 
 def write_report(path, parameters=None, origin=None, output_directory=None, carve=True, compare=True):
     record, geometry = report(parameters, origin, output_directory, carve, compare)
-    path = _i28_Path(path)
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(encode_report(record))
     return (record, geometry)
@@ -724,9 +672,9 @@ def save_arrays(directory, geometry):
     saved = []
     for label, item in (('plain', geometry['plain']), ('carved', geometry['carved'])):
         record = item['solids'][SOLID_ROLE]
-        path = _i28_Path(directory) / (label + '.npz')
-        _i28_np.savez_compressed(path, vertices_local_xyz_m=_i28_np.asarray(record['vertices_local_xyz_m'], _i28_np.float64), triangles=_i28_np.asarray(record['triangles'], _i28_np.int64), local_origin_xyz_m=_i28_np.asarray(record['local_origin_xyz_m'], _i28_np.float64), signed_volume_m3=_i28_np.asarray([record['signed_volume_m3']], _i28_np.float64), identity_sha256=_i28_np.asarray([record['identity_sha256']]), role=_i28_np.asarray([SOLID_ROLE]))
-        saved.append({'name': path.name, 'path': path.as_posix(), 'sha256': _i28_hashlib.sha256(path.read_bytes()).hexdigest(), 'vertices': len(record['vertices_local_xyz_m']), 'triangles': len(record['triangles']), 'signed_volume_m3': float(record['signed_volume_m3']), 'mesh_identity_sha256': record['identity_sha256']})
+        path = Path(directory) / (label + '.npz')
+        np.savez_compressed(path, vertices_local_xyz_m=np.asarray(record['vertices_local_xyz_m'], np.float64), triangles=np.asarray(record['triangles'], np.int64), local_origin_xyz_m=np.asarray(record['local_origin_xyz_m'], np.float64), signed_volume_m3=np.asarray([record['signed_volume_m3']], np.float64), identity_sha256=np.asarray([record['identity_sha256']]), role=np.asarray([SOLID_ROLE]))
+        saved.append({'name': path.name, 'path': path.as_posix(), 'sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'vertices': len(record['vertices_local_xyz_m']), 'triangles': len(record['triangles']), 'signed_volume_m3': float(record['signed_volume_m3']), 'mesh_identity_sha256': record['identity_sha256']})
     return saved
 METRIC_FORMS_SCHEMA = 'metric-special-terrain-v1'
 METRIC_FORMS_ALGORITHM = 'special-terrain-field-forms-v1'
@@ -740,10 +688,10 @@ METRIC_FORMS_GRADES = frozenset({'verified', 'secondary', 'assumed'})
 PARAMETER_SOURCES = {'volcanic_plug': {'height_m': ('verified', 'parameters-and-sources.md#1 devils-tower NPS 264 m'), 'radius_x_m': ('secondary', 'parameters-and-sources.md#2 base diameter 305 m'), 'flat_top_fraction': ('secondary', 'parameters-and-sources.md#2 top/base 84/305'), 'joint_texture': ('verified', 'parameters-and-sources.md#1 3..7 sided columns, not modelled in v1')}, 'inselberg': {'height_m': ('secondary', 'parameters-and-sources.md#2 uluru 348 m, 335 m variant unresolved'), 'radius_x_m': ('secondary', 'parameters-and-sources.md#2 length 3.6 km'), 'radius_z_m': ('secondary', 'parameters-and-sources.md#2 perimeter 9.0..9.4 km implies half width ~1.0 km'), 'wall_band': ('assumed', 'parameters-and-sources.md#4.2 steep wall distribution')}, 'sandstone_pillar_field': {'height_m': ('secondary', 'parameters-and-sources.md#2 tens of metres to 400 m'), 'height_band': ('assumed', 'parameters-and-sources.md#4.3 sampling gate truncates the tall end'), 'radius_m': ('assumed', 'parameters-and-sources.md#3 base diameter not obtained'), 'pitch_m': ('assumed', 'parameters-and-sources.md#3 pillar spacing not obtained'), 'iron_cap_m': ('secondary', 'parameters-and-sources.md#2 about 30 m cap, not modelled in v1')}, 'karst_tower_field': {'height_m': ('secondary', 'parameters-and-sources.md#2 tens to 200+ m'), 'radius_m': ('assumed', 'parameters-and-sources.md#3 base diameter not obtained'), 'pitch_m': ('assumed', 'parameters-and-sources.md#3 peak spacing not obtained')}}
 
 def _metric_forms_finite_number(value, name, *, positive=False):
-    if type(value) not in (int, float) or not _i30_math.isfinite(value) or (positive and value <= 0):
+    if type(value) not in (int, float) or not math.isfinite(value) or (positive and value <= 0):
         raise ValueError(f'invalid {name}')
 
-@_i30_dataclass(frozen=True)
+@dataclass(frozen=True)
 class FormTarget:
     """One landform centre in the chart frame.
 
@@ -773,7 +721,7 @@ class FormTarget:
         if not isinstance(self.source_ref, str) or not self.source_ref.strip():
             raise ValueError('target source reference required')
 
-@_i30_dataclass(frozen=True)
+@dataclass(frozen=True)
 class SpecialFormRecipe:
     """Chart extent, spacing and target list for one special terrain form kind.
 
@@ -840,7 +788,7 @@ def pillar_field_targets(*, prefix, rows, cols, pitch_m, seed, radius_m, height_
     _metric_forms_finite_number(jitter_fraction, 'jitter fraction')
     if not 0.0 <= jitter_fraction < 0.5:
         raise ValueError('jitter fraction must stay below half a pitch')
-    rng = _i30_np.random.default_rng(seed)
+    rng = np.random.default_rng(seed)
     targets = []
     for row in range(rows):
         for col in range(cols):
@@ -868,22 +816,22 @@ def analytic_base_chart(*, size_x_m, size_z_m, spacing_m, base_elevation_m=0.0, 
     rows, cols = (int(round(rows_exact)) + 1, int(round(cols_exact)) + 1)
     if rows < 3 or cols < 3 or rows * cols > _i30_MAX_CELLS:
         raise ValueError('analytic base chart outside cell budget')
-    x = (_i30_np.arange(cols) - 0.5 * (cols - 1)) * spacing_m
-    z = (_i30_np.arange(rows) - 0.5 * (rows - 1)) * spacing_m
-    reference = _i30_np.zeros((rows, cols, 3), dtype=_i30_np.float64)
+    x = (np.arange(cols) - 0.5 * (cols - 1)) * spacing_m
+    z = (np.arange(rows) - 0.5 * (rows - 1)) * spacing_m
+    reference = np.zeros((rows, cols, 3), dtype=np.float64)
     reference[:, :, 0] = x[None, :]
     reference[:, :, 2] = z[:, None]
     reference[:, :, 1] = base_elevation_m + slope_x * x[None, :] + slope_z * z[:, None]
-    if not _i30_np.isfinite(reference).all():
+    if not np.isfinite(reference).all():
         raise ValueError('nonfinite analytic base chart')
     return reference
 
 def _adjacent_spacing(reference):
     horizontal = reference[:, :, (0, 2)]
-    adjacent = _i30_np.concatenate((_i30_np.linalg.norm(_i30_np.diff(horizontal, axis=0), axis=2).ravel(), _i30_np.linalg.norm(_i30_np.diff(horizontal, axis=1), axis=2).ravel()))
-    if not _i30_np.isfinite(adjacent).all() or _i30_np.any(adjacent <= 0):
+    adjacent = np.concatenate((np.linalg.norm(np.diff(horizontal, axis=0), axis=2).ravel(), np.linalg.norm(np.diff(horizontal, axis=1), axis=2).ravel()))
+    if not np.isfinite(adjacent).all() or np.any(adjacent <= 0):
         raise ValueError('invalid adjacent horizontal chart spacing')
-    return (float(_i30_np.min(adjacent)), float(_i30_np.max(adjacent)))
+    return (float(np.min(adjacent)), float(np.max(adjacent)))
 
 def _check_sampling_scale(recipe, reference):
     """Field analogue of the VDM wavelength gate: the narrowest wall band decides."""
@@ -913,20 +861,20 @@ def _relief(reference, recipe):
     z = reference[:, :, 2]
     flat_top = PROFILES[recipe.kind]
     band = 1.0 - flat_top
-    relief = _i30_np.full(reference.shape[:2], -_i30_np.inf, dtype=_i30_np.float64)
+    relief = np.full(reference.shape[:2], -np.inf, dtype=np.float64)
     for target in recipe.targets:
         across = (x - target.center_x_m) / target.radius_x_m
         along = (z - target.center_z_m) / target.radius_z_m
-        radial = _i30_np.sqrt(across * across + along * along)
+        radial = np.sqrt(across * across + along * along)
         profile = _x14_smooth((1.0 - radial) / band)
-        relief = _i30_np.maximum(relief, target.base_elevation_m + target.height_m * profile)
-    if not _i30_np.isfinite(relief).all():
+        relief = np.maximum(relief, target.base_elevation_m + target.height_m * profile)
+    if not np.isfinite(relief).all():
         raise ValueError('nonfinite special terrain relief')
     return relief
 
 def _recipe_record(recipe):
-    record = _i30_asdict(recipe)
-    return {**record, 'targets': [_i30_asdict(target) for target in recipe.targets]}
+    record = asdict(recipe)
+    return {**record, 'targets': [asdict(target) for target in recipe.targets]}
 
 def _parse_recipe_record(record):
     if not isinstance(record, dict) or set(record) != {'kind', 'size_x_m', 'size_z_m', 'spacing_m', 'collar_margin_m', 'targets', 'seed'}:
@@ -939,11 +887,11 @@ def build_special_form_vdm(reference_xyz_m, *, recipe: SpecialFormRecipe, protec
         raise ValueError('SpecialFormRecipe required')
     if base_kind not in BASE_KINDS:
         raise ValueError('invalid base kind')
-    reference = _i30_np.asarray(reference_xyz_m)
-    if reference.ndim != 3 or reference.shape[2] != 3 or min(reference.shape[:2]) < 3 or (reference.shape[0] * reference.shape[1] > _i30_MAX_CELLS) or (reference.dtype.kind not in 'fiu') or (not _i30_np.isfinite(reference).all()):
+    reference = np.asarray(reference_xyz_m)
+    if reference.ndim != 3 or reference.shape[2] != 3 or min(reference.shape[:2]) < 3 or (reference.shape[0] * reference.shape[1] > _i30_MAX_CELLS) or (reference.dtype.kind not in 'fiu') or (not np.isfinite(reference).all()):
         raise ValueError('invalid metric special terrain reference chart')
-    reference = _i30_np.array(reference, dtype=_i30_np.float64, copy=True)
-    mask = _i30_np.asarray(protected_mask)
+    reference = np.array(reference, dtype=np.float64, copy=True)
+    mask = np.asarray(protected_mask)
     if mask.shape != reference.shape[:2] or mask.dtype != bool:
         raise ValueError('protected_mask must be a boolean chart')
     for name, value in (('source_identity', source_identity), ('protection_identity', protection_identity)):
@@ -952,19 +900,19 @@ def build_special_form_vdm(reference_xyz_m, *, recipe: SpecialFormRecipe, protec
     _check_sampling_scale(recipe, reference)
     _check_target_containment(recipe, reference)
     bed = reference[:, :, 1]
-    displacement = _i30_np.zeros_like(reference)
-    displacement[:, :, 1] = _i30_np.maximum(_relief(reference, recipe) - bed, 0.0)
+    displacement = np.zeros_like(reference)
+    displacement[:, :, 1] = np.maximum(_relief(reference, recipe) - bed, 0.0)
     displacement[mask] = 0
     displacement[0] = displacement[-1] = 0
     displacement[:, 0] = displacement[:, -1] = 0
     vertices = (reference + displacement).reshape(-1, 3)
-    if not _i30_np.isfinite(vertices).all():
+    if not np.isfinite(vertices).all():
         raise ValueError('nonfinite special terrain position')
     triangles = _x15_triangles(*mask.shape)
     _x13_check_mesh(vertices, triangles)
-    arrays = {'reference_xyz_m': _i30_readonly(reference), 'displacement_xyz_m': _i30_readonly(displacement), 'vertices_xyz_m': _i30_readonly(vertices), 'triangles': _i30_readonly(triangles), 'protected_mask': _i30_readonly(mask)}
+    arrays = {'reference_xyz_m': readonly(reference), 'displacement_xyz_m': readonly(displacement), 'vertices_xyz_m': readonly(vertices), 'triangles': readonly(triangles), 'protected_mask': readonly(mask)}
     metadata = {'schema': METRIC_FORMS_SCHEMA, 'algorithm': METRIC_FORMS_ALGORITHM, 'coordinates': METRIC_FORMS_COORDINATES, 'base': base_kind, 'recipe': _recipe_record(recipe), 'parameter_sources': {recipe.kind: {field: list(value) for field, value in PARAMETER_SOURCES[recipe.kind].items()}}, 'source_identity': source_identity, 'protection_identity': protection_identity, 'hydraulic_ready': False, 'natural_outlet_verified': False, 'publishable': False, 'self_intersection_verified': False}
-    result = {'arrays': arrays, 'metadata': metadata, 'identity_sha256': _i30_identity(arrays, metadata)}
+    result = {'arrays': arrays, 'metadata': metadata, 'identity_sha256': identity(arrays, metadata)}
     validate_special_form_vdm(result)
     return result
 
@@ -990,12 +938,12 @@ def validate_special_form_vdm(result):
     vertices = arrays['vertices_xyz_m']
     triangles = arrays['triangles']
     mask = arrays['protected_mask']
-    if not all((isinstance(value, _i30_np.ndarray) for value in arrays.values())) or reference.ndim != 3 or reference.shape[2] != 3 or (min(reference.shape[:2]) < 3) or (reference.shape[0] * reference.shape[1] > _i30_MAX_CELLS) or (reference.dtype != _i30_np.float64) or (displacement.shape != reference.shape) or (displacement.dtype != _i30_np.float64) or (vertices.shape != (reference.shape[0] * reference.shape[1], 3)) or (vertices.dtype != _i30_np.float64) or (mask.shape != reference.shape[:2]) or (mask.dtype != bool) or (triangles.shape != (2 * (mask.shape[0] - 1) * (mask.shape[1] - 1), 3)) or (triangles.dtype != _i30_np.int64):
+    if not all((isinstance(value, np.ndarray) for value in arrays.values())) or reference.ndim != 3 or reference.shape[2] != 3 or (min(reference.shape[:2]) < 3) or (reference.shape[0] * reference.shape[1] > _i30_MAX_CELLS) or (reference.dtype != np.float64) or (displacement.shape != reference.shape) or (displacement.dtype != np.float64) or (vertices.shape != (reference.shape[0] * reference.shape[1], 3)) or (vertices.dtype != np.float64) or (mask.shape != reference.shape[:2]) or (mask.dtype != bool) or (triangles.shape != (2 * (mask.shape[0] - 1) * (mask.shape[1] - 1), 3)) or (triangles.dtype != np.int64):
         raise ValueError('invalid special terrain array shape or dtype')
-    if not _i30_np.isfinite(reference).all() or not _i30_np.isfinite(displacement).all() or (not _i30_np.isfinite(vertices).all()) or (not _i30_np.array_equal(vertices, (reference + displacement).reshape(-1, 3))) or (not _i30_np.array_equal(triangles, _x15_triangles(*mask.shape))) or _i30_np.any(displacement[mask] != 0) or _i30_np.any(displacement[0] != 0) or _i30_np.any(displacement[-1] != 0) or _i30_np.any(displacement[:, 0] != 0) or _i30_np.any(displacement[:, -1] != 0):
+    if not np.isfinite(reference).all() or not np.isfinite(displacement).all() or (not np.isfinite(vertices).all()) or (not np.array_equal(vertices, (reference + displacement).reshape(-1, 3))) or (not np.array_equal(triangles, _x15_triangles(*mask.shape))) or np.any(displacement[mask] != 0) or np.any(displacement[0] != 0) or np.any(displacement[-1] != 0) or np.any(displacement[:, 0] != 0) or np.any(displacement[:, -1] != 0):
         raise ValueError('invalid special terrain geometry or collar')
     _x13_check_mesh(vertices, triangles)
-    if result['identity_sha256'] != _i30_identity(arrays, metadata):
+    if result['identity_sha256'] != identity(arrays, metadata):
         raise ValueError('special terrain identity mismatch')
     return True
 
@@ -1003,23 +951,23 @@ def _special_headers(headers):
     if set(headers) != METRIC_FORMS_ARRAY_KEYS | {'manifest'}:
         raise ValueError('unexpected special terrain archive fields')
     shape, dtype = headers['reference_xyz_m']
-    if len(shape) != 3 or shape[2] != 3 or min(shape[:2]) < 3 or (shape[0] * shape[1] > _i30_MAX_CELLS) or (dtype != _i30_np.float64):
+    if len(shape) != 3 or shape[2] != 3 or min(shape[:2]) < 3 or (shape[0] * shape[1] > _i30_MAX_CELLS) or (dtype != np.float64):
         raise ValueError('invalid special terrain reference header')
     rows, cols = shape[:2]
-    expected = {'displacement_xyz_m': (shape, _i30_np.dtype('float64')), 'vertices_xyz_m': ((rows * cols, 3), _i30_np.dtype('float64')), 'triangles': ((2 * (rows - 1) * (cols - 1), 3), _i30_np.dtype('int64')), 'protected_mask': ((rows, cols), _i30_np.dtype(bool))}
+    expected = {'displacement_xyz_m': (shape, np.dtype('float64')), 'vertices_xyz_m': ((rows * cols, 3), np.dtype('float64')), 'triangles': ((2 * (rows - 1) * (cols - 1), 3), np.dtype('int64')), 'protected_mask': ((rows, cols), np.dtype(bool))}
     if any((headers[key] != value for key, value in expected.items())):
         raise ValueError('invalid special terrain array header')
     manifest_shape, manifest_dtype = headers['manifest']
-    if len(manifest_shape) != 1 or not 1 <= manifest_shape[0] <= _i30_MAX_METADATA or manifest_dtype != _i30_np.uint8:
+    if len(manifest_shape) != 1 or not 1 <= manifest_shape[0] <= MAX_METADATA or manifest_dtype != np.uint8:
         raise ValueError('invalid special terrain manifest header')
 
 def save_special_form_vdm(path, result):
-    _i30_save_bundle(path, result, validator=validate_special_form_vdm)
+    save_bundle(path, result, validator=validate_special_form_vdm)
 
 def load_special_form_vdm(path, *, expected_sha256, expected_identity):
     if not isinstance(expected_identity, str) or len(expected_identity) != 64:
         raise ValueError('expected special terrain identity required')
-    result = _i30_load_bundle(path, expected_sha256=expected_sha256, validator=validate_special_form_vdm, header_validator=_special_headers)
+    result = load_bundle(path, expected_sha256=expected_sha256, validator=validate_special_form_vdm, header_validator=_special_headers)
     if result['identity_sha256'] != expected_identity:
         raise ValueError('external special terrain identity mismatch')
     return result
@@ -1030,7 +978,7 @@ ARRAY_KEYS = {'reference_xyz_m', 'displacement_xyz_m', 'vertices_xyz_m', 'triang
 PARENT_ARRAY_KEYS = {'reference_xyz_m', 'displacement_xyz_m', 'vertices_xyz_m', 'triangles', 'protected_mask'}
 RETIRED_RECIPE_FIELDS = ('immobile_rock_fraction',)
 KERNEL_FILES = ('diffusion/geographic_noise.py', 'terrain_pipeline/drainage.py', 'terrain_pipeline/surface_rivers/metric_fluvial_morphodynamics.py', 'terrain_pipeline/surface_rivers/metric_fluvial_slope_stability.py', 'terrain_pipeline/common_infra.py')
-ROOT = _i29_Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[1]
 FACET_SOURCE = ('assumed', 'parameters-and-sources.md#5.1 facet roughness scale and amplitude')
 DISSECTION_SOURCE = ('assumed', 'parameters-and-sources.md#5.2 stream-power depth, cut cap, rock floor, mobile column and repose angle')
 REPOSE_TOLERANCE_M = 0.001
@@ -1044,18 +992,18 @@ def _canonical(value):
     needs one canonical shape on both sides.  Storing the canonical form also keeps an
     in-memory bundle equal, field for field, to the same bundle after ``load_bundle``.
     """
-    return _i29_json.loads(_i29_json.dumps(value, sort_keys=True, allow_nan=False))
+    return json.loads(json.dumps(value, sort_keys=True, allow_nan=False))
 
 def _finite_number(value, name, *, positive=False, nonnegative=False):
-    if type(value) not in (int, float) or not _i29_math.isfinite(value) or (positive and value <= 0.0) or (nonnegative and value < 0.0):
+    if type(value) not in (int, float) or not math.isfinite(value) or (positive and value <= 0.0) or (nonnegative and value < 0.0):
         raise ValueError(f'invalid {name}')
 
 def kernel_revisions(root=None):
     """sha256 of every reused kernel, so a moved pin is visible in the artifact."""
-    base = ROOT if root is None else _i29_Path(root)
+    base = ROOT if root is None else Path(root)
     return {name: _kernel_file_sha256(base / name) for name in KERNEL_FILES}
 
-@_i29_dataclass(frozen=True)
+@dataclass(frozen=True)
 class FacetRoughnessRecipe:
     """Multi-octave noise applied to the parent relief, tapered to the collar.
 
@@ -1102,7 +1050,7 @@ class FacetRoughnessRecipe:
         _finite_number(spacing_m, 'chart spacing', positive=True)
         return tuple(((cells * spacing_m, weight) for cells, weight in self.scales))
 
-@_i29_dataclass(frozen=True)
+@dataclass(frozen=True)
 class DissectionRecipe:
     """Declared hydraulic dissection settings.
 
@@ -1177,10 +1125,10 @@ def surface_preset(kind):
 
 def _check_uniform_chart(reference):
     horizontal = reference[:, :, (0, 2)]
-    adjacent = _i29_np.concatenate((_i29_np.linalg.norm(_i29_np.diff(horizontal, axis=0), axis=2).ravel(), _i29_np.linalg.norm(_i29_np.diff(horizontal, axis=1), axis=2).ravel()))
-    if not _i29_np.isfinite(adjacent).all() or _i29_np.any(adjacent <= 0.0):
+    adjacent = np.concatenate((np.linalg.norm(np.diff(horizontal, axis=0), axis=2).ravel(), np.linalg.norm(np.diff(horizontal, axis=1), axis=2).ravel()))
+    if not np.isfinite(adjacent).all() or np.any(adjacent <= 0.0):
         raise ValueError('invalid adjacent horizontal chart spacing')
-    minimum, maximum = (float(_i29_np.min(adjacent)), float(_i29_np.max(adjacent)))
+    minimum, maximum = (float(np.min(adjacent)), float(np.max(adjacent)))
     if maximum - minimum > 1e-06 * maximum:
         raise ValueError('special terrain surface chart must be a uniform grid')
     return (minimum, maximum)
@@ -1188,18 +1136,18 @@ def _check_uniform_chart(reference):
 def _facet_relief(reference, displacement, roughness, spacing):
     """Peak-normalised octave noise, tapered by the normalised parent relief."""
     top = displacement[:, :, 1]
-    peak = float(_i29_np.max(top))
-    if not _i29_math.isfinite(peak) or peak <= 0.0:
+    peak = float(np.max(top))
+    if not math.isfinite(peak) or peak <= 0.0:
         raise ValueError('parent chart carries no relief to roughen')
     scales = roughness.wavelengths_m(spacing)
-    noise = _i29_field(reference[:, :, 0], reference[:, :, 2], roughness.seed, 1901, scales)
-    if noise.shape != top.shape or not _i29_np.isfinite(noise).all():
+    noise = field(reference[:, :, 0], reference[:, :, 2], roughness.seed, 1901, scales)
+    if noise.shape != top.shape or not np.isfinite(noise).all():
         raise ValueError('facet noise field does not match the chart')
-    noise = noise - float(_i29_np.mean(noise, dtype=_i29_np.float64))
-    scale = float(_i29_np.max(_i29_np.abs(noise)))
-    if not _i29_math.isfinite(scale) or scale <= 0.0:
+    noise = noise - float(np.mean(noise, dtype=np.float64))
+    scale = float(np.max(np.abs(noise)))
+    if not math.isfinite(scale) or scale <= 0.0:
         raise ValueError('degenerate facet noise field')
-    taper = _i29_np.clip(top / peak, 0.0, 1.0)
+    taper = np.clip(top / peak, 0.0, 1.0)
     return noise / scale * taper * (roughness.amplitude_fraction * peak)
 
 def _per_target_depth(change, reference, recipe):
@@ -1209,19 +1157,19 @@ def _per_target_depth(change, reference, recipe):
     for target in recipe.targets:
         across = (x - target.center_x_m) / target.radius_x_m
         along = (z - target.center_z_m) / target.radius_z_m
-        inside = _i29_np.sqrt(across * across + along * along) <= 1.0
-        record[target.target_id] = {'footprint_cells': int(inside.sum()), 'maximum_incision_m': float(_i29_np.max(-change[inside])) if inside.any() else 0.0, 'maximum_deposition_m': float(_i29_np.max(change[inside])) if inside.any() else 0.0}
+        inside = np.sqrt(across * across + along * along) <= 1.0
+        record[target.target_id] = {'footprint_cells': int(inside.sum()), 'maximum_incision_m': float(np.max(-change[inside])) if inside.any() else 0.0, 'maximum_deposition_m': float(np.max(change[inside])) if inside.any() else 0.0}
     return record
 
 def _parent_geometry(parent):
     """Pull and re-validate the five parent arrays plus its recipe."""
     validate_special_form_vdm(parent)
-    arrays = {key: _i29_np.array(parent['arrays'][key], dtype=parent['arrays'][key].dtype, copy=True) for key in PARENT_ARRAY_KEYS}
+    arrays = {key: np.array(parent['arrays'][key], dtype=parent['arrays'][key].dtype, copy=True) for key in PARENT_ARRAY_KEYS}
     metadata = parent['metadata']
     if metadata['schema'] != METRIC_FORMS_SCHEMA:
         raise ValueError('special terrain surface requires a matching parent schema')
     reference = arrays['reference_xyz_m']
-    if reference.ndim != 3 or reference.shape[2] != 3 or min(reference.shape[:2]) < 3 or (reference.shape[0] * reference.shape[1] > _i29_MAX_CELLS) or (reference.dtype != _i29_np.float64) or (not _i29_np.isfinite(reference).all()):
+    if reference.ndim != 3 or reference.shape[2] != 3 or min(reference.shape[:2]) < 3 or (reference.shape[0] * reference.shape[1] > _i29_MAX_CELLS) or (reference.dtype != np.float64) or (not np.isfinite(reference).all()):
         raise ValueError('invalid parent reference chart')
     return (arrays, metadata)
 
@@ -1237,35 +1185,35 @@ def _dissect(bed, reference, displacement, dissection, *, protected_mask):
     shape = bed.shape
     spacing = float(reference[0, 1, 0] - reference[0, 0, 0])
     top = displacement[:, :, 1]
-    relief = float(_i29_np.max(top))
+    relief = float(np.max(top))
     active = top > 0.0
-    if not _i29_math.isfinite(relief) or relief <= 0.0:
+    if not math.isfinite(relief) or relief <= 0.0:
         raise ValueError('parent chart carries no relief to dissect')
     surface = bed.copy()
     base_bed = reference[:, :, 1]
-    floor = _i29_np.maximum(bed - dissection.maximum_incision_fraction * relief, base_bed)
-    floor = _i29_np.minimum(floor, bed)
-    if _i29_np.any(floor > bed):
+    floor = np.maximum(bed - dissection.maximum_incision_fraction * relief, base_bed)
+    floor = np.minimum(floor, bed)
+    if np.any(floor > bed):
         raise ValueError('rock floor above the bed')
     mobile_base = bed.copy()
-    ring = _i29_np.zeros(shape, bool)
+    ring = np.zeros(shape, bool)
     ring[[0, -1], :] = True
     ring[:, [0, -1]] = True
     outer = ring.copy()
     for shift, axis in ((1, 0), (-1, 0), (1, 1), (-1, 1)):
-        outer |= _i29_np.roll(ring, shift, axis=axis)
-    edge_kind = _i29_np.full(shape, 'interior', dtype='U24')
+        outer |= np.roll(ring, shift, axis=axis)
+    edge_kind = np.full(shape, 'interior', dtype='U24')
     edge_kind[ring] = 'open_outflow'
-    cell_type = _i29_np.where(active & ~outer, 0, -2)
+    cell_type = np.where(active & ~outer, 0, -2)
     cell_type[0, :] = -2
-    cell_type = cell_type.astype(_i29_np.int64)
+    cell_type = cell_type.astype(np.int64)
     eligible = active.copy()
     eligible &= ~ring
     eligible[0, :] = False
     if protected_mask is not None:
         eligible &= ~protected_mask
-    local_rain = _i29_np.where(active, 1.0, 0.0)
-    boundary = _i29_BoundaryGrid(edge_kind, _i29_np.zeros(shape, bool), 'special-terrain-chart-edge', '0' * 64)
+    local_rain = np.where(active, 1.0, 0.0)
+    boundary = BoundaryGrid(edge_kind, np.zeros(shape, bool), 'special-terrain-chart-edge', '0' * 64)
     steps = []
     coefficient = None
     detachment_total = 0.0
@@ -1273,58 +1221,58 @@ def _dissect(bed, reference, displacement, dissection, *, protected_mask):
     relaxation_total = 0.0
     relaxed_all = True
     for index in range(dissection.steps):
-        terrain = _i29_TerrainGrid(elevation_m=_i29_np.ascontiguousarray(bed), valid_mask=_i29_np.ones(shape, bool), x0_m=float(reference[0, 0, 0]), z0_m=float(reference[0, 0, 2]), dx_m=spacing, dz_m=spacing, source_kind='generated_terrain', source_id='special-terrain-surface-chart', source_sha256='0' * 64)
-        graph = _i29_route_diagnostic(terrain, boundary)
-        budget = _i29_accumulate_local_discharge(graph, local_rain)
-        flux = _i29_np.asarray(budget['routed_q_m3_s'], dtype=_i29_np.float64)
-        if not _i29_np.isfinite(flux).all() or _i29_np.any(flux < 0.0) or float(flux.max()) <= 0.0:
+        terrain = TerrainGrid(elevation_m=np.ascontiguousarray(bed), valid_mask=np.ones(shape, bool), x0_m=float(reference[0, 0, 0]), z0_m=float(reference[0, 0, 2]), dx_m=spacing, dz_m=spacing, source_kind='generated_terrain', source_id='special-terrain-surface-chart', source_sha256='0' * 64)
+        graph = route_diagnostic(terrain, boundary)
+        budget = accumulate_local_discharge(graph, local_rain)
+        flux = np.asarray(budget['routed_q_m3_s'], dtype=np.float64)
+        if not np.isfinite(flux).all() or np.any(flux < 0.0) or float(flux.max()) <= 0.0:
             raise ValueError('routed discharge is degenerate on the special terrain chart')
-        slope = _i29_np.zeros(shape)
+        slope = np.zeros(shape)
         donors = graph.receiver >= 0
         slope.ravel()[donors] = graph.edge_slope[donors]
         reference_flux = float(flux.max())
-        demand = dissection.detachment_per_step_m * (flux / reference_flux) * _i29_np.clip(slope, 0.0, 1.0)
-        demand = _i29_np.minimum(demand, dissection.maximum_cut_fraction * relief)
-        cut = _i29_np.where(eligible, _i29_np.clip(_i29_np.minimum(demand, bed - floor), 0.0, None), 0.0)
-        if not _i29_np.isfinite(cut).all():
+        demand = dissection.detachment_per_step_m * (flux / reference_flux) * np.clip(slope, 0.0, 1.0)
+        demand = np.minimum(demand, dissection.maximum_cut_fraction * relief)
+        cut = np.where(eligible, np.clip(np.minimum(demand, bed - floor), 0.0, None), 0.0)
+        if not np.isfinite(cut).all():
             raise ValueError('nonfinite detachment depth')
         change = bed - cut
-        if _i29_np.any(change < floor - 1e-12):
+        if np.any(change < floor - 1e-12):
             raise ValueError('detachment crossed the rock floor')
         bed = change
-        mobile_base = _i29_np.minimum(mobile_base, bed)
-        detachment_volume = float(_i29_np.sum(cut) * spacing ** 2)
+        mobile_base = np.minimum(mobile_base, bed)
+        detachment_volume = float(np.sum(cut) * spacing ** 2)
         supply = cut / spacing ** 2
         if coefficient is None:
-            unit = _i29_conservative_diffusion_step(bed, supply, cell_type, floor, 1.0, spacing)
-            span = float(_i29_np.max(_i29_np.abs(unit - bed)))
-            if not _i29_math.isfinite(span):
+            unit = conservative_diffusion_step(bed, supply, cell_type, floor, 1.0, spacing)
+            span = float(np.max(np.abs(unit - bed)))
+            if not math.isfinite(span):
                 raise ValueError('nonfinite unit-coefficient transport response')
             reference_mobile = dissection.mobile_reference_m(relief)
             coefficient = dissection.deposition_fraction * reference_mobile / span if span > 0.0 else 0.0
         before = bed.copy()
-        bed = _i29_conservative_diffusion_step(bed, supply, cell_type, floor, coefficient, spacing)
-        if not _i29_np.isfinite(bed).all() or _i29_np.any(bed < floor - 1e-12):
+        bed = conservative_diffusion_step(bed, supply, cell_type, floor, coefficient, spacing)
+        if not np.isfinite(bed).all() or np.any(bed < floor - 1e-12):
             raise ValueError('nonfinite or under-floor transported bed')
-        mobile_base = _i29_np.minimum(mobile_base, bed)
+        mobile_base = np.minimum(mobile_base, bed)
         moved = bed - before
-        deposition_volume = float(_i29_np.sum(moved[moved > 0.0]) * spacing ** 2)
-        relaxed = _i29_relax_mobile_slopes(bed, mobile_base, _i29_np.full(shape, 0.5), _i29_np.full(shape, 0.5), eligible, dx_m=spacing, repose_angle_deg=dissection.repose_angle_deg, tolerance_m=dissection.tolerance_m, max_sweeps=dissection.max_sweeps)
+        deposition_volume = float(np.sum(moved[moved > 0.0]) * spacing ** 2)
+        relaxed = relax_mobile_slopes(bed, mobile_base, np.full(shape, 0.5), np.full(shape, 0.5), eligible, dx_m=spacing, repose_angle_deg=dissection.repose_angle_deg, tolerance_m=dissection.tolerance_m, max_sweeps=dissection.max_sweeps)
         before_relax = bed.copy()
         bed = relaxed.bed_m
-        mobile_base = _i29_np.minimum(mobile_base, bed)
+        mobile_base = np.minimum(mobile_base, bed)
         ledger = relaxed.ledger
-        if not _i29_np.isfinite(bed).all() or _i29_np.any(bed < mobile_base - 1e-12):
+        if not np.isfinite(bed).all() or np.any(bed < mobile_base - 1e-12):
             raise ValueError('nonfinite or under-mobile-base relaxed bed')
         relaxed_move = bed - before_relax
         detachment_total += detachment_volume
         deposition_total += deposition_volume
         relaxation_total += float(ledger['transferred_bulk_m3'])
         relaxed_all &= bool(relaxed.converged)
-        steps.append({'step_index': index, 'routed_discharge_max_m3_s': reference_flux, 'edge_slope_max_m_per_m': float(_i29_np.max(slope)), 'detachment_volume_m3': detachment_volume, 'detachment_depth_max_m': float(_i29_np.max(cut)), 'transport_deposition_volume_m3': deposition_volume, 'transport_change_max_m': float(_i29_np.max(_i29_np.abs(moved))), 'relaxation_transferred_volume_m3': float(ledger['transferred_bulk_m3']), 'relaxation_change_max_m': float(_i29_np.max(_i29_np.abs(relaxed_move))), 'relaxation_raw_residual_bulk_m3': float(ledger['raw_residual_bulk_m3']), 'relaxation_sweeps': int(ledger['sweeps']), 'relaxation_converged': bool(relaxed.converged), 'relaxation_maximum_excess_m': float(ledger['maximum_mobile_excess_after_m']), 'relaxation_immobile_excess_m': float(ledger['maximum_immobile_excess_after_m']), 'relaxation_stalled_at_float64_resolution': bool(ledger['stalled_at_float64_resolution']), 'mobile_column_volume_m3': float(_i29_np.sum(bed - mobile_base) * spacing ** 2)})
+        steps.append({'step_index': index, 'routed_discharge_max_m3_s': reference_flux, 'edge_slope_max_m_per_m': float(np.max(slope)), 'detachment_volume_m3': detachment_volume, 'detachment_depth_max_m': float(np.max(cut)), 'transport_deposition_volume_m3': deposition_volume, 'transport_change_max_m': float(np.max(np.abs(moved))), 'relaxation_transferred_volume_m3': float(ledger['transferred_bulk_m3']), 'relaxation_change_max_m': float(np.max(np.abs(relaxed_move))), 'relaxation_raw_residual_bulk_m3': float(ledger['raw_residual_bulk_m3']), 'relaxation_sweeps': int(ledger['sweeps']), 'relaxation_converged': bool(relaxed.converged), 'relaxation_maximum_excess_m': float(ledger['maximum_mobile_excess_after_m']), 'relaxation_immobile_excess_m': float(ledger['maximum_immobile_excess_after_m']), 'relaxation_stalled_at_float64_resolution': bool(ledger['stalled_at_float64_resolution']), 'mobile_column_volume_m3': float(np.sum(bed - mobile_base) * spacing ** 2)})
     change = bed - surface
-    phase = _i29_phase_record(surface, bed, phase='hydraulic-dissection', step_index=dissection.steps - 1, dx_m=spacing, exported_bulk_m3=-float(_i29_np.sum(change) * spacing ** 2))
-    ledger = {'transport_coefficient': coefficient, 'mobile_reference_m': dissection.mobile_reference_m(relief), 'rock_floor_depth_m': dissection.maximum_incision_fraction * relief, 'detachment_ledger_m3': detachment_total, 'transport_deposition_ledger_m3': deposition_total, 'relaxation_transferred_ledger_m3': relaxation_total, 'relaxation_converged': relaxed_all, 'relaxation_tolerance_m': dissection.tolerance_m, 'relaxation_sweep_budget': dissection.max_sweeps, 'relaxation_maximum_excess_m': max((step['relaxation_maximum_excess_m'] for step in steps), default=0.0), 'relaxation_sweeps_max': max((step['relaxation_sweeps'] for step in steps), default=0), 'maximum_incision_m': float(_i29_np.max(-change)), 'maximum_deposition_m': float(_i29_np.max(change)), 'incised_cells': int(_i29_np.sum(change < 0.0)), 'deposited_cells': int(_i29_np.sum(change > 0.0)), 'net_change_ledger_m3': float(_i29_np.sum(change) * spacing ** 2), 'phase_balance': {key: phase[key] for key in ('step_index', 'phase', 'injected_bulk_m3', 'exported_bulk_m3', 'lost_bulk_m3', 'inlet_correction_bulk_m3', 'raw_residual_bulk_m3')}, 'steps': steps}
+    phase = phase_record(surface, bed, phase='hydraulic-dissection', step_index=dissection.steps - 1, dx_m=spacing, exported_bulk_m3=-float(np.sum(change) * spacing ** 2))
+    ledger = {'transport_coefficient': coefficient, 'mobile_reference_m': dissection.mobile_reference_m(relief), 'rock_floor_depth_m': dissection.maximum_incision_fraction * relief, 'detachment_ledger_m3': detachment_total, 'transport_deposition_ledger_m3': deposition_total, 'relaxation_transferred_ledger_m3': relaxation_total, 'relaxation_converged': relaxed_all, 'relaxation_tolerance_m': dissection.tolerance_m, 'relaxation_sweep_budget': dissection.max_sweeps, 'relaxation_maximum_excess_m': max((step['relaxation_maximum_excess_m'] for step in steps), default=0.0), 'relaxation_sweeps_max': max((step['relaxation_sweeps'] for step in steps), default=0), 'maximum_incision_m': float(np.max(-change)), 'maximum_deposition_m': float(np.max(change)), 'incised_cells': int(np.sum(change < 0.0)), 'deposited_cells': int(np.sum(change > 0.0)), 'net_change_ledger_m3': float(np.sum(change) * spacing ** 2), 'phase_balance': {key: phase[key] for key in ('step_index', 'phase', 'injected_bulk_m3', 'exported_bulk_m3', 'lost_bulk_m3', 'inlet_correction_bulk_m3', 'raw_residual_bulk_m3')}, 'steps': steps}
     return (bed, ledger)
 
 def build_special_form_surface(parent, *, roughness: FacetRoughnessRecipe, dissection: DissectionRecipe, base_kind=None):
@@ -1346,25 +1294,25 @@ def build_special_form_surface(parent, *, roughness: FacetRoughnessRecipe, disse
     facets[mask] = 0.0
     roughened = displacement.copy()
     roughened[:, :, 1] = displacement[:, :, 1] + facets
-    if _i29_np.any(roughened[0, :, 1] != 0.0) or _i29_np.any(roughened[-1, :, 1] != 0.0) or _i29_np.any(roughened[:, 0, 1] != 0.0) or _i29_np.any(roughened[:, -1, 1] != 0.0):
+    if np.any(roughened[0, :, 1] != 0.0) or np.any(roughened[-1, :, 1] != 0.0) or np.any(roughened[:, 0, 1] != 0.0) or np.any(roughened[:, -1, 1] != 0.0):
         raise ValueError('facet roughness left the collar')
     roughened[0, :, :] = 0.0
     roughened[-1, :, :] = 0.0
     roughened[:, 0, :] = 0.0
     roughened[:, -1, :] = 0.0
     surface = reference + roughened
-    if not _i29_np.isfinite(surface).all():
+    if not np.isfinite(surface).all():
         raise ValueError('nonfinite special terrain surface')
     final_bed, ledger = _dissect(surface[:, :, 1], reference, roughened, dissection, protected_mask=mask)
-    final_bed = _i29_np.array(final_bed, dtype=_i29_np.float64, copy=True)
-    if not _i29_np.isfinite(final_bed).all():
+    final_bed = np.array(final_bed, dtype=np.float64, copy=True)
+    if not np.isfinite(final_bed).all():
         raise ValueError('nonfinite dissected bed')
     change = final_bed - surface[:, :, 1]
-    if _i29_np.any(change[0] != 0.0) or _i29_np.any(change[-1] != 0.0) or _i29_np.any(change[:, 0] != 0.0) or _i29_np.any(change[:, -1] != 0.0):
+    if np.any(change[0] != 0.0) or np.any(change[-1] != 0.0) or np.any(change[:, 0] != 0.0) or np.any(change[:, -1] != 0.0):
         raise ValueError('dissection left the collar')
-    if _i29_np.any(change[mask] != 0.0):
+    if np.any(change[mask] != 0.0):
         raise ValueError('dissection touched a protected cell')
-    if _i29_np.any(final_bed < 0.0) and metadata['base'] == 'synthetic_analytic':
+    if np.any(final_bed < 0.0) and metadata['base'] == 'synthetic_analytic':
         raise ValueError('dissection cut the synthetic base plane')
     final_surface = surface.copy()
     final_bed = surface[:, :, 1] + change
@@ -1372,12 +1320,12 @@ def build_special_form_surface(parent, *, roughness: FacetRoughnessRecipe, disse
     vertices = final_surface.reshape(-1, 3)
     triangles = _x12_triangles(*mask.shape)
     _x11_check_mesh(vertices, triangles)
-    if not (_i29_np.array_equal(final_surface[0], reference[0]) and _i29_np.array_equal(final_surface[-1], reference[-1]) and _i29_np.array_equal(final_surface[:, 0], reference[:, 0]) and _i29_np.array_equal(final_surface[:, -1], reference[:, -1])):
+    if not (np.array_equal(final_surface[0], reference[0]) and np.array_equal(final_surface[-1], reference[-1]) and np.array_equal(final_surface[:, 0], reference[:, 0]) and np.array_equal(final_surface[:, -1], reference[:, -1])):
         raise ValueError('special terrain surface left the collar')
     recipe = _parse_recipe_record(metadata['recipe'])
-    out_arrays = {'reference_xyz_m': _i29_readonly(reference), 'displacement_xyz_m': _i29_readonly(roughened), 'vertices_xyz_m': _i29_readonly(vertices), 'triangles': _i29_readonly(triangles), 'protected_mask': _i29_readonly(mask), 'surface_xyz_m': _i29_readonly(final_surface), 'erosion_change_m': _i29_readonly(change)}
-    out_metadata = {'schema': METRIC_SURFACE_SCHEMA, 'algorithm': METRIC_SURFACE_ALGORITHM, 'coordinates': METRIC_FORMS_COORDINATES, 'base': base_kind, 'supersedes_algorithm': SUPERSEDES_ALGORITHM, 'recipe': metadata['recipe'], 'parameter_sources': metadata['parameter_sources'], 'source_identity': metadata['source_identity'], 'protection_identity': metadata['protection_identity'], 'parent_schema': metadata['schema'], 'parent_algorithm': metadata['algorithm'], 'parent_identity_sha256': parent['identity_sha256'], 'parent_kind': recipe.kind, 'facet_recipe': _canonical(_i29_asdict(roughness)), 'facet_source': {'grade': FACET_SOURCE[0], 'reference': FACET_SOURCE[1]}, 'facet_wavelengths_m': [list(pair) for pair in roughness.wavelengths_m(maximum)], 'dissection_recipe': _canonical(_i29_asdict(dissection)), 'dissection_source': {'grade': DISSECTION_SOURCE[0], 'reference': DISSECTION_SOURCE[1]}, 'kernel_revisions': kernel_revisions(), 'relief_reference_m': float(_i29_np.max(displacement[:, :, 1])), 'roughened_relief_reference_m': float(_i29_np.max(roughened[:, :, 1])), 'targets': _per_target_depth(change, reference, recipe), 'ledger': ledger, 'hydraulic_ready': False, 'natural_outlet_verified': False, 'publishable': False, 'self_intersection_verified': False}
-    result = {'arrays': out_arrays, 'metadata': out_metadata, 'identity_sha256': _i29_identity(out_arrays, out_metadata)}
+    out_arrays = {'reference_xyz_m': readonly(reference), 'displacement_xyz_m': readonly(roughened), 'vertices_xyz_m': readonly(vertices), 'triangles': readonly(triangles), 'protected_mask': readonly(mask), 'surface_xyz_m': readonly(final_surface), 'erosion_change_m': readonly(change)}
+    out_metadata = {'schema': METRIC_SURFACE_SCHEMA, 'algorithm': METRIC_SURFACE_ALGORITHM, 'coordinates': METRIC_FORMS_COORDINATES, 'base': base_kind, 'supersedes_algorithm': SUPERSEDES_ALGORITHM, 'recipe': metadata['recipe'], 'parameter_sources': metadata['parameter_sources'], 'source_identity': metadata['source_identity'], 'protection_identity': metadata['protection_identity'], 'parent_schema': metadata['schema'], 'parent_algorithm': metadata['algorithm'], 'parent_identity_sha256': parent['identity_sha256'], 'parent_kind': recipe.kind, 'facet_recipe': _canonical(asdict(roughness)), 'facet_source': {'grade': FACET_SOURCE[0], 'reference': FACET_SOURCE[1]}, 'facet_wavelengths_m': [list(pair) for pair in roughness.wavelengths_m(maximum)], 'dissection_recipe': _canonical(asdict(dissection)), 'dissection_source': {'grade': DISSECTION_SOURCE[0], 'reference': DISSECTION_SOURCE[1]}, 'kernel_revisions': kernel_revisions(), 'relief_reference_m': float(np.max(displacement[:, :, 1])), 'roughened_relief_reference_m': float(np.max(roughened[:, :, 1])), 'targets': _per_target_depth(change, reference, recipe), 'ledger': ledger, 'hydraulic_ready': False, 'natural_outlet_verified': False, 'publishable': False, 'self_intersection_verified': False}
+    result = {'arrays': out_arrays, 'metadata': out_metadata, 'identity_sha256': identity(out_arrays, out_metadata)}
     validate_special_form_surface(result)
     return result
 
@@ -1406,9 +1354,9 @@ def validate_special_form_surface(result):
         dissection = DissectionRecipe(**metadata['dissection_recipe'])
     except TypeError as error:
         raise ValueError(f'invalid special terrain surface recipe: {error}') from error
-    if metadata['facet_recipe'] != _canonical(_i29_asdict(facet)) or metadata['dissection_recipe'] != _canonical(_i29_asdict(dissection)):
+    if metadata['facet_recipe'] != _canonical(asdict(facet)) or metadata['dissection_recipe'] != _canonical(asdict(dissection)):
         raise ValueError('invalid special terrain surface recipe')
-    if not all((isinstance(value, _i29_np.ndarray) for value in arrays.values())):
+    if not all((isinstance(value, np.ndarray) for value in arrays.values())):
         raise ValueError('invalid special terrain surface arrays')
     reference = arrays['reference_xyz_m']
     displacement = arrays['displacement_xyz_m']
@@ -1418,7 +1366,7 @@ def validate_special_form_surface(result):
     surface = arrays['surface_xyz_m']
     change = arrays['erosion_change_m']
     shape = reference.shape[:2]
-    if reference.ndim != 3 or reference.shape[2] != 3 or min(shape) < 3 or (shape[0] * shape[1] > _i29_MAX_CELLS) or (reference.dtype != _i29_np.float64) or (displacement.shape != reference.shape) or (displacement.dtype != _i29_np.float64) or (surface.shape != reference.shape) or (surface.dtype != _i29_np.float64) or (change.shape != shape) or (change.dtype != _i29_np.float64) or (vertices.shape != (shape[0] * shape[1], 3)) or (vertices.dtype != _i29_np.float64) or (mask.shape != shape) or (mask.dtype != bool) or (triangles.shape != (2 * (shape[0] - 1) * (shape[1] - 1), 3)) or (triangles.dtype != _i29_np.int64):
+    if reference.ndim != 3 or reference.shape[2] != 3 or min(shape) < 3 or (shape[0] * shape[1] > _i29_MAX_CELLS) or (reference.dtype != np.float64) or (displacement.shape != reference.shape) or (displacement.dtype != np.float64) or (surface.shape != reference.shape) or (surface.dtype != np.float64) or (change.shape != shape) or (change.dtype != np.float64) or (vertices.shape != (shape[0] * shape[1], 3)) or (vertices.dtype != np.float64) or (mask.shape != shape) or (mask.dtype != bool) or (triangles.shape != (2 * (shape[0] - 1) * (shape[1] - 1), 3)) or (triangles.dtype != np.int64):
         raise ValueError('invalid special terrain surface array shape or dtype')
     maximum = _check_uniform_chart(reference)[1]
     if maximum <= 0.0:
@@ -1429,13 +1377,13 @@ def validate_special_form_surface(result):
         raise ValueError('special terrain surface facet octave below the sampling limit')
     for name in ('relief_reference_m', 'roughened_relief_reference_m'):
         _finite_number(metadata[name], name, positive=True)
-    if metadata['roughened_relief_reference_m'] != float(_i29_np.max(displacement[:, :, 1])) or metadata['roughened_relief_reference_m'] < metadata['relief_reference_m']:
+    if metadata['roughened_relief_reference_m'] != float(np.max(displacement[:, :, 1])) or metadata['roughened_relief_reference_m'] < metadata['relief_reference_m']:
         raise ValueError('special terrain surface roughened relief disagrees with the arrays')
-    vertical = _i29_np.zeros_like(reference)
+    vertical = np.zeros_like(reference)
     vertical[:, :, 1] = change
-    if not _i29_np.isfinite(reference).all() or not _i29_np.isfinite(displacement).all() or (not _i29_np.isfinite(surface).all()) or (not _i29_np.isfinite(change).all()) or (not _i29_np.array_equal(vertices, surface.reshape(-1, 3))) or (not _i29_np.array_equal(triangles, _x12_triangles(*shape))) or (not _i29_np.array_equal(surface, reference + displacement + vertical)):
+    if not np.isfinite(reference).all() or not np.isfinite(displacement).all() or (not np.isfinite(surface).all()) or (not np.isfinite(change).all()) or (not np.array_equal(vertices, surface.reshape(-1, 3))) or (not np.array_equal(triangles, _x12_triangles(*shape))) or (not np.array_equal(surface, reference + displacement + vertical)):
         raise ValueError('invalid special terrain surface geometry')
-    if _i29_np.any(displacement[:, :, 0] != 0) or _i29_np.any(displacement[:, :, 2] != 0) or _i29_np.any(displacement[0, :, 1] != 0) or _i29_np.any(displacement[-1, :, 1] != 0) or _i29_np.any(displacement[:, 0, 1] != 0) or _i29_np.any(displacement[:, -1, 1] != 0) or _i29_np.any(change[mask] != 0.0) or (not _i29_np.array_equal(surface[0], reference[0])) or (not _i29_np.array_equal(surface[-1], reference[-1])) or (not _i29_np.array_equal(surface[:, 0], reference[:, 0])) or (not _i29_np.array_equal(surface[:, -1], reference[:, -1])):
+    if np.any(displacement[:, :, 0] != 0) or np.any(displacement[:, :, 2] != 0) or np.any(displacement[0, :, 1] != 0) or np.any(displacement[-1, :, 1] != 0) or np.any(displacement[:, 0, 1] != 0) or np.any(displacement[:, -1, 1] != 0) or np.any(change[mask] != 0.0) or (not np.array_equal(surface[0], reference[0])) or (not np.array_equal(surface[-1], reference[-1])) or (not np.array_equal(surface[:, 0], reference[:, 0])) or (not np.array_equal(surface[:, -1], reference[:, -1])):
         raise ValueError('special terrain surface does not close on its collar')
     _x11_check_mesh(vertices, triangles)
     ledger = metadata['ledger']
@@ -1450,7 +1398,7 @@ def validate_special_form_surface(result):
         raise ValueError('special terrain surface relaxation summary disagrees with its steps')
     if ledger['relaxation_maximum_excess_m'] != max((step['relaxation_maximum_excess_m'] for step in steps)) or ledger['relaxation_sweeps_max'] != max((step['relaxation_sweeps'] for step in steps)):
         raise ValueError('special terrain surface relaxation extremes disagree with its steps')
-    if result['identity_sha256'] != _i29_identity(arrays, metadata):
+    if result['identity_sha256'] != identity(arrays, metadata):
         raise ValueError('special terrain surface identity mismatch')
     return True
 
@@ -1458,30 +1406,30 @@ def _surface_headers(headers):
     if set(headers) != ARRAY_KEYS | {'manifest'}:
         raise ValueError('unexpected special terrain surface archive fields')
     shape, dtype = headers['reference_xyz_m']
-    if len(shape) != 3 or shape[2] != 3 or min(shape[:2]) < 3 or (shape[0] * shape[1] > _i29_MAX_CELLS) or (dtype != _i29_np.float64):
+    if len(shape) != 3 or shape[2] != 3 or min(shape[:2]) < 3 or (shape[0] * shape[1] > _i29_MAX_CELLS) or (dtype != np.float64):
         raise ValueError('invalid special terrain surface reference header')
     rows, cols = shape[:2]
-    expected = {'displacement_xyz_m': (shape, _i29_np.dtype('float64')), 'surface_xyz_m': (shape, _i29_np.dtype('float64')), 'erosion_change_m': ((rows, cols), _i29_np.dtype('float64')), 'vertices_xyz_m': ((rows * cols, 3), _i29_np.dtype('float64')), 'triangles': ((2 * (rows - 1) * (cols - 1), 3), _i29_np.dtype('int64')), 'protected_mask': ((rows, cols), _i29_np.dtype('bool'))}
+    expected = {'displacement_xyz_m': (shape, np.dtype('float64')), 'surface_xyz_m': (shape, np.dtype('float64')), 'erosion_change_m': ((rows, cols), np.dtype('float64')), 'vertices_xyz_m': ((rows * cols, 3), np.dtype('float64')), 'triangles': ((2 * (rows - 1) * (cols - 1), 3), np.dtype('int64')), 'protected_mask': ((rows, cols), np.dtype('bool'))}
     if any((headers[key] != value for key, value in expected.items())):
         raise ValueError('invalid special terrain surface array header')
     manifest_shape, manifest_dtype = headers['manifest']
-    if len(manifest_shape) != 1 or not 1 <= manifest_shape[0] <= _i29_MAX_METADATA or manifest_dtype != _i29_np.uint8:
+    if len(manifest_shape) != 1 or not 1 <= manifest_shape[0] <= MAX_METADATA or manifest_dtype != np.uint8:
         raise ValueError('invalid special terrain surface manifest header')
 
 def save_special_form_surface(path, result):
-    _i29_save_bundle(path, result, validator=validate_special_form_surface)
+    save_bundle(path, result, validator=validate_special_form_surface)
 
 def load_special_form_surface(path, *, expected_sha256, expected_identity):
     if not isinstance(expected_identity, str) or len(expected_identity) != 64:
         raise ValueError('expected special terrain surface identity required')
-    result = _i29_load_bundle(path, expected_sha256=expected_sha256, validator=validate_special_form_surface, header_validator=_surface_headers)
+    result = load_bundle(path, expected_sha256=expected_sha256, validator=validate_special_form_surface, header_validator=_surface_headers)
     if result['identity_sha256'] != expected_identity:
         raise ValueError('external special terrain surface identity mismatch')
     return result
 SINKHOLE_SCHEMA = 'td-special-terrain-l1-sinkhole-v1'
 SINKHOLE_ALGORITHM = 'sampled-rock-sinkhole-shaft-subsurface-river-skylight-v1'
 BASE_NOTE = 'not TD native terrain, not surveyed'
-LOCAL_ORIGIN = _i31_np.array([1200.0, 480.0, -2500.0])
+LOCAL_ORIGIN = np.array([1200.0, 480.0, -2500.0])
 WITNESS_TOLERANCE_M = 1e-06
 CUTTER_ROLES = ('shaft_funnel', 'upper_terrace_bench', 'lower_terrace_bench', 'subsurface_river', 'river_branch')
 FIGURE_NAMES = ('sinkhole-a-plan.png', 'sinkhole-b-profile.png', 'sinkhole-c-solid.png')
@@ -1491,7 +1439,7 @@ WITNESS_METHODS = ('Manifold.ray_cast', 'Solid.winding', 'Mesh64_boolean')
 SINKHOLE_EXPLICIT_ASSUMPTIONS = {'block_half_span_x_m': 'analytic host block size; not a landform measurement', 'block_half_span_z_m': 'analytic host block size; not a landform measurement', 'ground_surface_y_m': 'analytic flat top elevation; not a surveyed surface', 'block_floor_y_m': 'analytic block floor chosen below every cutter; not a measurement', 'shaft_bottom_y_m': 'no tiankeng depth source; parameterisation choice', 'shaft_collar_y_m': 'protrusion above the block chosen so the subtraction is not coplanar', 'shaft_radius_bottom_m': 'no tiankeng shaft radius source; parameterisation choice', 'shaft_radius_top_m': 'no tiankeng collar radius source; parameterisation choice', 'shaft_segments': 'ring resolution of the analytic funnel; not a measurement', 'terrace_segments': 'ring resolution of the analytic benches; not a measurement', 'upper_terrace_radius_m': 'no bench spacing source; parameterisation choice', 'upper_terrace_bottom_y_m': 'no bench spacing source; parameterisation choice', 'upper_terrace_top_y_m': 'no bench spacing source; parameterisation choice', 'lower_terrace_radius_m': 'no bench spacing source; parameterisation choice', 'lower_terrace_bottom_y_m': 'no bench spacing source; parameterisation choice', 'lower_terrace_top_y_m': 'no bench spacing source; parameterisation choice', 'river_half_width_m': 'no subsurface river section source; parameterisation choice', 'river_reach_x_m': 'reach length chosen to stay wholly buried inside the block', 'river_bed_y_m': 'no subsurface river burial depth source; parameterisation choice', 'river_ceiling_y_m': 'no subsurface river burial depth source; parameterisation choice', 'branch_x_low_m': 'tributary extent chosen to stay wholly buried inside the block', 'branch_x_high_m': 'tributary extent chosen to stay wholly buried inside the block', 'branch_z_low_m': 'tributary extent chosen to overlap the main buried reach', 'branch_z_end_m': 'tributary extent chosen to stay wholly buried inside the block', 'branch_bed_y_m': 'tributary section chosen to overlap the buried reach', 'branch_ceiling_y_m': 'tributary section chosen to overlap the buried reach'}
 PREREQUISITES = ('explicit_terminal_declaration_for_the_buried_reach_required_before_any_routing', 'lake_domain_record_for_the_shaft_volume_required_before_any_lake_accounting', 'interior_loss_contract_required_because_the_closed_reach_flux_is_currently_zero')
 
-@_i31_dataclass(frozen=True)
+@dataclass(frozen=True)
 class SinkholeParameters:
     """Bounded explicit engineering parameters; every value is an explicit assumption."""
     block_half_span_x_m: float = 60.0
@@ -1522,8 +1470,8 @@ class SinkholeParameters:
     branch_ceiling_y_m: float = -30.0
 
     def __post_init__(self):
-        floats = {key: value for key, value in _i31_asdict(self).items() if key not in ('shaft_segments', 'terrace_segments')}
-        if not all((type(value) is float and _i31_math.isfinite(value) for value in floats.values())):
+        floats = {key: value for key, value in asdict(self).items() if key not in ('shaft_segments', 'terrace_segments')}
+        if not all((type(value) is float and math.isfinite(value) for value in floats.values())):
             raise ValueError('finite explicit float parameters required')
         for name in ('shaft_segments', 'terrace_segments'):
             value = getattr(self, name)
@@ -1568,7 +1516,7 @@ def as_parameters(parameters):
 
 def assumption_list(parameters):
     """The report's explicit-assumption ledger; every entry is graded ``assumed``."""
-    values = _i31_asdict(as_parameters(parameters))
+    values = asdict(as_parameters(parameters))
     entries = []
     for name, reason in sorted(SINKHOLE_EXPLICIT_ASSUMPTIONS.items()):
         if name not in values:
@@ -1579,16 +1527,16 @@ def assumption_list(parameters):
     return entries
 
 def library_versions():
-    return {'manifold3d': _i31_importlib.metadata.version('manifold3d'), 'numpy': _i31_np.__version__}
+    return {'manifold3d': importlib.metadata.version('manifold3d'), 'numpy': np.__version__}
 
 def rectangle_ring(x_low, x_high, z_low, z_high):
     """Counter-clockwise rectangle in the (x, z) plane for buried prism cutters."""
     for value in (x_low, x_high, z_low, z_high):
-        if type(value) is not float or not _i31_math.isfinite(value):
+        if type(value) is not float or not math.isfinite(value):
             raise ValueError('finite float rectangle bounds required')
     if not (x_low < x_high and z_low < z_high):
         raise ValueError('strictly increasing rectangle bounds required')
-    return _i31_np.array([[x_low, z_low], [x_high, z_low], [x_high, z_high], [x_low, z_high]], float)
+    return np.array([[x_low, z_low], [x_high, z_low], [x_high, z_high], [x_low, z_high]], float)
 
 def _body(parameters, origin):
     return _x24_polygon_prism_record(rectangle_ring(-parameters.block_half_span_x_m, parameters.block_half_span_x_m, -parameters.block_half_span_z_m, parameters.block_half_span_z_m), parameters.block_floor_y_m, parameters.ground_surface_y_m, origin, 'rock_before')
@@ -1609,19 +1557,19 @@ def solid_winding(record, point_xyz_m, origin):
     cold auditor can reproduce the same number with its own implementation (the
     ``tools/hybrid_cave_saved_audit.Solid.winding`` formulation).
     """
-    vertices = _i31_np.asarray(record['vertices_local_xyz_m'], float)
-    local_point = _i31_np.asarray(point_xyz_m, float) - _i31_np.asarray(origin, float)
-    offsets = vertices[_i31_np.asarray(record['triangles'], int)] - local_point
-    lengths = _i31_np.linalg.norm(offsets, axis=2)
-    if not _i31_np.all(lengths > 1e-09):
+    vertices = np.asarray(record['vertices_local_xyz_m'], float)
+    local_point = np.asarray(point_xyz_m, float) - np.asarray(origin, float)
+    offsets = vertices[np.asarray(record['triangles'], int)] - local_point
+    lengths = np.linalg.norm(offsets, axis=2)
+    if not np.all(lengths > 1e-09):
         raise ValueError('winding probe touches a saved vertex')
     first, second, third = (offsets[:, 0], offsets[:, 1], offsets[:, 2])
-    numerator = _i31_np.einsum('ij,ij->i', first, _i31_np.cross(second, third))
+    numerator = np.einsum('ij,ij->i', first, np.cross(second, third))
     denominator = lengths.prod(axis=1)
-    denominator += _i31_np.einsum('ij,ij->i', first, second) * lengths[:, 2]
-    denominator += _i31_np.einsum('ij,ij->i', second, third) * lengths[:, 0]
-    denominator += _i31_np.einsum('ij,ij->i', third, first) * lengths[:, 1]
-    return _i31_math.fsum((2.0 * _i31_np.arctan2(numerator, denominator)).tolist()) / (4.0 * _i31_math.pi)
+    denominator += np.einsum('ij,ij->i', first, second) * lengths[:, 2]
+    denominator += np.einsum('ij,ij->i', second, third) * lengths[:, 0]
+    denominator += np.einsum('ij,ij->i', third, first) * lengths[:, 1]
+    return math.fsum((2.0 * np.arctan2(numerator, denominator)).tolist()) / (4.0 * math.pi)
 
 def _ray_witness(solid, origin, role, first, second, expected_hit_count, claim, first_hit_y_m=None):
     hits = _x16_ray_hits(solid, list(first), list(second), origin)
@@ -1689,7 +1637,7 @@ def sinkhole_build(parameters=SinkholeParameters(), origin=LOCAL_ORIGIN):
     solids.update(meshes)
     if _x20_census(_x25_solid_from_record(meshes['removed'], 'removed')) != 1:
         raise ValueError('excavated_sinkhole_void_is_not_one_connected_solid')
-    record = {'schema': SINKHOLE_SCHEMA, 'algorithm': SINKHOLE_ALGORITHM, 'status': 'candidate', 'synthetic_base': {'kind': BASE_KIND, 'note': BASE_NOTE}, 'parameters': _i31_asdict(parameters), 'explicit_assumptions': assumption_list(parameters), 'solids': solids, 'boolean': result, 'witnesses': witnesses(result, solids, parameters, origin), 'flags': {flag: False for flag in _x18_FLAGS}, 'library_versions': library_versions(), 'local_origin_xyz_m': origin.tolist(), 'source_grade': 'no_ledger_source_for_any_dimension_here', 'hydraulic_status': 'offline_geometry_only_no_routing_no_filling_no_water_surface', 'prerequisites_before_hydraulic_or_consumer_use': list(PREREQUISITES), 'note': 'offline candidate geometry of a synthetic analytic block; not a real landform restoration'}
+    record = {'schema': SINKHOLE_SCHEMA, 'algorithm': SINKHOLE_ALGORITHM, 'status': 'candidate', 'synthetic_base': {'kind': BASE_KIND, 'note': BASE_NOTE}, 'parameters': asdict(parameters), 'explicit_assumptions': assumption_list(parameters), 'solids': solids, 'boolean': result, 'witnesses': witnesses(result, solids, parameters, origin), 'flags': {flag: False for flag in _x18_FLAGS}, 'library_versions': library_versions(), 'local_origin_xyz_m': origin.tolist(), 'source_grade': 'no_ledger_source_for_any_dimension_here', 'hydraulic_status': 'offline_geometry_only_no_routing_no_filling_no_water_surface', 'prerequisites_before_hydraulic_or_consumer_use': list(PREREQUISITES), 'note': 'offline candidate geometry of a synthetic analytic block; not a real landform restoration'}
     _x17_hybrid_cave_geometry_seal(record)
     return (record, solids)
 
@@ -1725,8 +1673,8 @@ def audit(record):
     return {'status': 'passed', 'identity_sha256': record['identity_sha256'], 'solid_roles': sorted(record['solids']), 'witness_count': len(record['witnesses']), 'material': dict(material), 'checks': ['identity', 'schema', 'flags', 'synthetic_base', 'material_balance', 'void_connectedness', 'solid_seals', 'witness_shapes']}
 
 def _top_surface_map(solid, origin, span, samples):
-    xs = _i31_np.linspace(-span, span, samples)
-    grid = _i31_np.full((samples, samples), _i31_np.nan)
+    xs = np.linspace(-span, span, samples)
+    grid = np.full((samples, samples), np.nan)
     for row, x in enumerate(xs):
         for column, z in enumerate(xs):
             hits = _x16_ray_hits(solid, [float(x), 20.0, float(z)], [float(x), -46.0, float(z)], origin)
@@ -1735,11 +1683,11 @@ def _top_surface_map(solid, origin, span, samples):
     return (xs, grid)
 
 def file_sha256(path):
-    return _i31_hashlib.sha256(_i31_Path(path).read_bytes()).hexdigest()
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 CAVE_BRIDGE_SCHEMA = 'td-special-terrain-l1-cave-bridge-v1'
 CAVE_BRIDGE_ALGORITHM = 'sampled-rock-cave-tunnel-skylights-natural-bridge-v1'
 CAVE_BRIDGE_REPORT_SCHEMA = 'td-special-terrain-l1-cave-bridge-report-v1'
-ORIGIN = _i32_np.array([0.0, 0.0, 0.0])
+ORIGIN = np.array([0.0, 0.0, 0.0])
 CAVE_BRIDGE_WORLD_FRAME_NOTE = 'zero local origin: world metres equal local mesh metres, no world offset'
 FLAGS = _x65_FLAGS
 WINDING_INSIDE_TOLERANCE = 1e-09
@@ -1751,7 +1699,7 @@ ROOF_CLAIM = 'directly above the bridge axis, between the two bores, the top fac
 VOID_CLAIM = 'the gallery bore is genuine exterior space inside the block, not filled rock'
 MATERIAL_CLAIM = 'the saved Boolean material balance closes on the saved solids and the excavated cavity is one connected component'
 
-@_i32_dataclass(frozen=True)
+@dataclass(frozen=True)
 class Parameters:
     """Explicit assumed lattice. No value here is a measurement or a certification."""
     plan_half_x_m: float = 60.0
@@ -1772,7 +1720,7 @@ class Parameters:
 
     def __post_init__(self):
         dimensions = (self.plan_half_x_m, self.plan_half_z_m, self.top_y_m, self.bottom_y_m, self.tunnel_floor_y_m, self.tunnel_roof_y_m, self.tunnel_half_width_m, self.tunnel_length_x_m, self.branch_end_z_m, self.branch_half_width_m, self.skylight_radius_m, self.solids_spacing_m)
-        if any((type(value) is not float or not _i32_math.isfinite(value) for value in dimensions)):
+        if any((type(value) is not float or not math.isfinite(value) for value in dimensions)):
             raise ValueError('finite float required for every lattice dimension')
         if type(self.skylight_segments) is not int or not 8 <= self.skylight_segments <= 512:
             raise ValueError('bounded integer skylight segment count required')
@@ -1827,7 +1775,7 @@ ASSUMPTIONS = ({'name': 'plan_half_x_m', 'value': 60.0, 'grade': 'assumed', 'rea
 
 def cave_bridge_rectangle_ring(half_x_m, half_z_m, centre_xz=(0.0, 0.0)):
     """Counter-clockwise rectangle in the (x, z) plan; a prism is erected over it."""
-    return _i32_np.array([[centre_xz[0] - half_x_m, centre_xz[1] - half_z_m], [centre_xz[0] + half_x_m, centre_xz[1] - half_z_m], [centre_xz[0] + half_x_m, centre_xz[1] + half_z_m], [centre_xz[0] - half_x_m, centre_xz[1] + half_z_m]], float)
+    return np.array([[centre_xz[0] - half_x_m, centre_xz[1] - half_z_m], [centre_xz[0] + half_x_m, centre_xz[1] - half_z_m], [centre_xz[0] + half_x_m, centre_xz[1] + half_z_m], [centre_xz[0] - half_x_m, centre_xz[1] + half_z_m]], float)
 
 def cave_bridge_winding_number(point, vertices, triangles):
     """Independent point-in-solid test: spherical solid angle sum over four pi.
@@ -1837,32 +1785,32 @@ def cave_bridge_winding_number(point, vertices, triangles):
     Dimensionless result: +1 strictly inside one outward-oriented closed shell, ~0 outside
     or on the boundary.
     """
-    point = _i32_np.asarray(point, float)
-    vertices = _i32_np.asarray(vertices, float)
-    triangles = _i32_np.asarray(triangles, int)
-    if point.shape != (3,) or not _i32_np.isfinite(point).all():
+    point = np.asarray(point, float)
+    vertices = np.asarray(vertices, float)
+    triangles = np.asarray(triangles, int)
+    if point.shape != (3,) or not np.isfinite(point).all():
         raise ValueError('finite three-component winding probe required')
     total = 0.0
     for triangle in triangles:
         legs = vertices[triangle] - point
-        lengths = [float(_i32_np.linalg.norm(leg)) for leg in legs]
+        lengths = [float(np.linalg.norm(leg)) for leg in legs]
         if min(lengths) <= 1e-12:
             raise ValueError('winding probe coincides with a saved mesh vertex')
-        numerator = float(_i32_np.dot(legs[0], _i32_np.cross(legs[1], legs[2])))
-        denominator = lengths[0] * lengths[1] * lengths[2] + float(_i32_np.dot(legs[0], legs[1])) * lengths[2] + float(_i32_np.dot(legs[1], legs[2])) * lengths[0] + float(_i32_np.dot(legs[2], legs[0])) * lengths[1]
-        total += 2.0 * _i32_math.atan2(numerator, denominator)
-    return total / (4.0 * _i32_math.pi)
+        numerator = float(np.dot(legs[0], np.cross(legs[1], legs[2])))
+        denominator = lengths[0] * lengths[1] * lengths[2] + float(np.dot(legs[0], legs[1])) * lengths[2] + float(np.dot(legs[1], legs[2])) * lengths[0] + float(np.dot(legs[2], legs[0])) * lengths[1]
+        total += 2.0 * math.atan2(numerator, denominator)
+    return total / (4.0 * math.pi)
 
 def inside(value, *, tolerance=WINDING_INSIDE_TOLERANCE):
     """Tolerant inside verdict; see WINDING_INSIDE_TOLERANCE for why a tolerance is needed."""
-    if not _i32_math.isfinite(value):
+    if not math.isfinite(value):
         raise ValueError('nonfinite winding number')
     if value < -tolerance:
         raise ValueError('negative winding magnitude: the saved shell is not outward oriented')
     return value > tolerance
 
 def _ray(solid, from_xyz, to_xyz, role, *, expected_hit_count, claim):
-    hits = _x29_ray_hits(solid, _i32_np.asarray(from_xyz, float), _i32_np.asarray(to_xyz, float), ORIGIN)
+    hits = _x29_ray_hits(solid, np.asarray(from_xyz, float), np.asarray(to_xyz, float), ORIGIN)
     verdict = len(hits) == expected_hit_count
     if not verdict:
         raise ValueError('witness refused: ' + role + ' expected ' + str(expected_hit_count) + ' hits, measured ' + str(len(hits)))
@@ -1879,6 +1827,7 @@ def _winding(record, point, role, *, expected_inside, claim):
 
 def cave_bridge_build(parameters=Parameters()):
     """Excavate one analytic block; return (boolean result, solids, witnesses, parameters)."""
+    raise NotImplementedError("This adapter requires the private development tools.")
     if not isinstance(parameters, Parameters):
         raise ValueError('explicit Parameters required')
     cutters, solids = ([], {})
@@ -1900,7 +1849,7 @@ def cave_bridge_build(parameters=Parameters()):
     if result['census']['removed_components'] != 1:
         raise ValueError('the tunnel network and both skylights must excavate one connected cavity')
     after = _x27_manifold_from_record(solids['rock_after'])
-    solids['removed'] = _x28_mesh_record(_i32_np.array(solids['removed']['vertices_local_xyz_m'], float), _i32_np.array(solids['removed']['triangles'], int), ORIGIN, 'removed')
+    solids['removed'] = _x28_mesh_record(np.array(solids['removed']['vertices_local_xyz_m'], float), np.array(solids['removed']['triangles'], int), ORIGIN, 'removed')
     mid_y = (parameters.tunnel_roof_y_m + parameters.top_y_m) / 2.0
     inner_y = mid_y - 0.5
     void_y = (parameters.tunnel_floor_y_m + parameters.tunnel_roof_y_m) / 2.0
@@ -1918,15 +1867,15 @@ def cave_bridge_build(parameters=Parameters()):
         ray['observed']['crossings_above_gallery_roof'] = len(over_roof)
         probes.append({'label': label, 'x_m': x_m, 'ray': ray, 'winding': _winding(solids['rock_after'], [x_m, mid_y, 0.0], 'rock_after', expected_inside=True, claim=BRIDGE_CLAIM)})
     witnesses['bridge_probe_centres_are_both_bridges'] = {'method': 'Manifold.ray_cast', 'solid_role': 'rock_after', 'verdict': True, 'claim': 'bridge rock is solid at both probe abscissae: each vertical probe crosses rock exactly once above the gallery roof and the winding number there is positive, so the rock between the bores and up to the top face is continuous with the surrounding block', 'observed': {'probes': probes, 'from_xyz_m': [probes[0]['ray']['from_xyz_m'], probes[1]['ray']['from_xyz_m']], 'to_xyz_m': [probes[0]['ray']['to_xyz_m'], probes[1]['ray']['to_xyz_m']], 'hit_count': [probes[0]['ray']['observed']['hit_count'], probes[1]['ray']['observed']['hit_count']], 'crossings_above_gallery_roof': [probes[0]['ray']['observed']['crossings_above_gallery_roof'], probes[1]['ray']['observed']['crossings_above_gallery_roof']], 'hits': [probes[0]['ray']['observed']['hits'], probes[1]['ray']['observed']['hits']]}}
-    divergence = _x31_signed_volume(_i32_np.array(solids['rock_after']['vertices_local_xyz_m'], float), _i32_np.array(solids['rock_after']['triangles'], int))
+    divergence = _x31_signed_volume(np.array(solids['rock_after']['vertices_local_xyz_m'], float), np.array(solids['rock_after']['triangles'], int))
     witnesses['saved_void_closure'] = {'method': 'Mesh64_boolean', 'operation': 'subtract', 'rock_role': 'rock_before', 'cutter_roles': [record['role'] for record in cutters], 'expected_rock_after_m3': result['material']['rock_after_m3'], 'expected_removed_m3': result['material']['excavated_rock_m3'], 'verdict': True, 'claim': 'the re-saved excavated void is itself a closed two-use surface, its enclosed volume reproduces the lost rock volume, and the remaining rock reproduces the engine volume within accumulated re-triangulation rounding', 'observed': {'removed_saved_volume_m3': solids['removed']['signed_volume_m3'], 'removed_mesh64_volume_m3': result['material']['excavated_rock_m3'], 'removed_saved_volume_disagreement_m3': abs(solids['removed']['signed_volume_m3'] - result['material']['excavated_rock_m3']), 'rock_after_mesh64_volume_m3': after.volume(), 'rock_after_saved_volume_m3': solids['rock_after']['signed_volume_m3'], 'rock_after_divergence_theorem_volume_m3': divergence, 'rock_after_volume_shortfall_m3': abs(after.volume() - divergence), 'removed_components': result['census']['removed_components']}}
     return (result, solids, witnesses, parameters)
 
 def _plane_segments(record, axis, value, tolerance=1e-09):
     """Display-only triangle/plane intersections, straight from the saved mesh."""
-    vertices = _i32_np.asarray(record['vertices_local_xyz_m'], float)
+    vertices = np.asarray(record['vertices_local_xyz_m'], float)
     segments = []
-    for triangle in _i32_np.asarray(record['triangles'], int):
+    for triangle in np.asarray(record['triangles'], int):
         points = [vertices[index] for index in triangle]
         crossings = []
         for first, second in zip(points, points[1:] + points[:1]):
@@ -1942,27 +1891,26 @@ def _plane_segments(record, axis, value, tolerance=1e-09):
 
 def cave_bridge_report(parameters=Parameters(), output_directory=None):
     """Build the geometry and seal the contract-shaped report used by the cold reader."""
-    if output_directory is not None:
-        raise NotImplementedError("Figure rendering is outside the core distribution.")
+    raise NotImplementedError("This adapter requires the private development tools.")
     result, solids, witnesses, parameters = cave_bridge_build(parameters)
-    figures = []
-    record = {'schema': CAVE_BRIDGE_REPORT_SCHEMA, 'algorithm': CAVE_BRIDGE_ALGORITHM, 'status': 'candidate', 'synthetic_base': {'kind': 'synthetic_analytic', 'note': 'not TD native terrain, not surveyed'}, 'world_frame': CAVE_BRIDGE_WORLD_FRAME_NOTE, 'parameters': _i32_asdict(parameters), 'parameters_identity_sha256': _x32_identity(_i32_asdict(parameters)), 'explicit_assumptions': [dict(item) for item in ASSUMPTIONS], 'explicit_assumption_note': "every numeric parameter above is an explicit_assumption of grade 'assumed'; none is a measurement, a survey or a reconstruction of a named feature", 'solids': {role: dict(mesh) for role, mesh in solids.items()}, 'boolean': result, 'witnesses': witnesses, 'flags': {flag: False for flag in FLAGS}, 'library_versions': {'manifold3d': _i32_version('manifold3d'), 'numpy': _i32_version('numpy')}, 'figures': figures, 'figure_scope': 'display only; a figure is never a certification', 'cold_read_contract': 'every witness names the saved solid role it was measured on; rebuild those meshes and replay the segments, the winding probes and the material balance independently'}
+    figures = [] if output_directory is None else cave_bridge_render(output_directory, solids, parameters)
+    record = {'schema': CAVE_BRIDGE_REPORT_SCHEMA, 'algorithm': CAVE_BRIDGE_ALGORITHM, 'status': 'candidate', 'synthetic_base': {'kind': 'synthetic_analytic', 'note': 'not TD native terrain, not surveyed'}, 'world_frame': CAVE_BRIDGE_WORLD_FRAME_NOTE, 'parameters': asdict(parameters), 'parameters_identity_sha256': _x32_identity(asdict(parameters)), 'explicit_assumptions': [dict(item) for item in ASSUMPTIONS], 'explicit_assumption_note': "every numeric parameter above is an explicit_assumption of grade 'assumed'; none is a measurement, a survey or a reconstruction of a named feature", 'solids': {role: dict(mesh) for role, mesh in solids.items()}, 'boolean': result, 'witnesses': witnesses, 'flags': {flag: False for flag in FLAGS}, 'library_versions': {'manifold3d': version('manifold3d'), 'numpy': version('numpy')}, 'figures': figures, 'figure_scope': 'display only; a figure is never a certification', 'cold_read_contract': 'every witness names the saved solid role it was measured on; rebuild those meshes and replay the segments, the winding probes and the material balance independently'}
     _x30_hybrid_cave_geometry_seal(record)
     return (record, solids)
 
 def cave_bridge_write_report(path, parameters=Parameters(), output_directory=None):
     """Compact, sorted, NaN-free JSON; identical bytes for identical inputs."""
     record, _ = cave_bridge_report(parameters, output_directory=output_directory)
-    path = _i32_Path(path)
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(_i32_json.dumps(record, sort_keys=True, separators=(',', ':'), allow_nan=False), encoding='utf-8', newline='')
+    path.write_text(json.dumps(record, sort_keys=True, separators=(',', ':'), allow_nan=False), encoding='utf-8', newline='')
     return record
 ROCK_EGGS_SCHEMA = 'td-special-terrain-l1-rock-eggs-v1'
 ROCK_EGGS_ALGORITHM = 'stacked-disconnected-rock-egg-bodies-with-genuine-voids-v1'
 ROCK_EGGS_PARENT_ALGORITHM = _x36_ALGORITHM
 LEDGER = '.scratch/special-terrain/parameters-and-sources.md'
 PILE_ROLE = 'rock_after'
-ROCK_EGGS_LOCAL_ORIGIN = _i33_np.array([0.0, 0.0, 0.0])
+ROCK_EGGS_LOCAL_ORIGIN = np.array([0.0, 0.0, 0.0])
 SEGMENTS = 48
 PROBE_RADIUS_M = 0.05
 PROBE_SEGMENTS = 8
@@ -1974,10 +1922,10 @@ STACKED_PAIR = ('egg-01', 'egg-02')
 SUPPORT_PAIR = ('egg-02', 'egg-04')
 SEPARATED_PAIR = ('egg-07', 'egg-08')
 REPORT_NAME = 'report.json'
-ROCK_EGGS_DEFAULT_OUTPUT = _i33_Path('.scratch/special-terrain/l1-preview-20261019/rock-eggs')
+ROCK_EGGS_DEFAULT_OUTPUT = Path('.scratch/special-terrain/l1-preview-20261019/rock-eggs')
 NOT_CLAIMED = ('real_devils_marbles_reproduction', 'real_TD_base_bed', 'self_intersection_verified', 'hydraulic_ready', 'natural_outlet_certified', 'full_network_verified', 'independent_audit_passed', 'publishable')
 
-@_i33_dataclass(frozen=True)
+@dataclass(frozen=True)
 class EggSpec:
     """One explicit rock-egg body; radii are bounded by the verified 6 m height ceiling."""
     egg_id: str
@@ -1993,10 +1941,10 @@ class EggSpec:
         if self.structural_group not in ('cluster', 'hover', 'separate'):
             raise ValueError('declared structural group required for ' + self.egg_id)
         centre = tuple(self.centre_xyz_m)
-        if len(centre) != 3 or not all((type(value) is float and _i33_math.isfinite(value) for value in centre)):
+        if len(centre) != 3 or not all((type(value) is float and math.isfinite(value) for value in centre)):
             raise ValueError('finite float three-component centre required for ' + self.egg_id)
         object.__setattr__(self, 'centre_xyz_m', centre)
-        if type(self.radius_m) is not float or not _i33_math.isfinite(self.radius_m) or (not 0.5 <= self.radius_m <= 3.0):
+        if type(self.radius_m) is not float or not math.isfinite(self.radius_m) or (not 0.5 <= self.radius_m <= 3.0):
             raise ValueError('rock-egg radius must be a float inside the verified 6 m height ceiling')
 EGGS = (EggSpec('egg-01', (0.0, 0.0, 0.0), 3.0, 'cluster', 'cluster_base'), EggSpec('egg-02', (0.0, 4.6, 0.0), 2.9, 'cluster', 'cluster_stacked_on_egg-01'), EggSpec('egg-03', (4.6, 0.8, 0.6), 2.2, 'cluster', 'cluster_leaning_on_egg-01'), EggSpec('egg-04', (4.0, 5.3, 0.6), 1.8, 'hover', 'hover_above_egg-03_supported_by_egg-02'), EggSpec('egg-05', (-4.4, 1.0, 0.5), 2.1, 'cluster', 'cluster_leaning_on_egg-01'), EggSpec('egg-06', (-3.2, 4.2, 0.3), 1.7, 'cluster', 'cluster_bridging_egg-05_and_egg-02'), EggSpec('egg-07', (12.0, 1.5, -6.0), 1.9, 'separate', 'separated_standalone'), EggSpec('egg-08', (16.5, 1.5, -6.5), 2.0, 'separate', 'separated_standalone'))
 
@@ -2009,7 +1957,7 @@ def parameters():
 
 def report_parameters(parameters_used=None):
     parameters_used = parameters_used or parameters()
-    return {**_i33_asdict(parameters_used), 'circular_segments': SEGMENTS, 'probe_radius_m': PROBE_RADIUS_M, 'probe_segments': PROBE_SEGMENTS, 'expected_connected_components': EXPECTED_COMPONENTS, 'egg_count': len(EGGS)}
+    return {**asdict(parameters_used), 'circular_segments': SEGMENTS, 'probe_radius_m': PROBE_RADIUS_M, 'probe_segments': PROBE_SEGMENTS, 'expected_connected_components': EXPECTED_COMPONENTS, 'egg_count': len(EGGS)}
 
 def build_records(segments=SEGMENTS):
     """One closed solid record per egg, all in the same local frame."""
@@ -2018,7 +1966,7 @@ def build_records(segments=SEGMENTS):
 def pair_gap_m(first_id, second_id):
     """Analytic surface gap between two ideal spheres (negative means interpenetration)."""
     first, second = (egg(first_id), egg(second_id))
-    return _i33_math.dist(first.centre_xyz_m, second.centre_xyz_m) - first.radius_m - second.radius_m
+    return math.dist(first.centre_xyz_m, second.centre_xyz_m) - first.radius_m - second.radius_m
 
 def analytic_gap_table(limit_m=8.0):
     """Every close pair with its analytic surface gap, so the layout is auditable by hand."""
@@ -2027,7 +1975,7 @@ def analytic_gap_table(limit_m=8.0):
         for second in EGGS[ordinal + 1:]:
             gap = pair_gap_m(first.egg_id, second.egg_id)
             if gap < limit_m:
-                table.append({'egg_ids': [first.egg_id, second.egg_id], 'centre_distance_m': _i33_math.dist(first.centre_xyz_m, second.centre_xyz_m), 'analytic_surface_gap_m': gap, 'interpenetrates': gap < 0.0})
+                table.append({'egg_ids': [first.egg_id, second.egg_id], 'centre_distance_m': math.dist(first.centre_xyz_m, second.centre_xyz_m), 'analytic_surface_gap_m': gap, 'interpenetrates': gap < 0.0})
     return table
 
 def rock_eggs_winding_number(record, point, origin=ROCK_EGGS_LOCAL_ORIGIN):
@@ -2037,15 +1985,15 @@ def rock_eggs_winding_number(record, point, origin=ROCK_EGGS_LOCAL_ORIGIN):
     recomputes -- so a result near zero means the point is outside the closed body and a
     result near one means it is inside. It is deliberately *not* Manifold's own predicate.
     """
-    vertices = _i33_np.asarray(record['vertices_local_xyz_m'], float) - _i33_np.asarray(origin, float)
-    triangles = _i33_np.asarray(record['triangles'], int)
-    shifted = vertices - _i33_np.asarray(point, float)
+    vertices = np.asarray(record['vertices_local_xyz_m'], float) - np.asarray(origin, float)
+    triangles = np.asarray(record['triangles'], int)
+    shifted = vertices - np.asarray(point, float)
     first, second, third = (shifted[triangles[:, 0]], shifted[triangles[:, 1]], shifted[triangles[:, 2]])
-    norms = _i33_np.linalg.norm(shifted, axis=1)[triangles]
-    numerator = _i33_np.einsum('ij,ij->i', first, _i33_np.cross(second, third))
-    denominator = norms[:, 0] * norms[:, 1] * norms[:, 2] + _i33_np.einsum('ij,ij->i', first, second) * norms[:, 2] + _i33_np.einsum('ij,ij->i', second, third) * norms[:, 0] + _i33_np.einsum('ij,ij->i', third, first) * norms[:, 1]
-    solid_angles = 2.0 * _i33_np.arctan2(numerator, denominator)
-    return float(solid_angles.sum() / (4.0 * _i33_math.pi))
+    norms = np.linalg.norm(shifted, axis=1)[triangles]
+    numerator = np.einsum('ij,ij->i', first, np.cross(second, third))
+    denominator = norms[:, 0] * norms[:, 1] * norms[:, 2] + np.einsum('ij,ij->i', first, second) * norms[:, 2] + np.einsum('ij,ij->i', second, third) * norms[:, 0] + np.einsum('ij,ij->i', third, first) * norms[:, 1]
+    solid_angles = 2.0 * np.arctan2(numerator, denominator)
+    return float(solid_angles.sum() / (4.0 * math.pi))
 
 def probe_overlap_m3(solid, point, origin=ROCK_EGGS_LOCAL_ORIGIN):
     """Exact MESH64 intersection volume of a tiny probe sphere with the pile.
@@ -2054,7 +2002,7 @@ def probe_overlap_m3(solid, point, origin=ROCK_EGGS_LOCAL_ORIGIN):
     completely outside, so containment is decided by real geometry rather than by a bound.
     """
     library = _x39_MANIFOLD.get()
-    probe = library.Manifold.sphere(PROBE_RADIUS_M, PROBE_SEGMENTS).translate(tuple(_i33_np.asarray(point, float) - _i33_np.asarray(origin, float)))
+    probe = library.Manifold.sphere(PROBE_RADIUS_M, PROBE_SEGMENTS).translate(tuple(np.asarray(point, float) - np.asarray(origin, float)))
     return float((solid ^ probe).volume())
 
 def pair_union(records, egg_ids, parameters_used=None):
@@ -2066,7 +2014,7 @@ def pair_union(records, egg_ids, parameters_used=None):
     role = 'pair_' + '__'.join(egg_ids)
     result, meshes = _x42_combine(chosen, ROCK_EGGS_LOCAL_ORIGIN, role, parameters_used, minimum_components=1)
     union_record = meshes[role]
-    total = _i33_math.fsum((record['signed_volume_m3'] for record in chosen))
+    total = math.fsum((record['signed_volume_m3'] for record in chosen))
     return {'egg_ids': list(egg_ids), 'role': role, 'sum_of_parts_m3': total, 'union_volume_m3': union_record['signed_volume_m3'], 'difference_m3': total - union_record['signed_volume_m3'], 'relative_difference': abs(total - union_record['signed_volume_m3']) / total, 'connected_components': _x41_census(_x43_solid_from_record(union_record, role)), 'analytics': result}
 
 def hover_witness(record, solid, parameters_used=None):
@@ -2078,11 +2026,11 @@ def hover_witness(record, solid, parameters_used=None):
     ordered = sorted(hits, key=lambda hit: hit['distance'])
     if len(ordered) != 2:
         raise ValueError('facing mesh surfaces do not bracket exactly one clearance: ' + str(len(ordered)))
-    first = _i33_np.asarray(ordered[0]['position_xyz_m'], float)
-    second = _i33_np.asarray(ordered[1]['position_xyz_m'], float)
-    clearance = float(_i33_np.linalg.norm(second - first))
+    first = np.asarray(ordered[0]['position_xyz_m'], float)
+    second = np.asarray(ordered[1]['position_xyz_m'], float)
+    clearance = float(np.linalg.norm(second - first))
     midpoint = (first + second) / 2.0
-    outside_point = _i33_np.array([midpoint[0] + 30.0, midpoint[1], midpoint[2]])
+    outside_point = np.array([midpoint[0] + 30.0, midpoint[1], midpoint[2]])
     reachability = _x33_ray_hits(solid, list(outside_point), list(midpoint), ROCK_EGGS_LOCAL_ORIGIN)
     return {'lower_egg_id': lower_id, 'upper_egg_id': upper_id, 'analytic_surface_gap_m': analytic_gap, 'centre_axis_from_xyz_m': list(lower.centre_xyz_m), 'centre_axis_to_xyz_m': list(upper.centre_xyz_m), 'facing_surface_hits': ordered, 'measured_mesh_clearance_m': clearance, 'mesh_clearance_minus_analytic_gap_m': clearance - analytic_gap, 'midpoint_xyz_m': midpoint.tolist(), 'midpoint_winding': rock_eggs_winding_number(record, midpoint), 'midpoint_probe_overlap_m3': probe_overlap_m3(solid, midpoint), 'reachability_from_xyz_m': outside_point.tolist(), 'reachability_to_xyz_m': midpoint.tolist(), 'reachability_hits': reachability, 'support': {'supporting_egg_id': SUPPORT_PAIR[0], 'analytic_surface_gap_m': pair_gap_m(*SUPPORT_PAIR), 'actually_interpenetrates': pair_gap_m(*SUPPORT_PAIR) < 0.0}}
 
@@ -2129,8 +2077,8 @@ def rock_eggs_build(parameters_used=None, *, ledger=LEDGER):
         raise ValueError('stacked pair does not actually interpenetrate')
     if pair_gap_m(*SEPARATED_PAIR) <= 0.0 or pair_gap_m(*SEPARATED_PAIR) < 0.001:
         raise ValueError('separated pair is not actually separated')
-    total = _i33_math.fsum((record['signed_volume_m3'] for record in records))
-    document = {'schema': ROCK_EGGS_SCHEMA, 'algorithm': ROCK_EGGS_ALGORITHM, 'parent_algorithm': ROCK_EGGS_PARENT_ALGORITHM, 'status': 'candidate', 'solid_schema': _x40_SOLID_SCHEMA, 'ledger': ledger, 'synthetic_base': {'kind': BASE_KIND, 'note': BASE_NOTE}, 'local_origin_xyz_m': ROCK_EGGS_LOCAL_ORIGIN.tolist(), 'parameters': report_parameters(parameters_used), 'explicit_assumptions': explicit_assumptions(parameters_used, hover), 'solids': {record['role']: record for record in records + [pile]}, 'boolean': result, 'witnesses': rock_eggs_witnesses(pile, solid, separated, stacked, hover), 'flags': {flag: False for flag in _x38_FLAGS}, 'library_versions': {'manifold3d': _i33_importlib.metadata.version('manifold3d'), 'numpy': _i33_np.__version__}, 'eggs': [{'egg_id': item.egg_id, 'centre_xyz_m': list(item.centre_xyz_m), 'radius_m': item.radius_m, 'structural_group': item.structural_group, 'structural_role': item.structural_role, 'circular_segments': SEGMENTS, 'individual_volume_m3': next((record['signed_volume_m3'] for record in records if record['role'] == item.egg_id)), 'mesh_identity_sha256': next((record['identity_sha256'] for record in records if record['role'] == item.egg_id))} for item in EGGS], 'analytic_gap_table': analytic_gap_table(), 'assembly': {'role': PILE_ROLE, 'mesh_identity_sha256': pile['identity_sha256'], 'signed_volume_m3': pile['signed_volume_m3'], 'vertices': len(pile['vertices_local_xyz_m']), 'triangles': len(pile['triangles']), 'connected_components': components, 'connected_components_declared': EXPECTED_COMPONENTS, 'sum_of_parts_m3': total, 'interpenetration_removed_m3': total - pile['signed_volume_m3'], 'signed_residual_m3': result['material']['signed_residual_m3'], 'excavated_rock_m3': result['material']['excavated_rock_m3'], 'fill_rock_m3': result['fill_rock_m3'], 'water_generated': result['water_generated'], 'boolean_gates': result['gates']}, 'not_claimed': list(NOT_CLAIMED), 'figures': []}
+    total = math.fsum((record['signed_volume_m3'] for record in records))
+    document = {'schema': ROCK_EGGS_SCHEMA, 'algorithm': ROCK_EGGS_ALGORITHM, 'parent_algorithm': ROCK_EGGS_PARENT_ALGORITHM, 'status': 'candidate', 'solid_schema': _x40_SOLID_SCHEMA, 'ledger': ledger, 'synthetic_base': {'kind': BASE_KIND, 'note': BASE_NOTE}, 'local_origin_xyz_m': ROCK_EGGS_LOCAL_ORIGIN.tolist(), 'parameters': report_parameters(parameters_used), 'explicit_assumptions': explicit_assumptions(parameters_used, hover), 'solids': {record['role']: record for record in records + [pile]}, 'boolean': result, 'witnesses': rock_eggs_witnesses(pile, solid, separated, stacked, hover), 'flags': {flag: False for flag in _x38_FLAGS}, 'library_versions': {'manifold3d': importlib.metadata.version('manifold3d'), 'numpy': np.__version__}, 'eggs': [{'egg_id': item.egg_id, 'centre_xyz_m': list(item.centre_xyz_m), 'radius_m': item.radius_m, 'structural_group': item.structural_group, 'structural_role': item.structural_role, 'circular_segments': SEGMENTS, 'individual_volume_m3': next((record['signed_volume_m3'] for record in records if record['role'] == item.egg_id)), 'mesh_identity_sha256': next((record['identity_sha256'] for record in records if record['role'] == item.egg_id))} for item in EGGS], 'analytic_gap_table': analytic_gap_table(), 'assembly': {'role': PILE_ROLE, 'mesh_identity_sha256': pile['identity_sha256'], 'signed_volume_m3': pile['signed_volume_m3'], 'vertices': len(pile['vertices_local_xyz_m']), 'triangles': len(pile['triangles']), 'connected_components': components, 'connected_components_declared': EXPECTED_COMPONENTS, 'sum_of_parts_m3': total, 'interpenetration_removed_m3': total - pile['signed_volume_m3'], 'signed_residual_m3': result['material']['signed_residual_m3'], 'excavated_rock_m3': result['material']['excavated_rock_m3'], 'fill_rock_m3': result['fill_rock_m3'], 'water_generated': result['water_generated'], 'boolean_gates': result['gates']}, 'not_claimed': list(NOT_CLAIMED), 'figures': []}
     for flag in _x38_FLAGS:
         document[flag] = False
     _x34_hybrid_cave_geometry_seal(document)
@@ -2138,8 +2086,8 @@ def rock_eggs_build(parameters_used=None, *, ledger=LEDGER):
 
 def rock_eggs_plane_section_segments(record, axis, value, tolerance=1e-09):
     """True cross-section of a saved closed mesh with an axis-aligned plane, as 2D segments."""
-    vertices = _i33_np.asarray(record['vertices_local_xyz_m'], float)
-    triangles = _i33_np.asarray(record['triangles'], int)
+    vertices = np.asarray(record['vertices_local_xyz_m'], float)
+    triangles = np.asarray(record['triangles'], int)
     keep = [index for index in range(3) if index != axis]
     segments = []
     for triangle in triangles:
@@ -2159,11 +2107,11 @@ def rock_eggs_plane_section_segments(record, axis, value, tolerance=1e-09):
             continue
         unique = {}
         for point in crossings:
-            unique.setdefault(tuple(_i33_np.round(point, 9)), point)
+            unique.setdefault(tuple(np.round(point, 9)), point)
         ordered = [unique[key] for key in sorted(unique)]
         if len(ordered) < 2:
             continue
-        span = sorted(((float(_i33_np.linalg.norm(ordered[i] - ordered[j])), i, j) for i in range(len(ordered)) for j in range(i + 1, len(ordered))), reverse=True)
+        span = sorted(((float(np.linalg.norm(ordered[i] - ordered[j])), i, j) for i in range(len(ordered)) for j in range(i + 1, len(ordered))), reverse=True)
         _, i, j = span[0]
         segments.append((ordered[i][keep], ordered[j][keep]))
     return segments
@@ -2171,10 +2119,18 @@ def rock_eggs_plane_section_segments(record, axis, value, tolerance=1e-09):
 def rock_eggs_write_report(output_directory=ROCK_EGGS_DEFAULT_OUTPUT, *, ledger=LEDGER):
     """Build, render and seal the deliverable: three figures plus a compact report.json."""
     raise NotImplementedError("This adapter requires the private development tools.")
+    output = Path(output_directory)
+    document, artifacts = rock_eggs_build(ledger=ledger)
+    document['figures'] = render_preview(artifacts['rock_after'], output, artifacts['hover'])
+    _x34_hybrid_cave_geometry_seal(document)
+    output.mkdir(parents=True, exist_ok=True)
+    report = output / REPORT_NAME
+    report.write_text(json.dumps(document, sort_keys=True, separators=(',', ':'), allow_nan=False), encoding='utf-8')
+    return (document, artifacts, report)
 
 def write_canonical_bytes(document):
     """Exact bytes the report is written as; used by the determinism test."""
-    return _i33_json.dumps(document, sort_keys=True, separators=(',', ':'), allow_nan=False).encode('utf-8')
+    return json.dumps(document, sort_keys=True, separators=(',', ':'), allow_nan=False).encode('utf-8')
 ULURU_FLARE_SCHEMA = 'td-special-terrain-l1-uluru-flare-v1'
 ULURU_FLARE_REPORT_SCHEMA = 'td-special-terrain-l1-uluru-flare-report-v1'
 ULURU_FLARE_ALGORITHM = 'inselberg-with-flared-overhanging-base-v1'
@@ -2182,13 +2138,13 @@ ULURU_FLARE_PARENT_ALGORITHM = _x47_ALGORITHM
 ULURU_FLARE_SOLID_ROLE = 'uluru_flare'
 SKIRT_ROLE = 'flared_skirt'
 BODY_ROLE = 'inselberg_body'
-ULURU_FLARE_DEFAULT_ORIGIN = _i34_np.array([120.0, 40.0, -75.0])
-DEFAULT_PREVIEW = _i34_Path('.scratch/special-terrain/l1-preview-20261019/uluru-flare')
+ULURU_FLARE_DEFAULT_ORIGIN = np.array([120.0, 40.0, -75.0])
+DEFAULT_PREVIEW = Path('.scratch/special-terrain/l1-preview-20261019/uluru-flare')
 CHOSEN_HEIGHT_M = 348.0
 HEIGHT_CONFLICT = {'published_m': [348.0, 335.0], 'resolution': 'unresolved', 'chosen_m': CHOSEN_HEIGHT_M, 'basis': 'park authority figure; the conflict with 335 m is unresolved'}
 ULURU_FLARE_EXPLICIT_ASSUMPTIONS = ({'name': 'total_height_m', 'value': CHOSEN_HEIGHT_M, 'grade': 'assumed', 'reason': '348 m and 335 m coexist in the sources and the conflict is unresolved; this is a chosen figure, not a measurement'}, {'name': 'overhang_amplitude_m', 'value': 38.0, 'grade': 'assumed', 'reason': 'flared-slope outward extent not obtained from any source'}, {'name': 'skirt_height_m', 'value': 12.0, 'grade': 'assumed', 'reason': 'height of the flared basal alcove not obtained from any source'}, {'name': 'skirt_wall_slope_deg', 'value': 9.4623, 'grade': 'assumed', 'reason': 'outward widen of the apron is a parameterisation choice; the value is the slope actually implied by skirt_base_radius_m/skirt_outer_radius_m/skirt_top_elevation_m'}, {'name': 'tower_side_slope_deg', 'value': 12.0253, 'grade': 'assumed', 'reason': 'steep wall angle is a parameterisation choice, not a surveyed profile; the value is the slope actually implied by the tower radii and heights'})
 
-@_i34_dataclass(frozen=True)
+@dataclass(frozen=True)
 class FlareParameters:
     """Every dimension is an explicit assumption; no default is a survey value."""
     total_height_m: float = CHOSEN_HEIGHT_M
@@ -2204,7 +2160,7 @@ class FlareParameters:
     def __post_init__(self):
         for name in ('total_height_m', 'tower_top_radius_m', 'tower_base_radius_m', 'tower_base_elevation_m', 'skirt_outer_radius_m', 'skirt_base_radius_m', 'skirt_top_elevation_m'):
             value = getattr(self, name)
-            if type(value) is not float or not _i34_math.isfinite(value) or value <= 0.0:
+            if type(value) is not float or not math.isfinite(value) or value <= 0.0:
                 raise ValueError('bounded positive float required for ' + name)
         for name in ('tower_segments', 'skirt_segments'):
             value = getattr(self, name)
@@ -2227,19 +2183,19 @@ class FlareParameters:
 
     @property
     def tower_side_slope_deg(self):
-        return _i34_math.degrees(_i34_math.atan2(self.tower_base_radius_m - self.tower_top_radius_m, self.total_height_m - self.tower_base_elevation_m))
+        return math.degrees(math.atan2(self.tower_base_radius_m - self.tower_top_radius_m, self.total_height_m - self.tower_base_elevation_m))
 
     @property
     def skirt_wall_slope_deg(self):
-        return _i34_math.degrees(_i34_math.atan2(self.skirt_outer_radius_m - self.skirt_base_radius_m, self.skirt_top_elevation_m))
+        return math.degrees(math.atan2(self.skirt_outer_radius_m - self.skirt_base_radius_m, self.skirt_top_elevation_m))
 
 def _uluru_flare_library_versions():
     from importlib.metadata import version
-    return {'manifold3d': version('manifold3d'), 'numpy': _i34_np.__version__}
+    return {'manifold3d': version('manifold3d'), 'numpy': np.__version__}
 
 def _uluru_flare_origin(origin):
-    origin = ULURU_FLARE_DEFAULT_ORIGIN.copy() if origin is None else _i34_np.asarray(origin, float)
-    if origin.shape != (3,) or not _i34_np.isfinite(origin).all():
+    origin = ULURU_FLARE_DEFAULT_ORIGIN.copy() if origin is None else np.asarray(origin, float)
+    if origin.shape != (3,) or not np.isfinite(origin).all():
         raise ValueError('finite three-component local origin required')
     return origin
 
@@ -2251,7 +2207,7 @@ def uluru_flare_contains_point(solid, world_point, origin):
     is a MESH64 Boolean rather than a ray-parity count, so a grazing ray cannot fake it.
     """
     import manifold3d as manifold
-    local = tuple((float(value) for value in _i34_np.asarray(world_point, float) - _i34_np.asarray(origin, float)))
+    local = tuple((float(value) for value in np.asarray(world_point, float) - np.asarray(origin, float)))
     probe = manifold.Manifold.cube((PROBE_CUBE_EDGE_M,) * 3, center=True).translate(local)
     return float((probe ^ solid).volume())
 
@@ -2279,16 +2235,16 @@ def uluru_flare_winding_number(vertices_local_xyz_m, triangles, point_world_xyz_
     outward-oriented solid gives 1.0 for an interior point and 0.0 for an exterior one, so
     a cold reader can recompute containment from the saved record alone.
     """
-    origin = _i34_np.asarray(origin, float)
-    points = _i34_np.asarray(vertices_local_xyz_m, float) + origin - _i34_np.asarray(point_world_xyz_m, float)
+    origin = np.asarray(origin, float)
+    points = np.asarray(vertices_local_xyz_m, float) + origin - np.asarray(point_world_xyz_m, float)
     total = 0.0
-    for triangle in _i34_np.asarray(triangles, int):
+    for triangle in np.asarray(triangles, int):
         first, second, third = (points[index] for index in triangle)
-        lengths = (_i34_np.linalg.norm(first), _i34_np.linalg.norm(second), _i34_np.linalg.norm(third))
-        numerator = float(_i34_np.dot(first, _i34_np.cross(second, third)))
-        denominator = lengths[0] * lengths[1] * lengths[2] + float(_i34_np.dot(first, second)) * lengths[2] + float(_i34_np.dot(second, third)) * lengths[0] + float(_i34_np.dot(third, first)) * lengths[1]
-        total += 2.0 * _i34_math.atan2(numerator, denominator)
-    return total / (4.0 * _i34_math.pi)
+        lengths = (np.linalg.norm(first), np.linalg.norm(second), np.linalg.norm(third))
+        numerator = float(np.dot(first, np.cross(second, third)))
+        denominator = lengths[0] * lengths[1] * lengths[2] + float(np.dot(first, second)) * lengths[2] + float(np.dot(second, third)) * lengths[0] + float(np.dot(third, first)) * lengths[1]
+        total += 2.0 * math.atan2(numerator, denominator)
+    return total / (4.0 * math.pi)
 
 def uluru_flare_inside_by_winding(record, point_world_xyz_m, origin):
     winding = uluru_flare_winding_number(record['vertices_local_xyz_m'], record['triangles'], point_world_xyz_m, origin)
@@ -2327,10 +2283,10 @@ def uluru_flare_plane_section_segments(record, axis, value):
     Returns explicit triangle/plane crossing segments in the two remaining coordinates, so
     a true section is drawn from the actual mesh rather than from the parameters.
     """
-    vertices = _i34_np.asarray(record['vertices_local_xyz_m'], float) + _i34_np.asarray(record['local_origin_xyz_m'], float)
+    vertices = np.asarray(record['vertices_local_xyz_m'], float) + np.asarray(record['local_origin_xyz_m'], float)
     keep = [index for index in range(3) if index != axis]
     segments = []
-    for triangle in _i34_np.asarray(record['triangles'], int):
+    for triangle in np.asarray(record['triangles'], int):
         points = vertices[triangle]
         distances = points[:, axis] - float(value)
         crossings = []
@@ -2346,21 +2302,20 @@ def uluru_flare_plane_section_segments(record, axis, value):
         if len(crossings) == 2:
             segments.append((crossings[0][keep], crossings[1][keep]))
         elif len(crossings) == 3:
-            unique = {tuple(_i34_np.round(point, 9)) for point in crossings}
+            unique = {tuple(np.round(point, 9)) for point in crossings}
             if len(unique) == 2:
-                first, second = (_i34_np.asarray(item) for item in sorted(unique))
+                first, second = (np.asarray(item) for item in sorted(unique))
                 segments.append((first[keep], second[keep]))
     return segments
 
 def uluru_flare_report(parameters=None, origin=None, output_directory=None):
     """Build the geometry and seal the contract-shaped report for cold reading."""
-    if output_directory is not None:
-        raise NotImplementedError("Figure rendering is outside the core distribution.")
+    raise NotImplementedError("This adapter requires the private development tools.")
     geometry = uluru_flare_build(parameters, origin)
     parameters = geometry['parameters']
     origin = geometry['origin']
-    figures = []
-    record = {'schema': ULURU_FLARE_REPORT_SCHEMA, 'algorithm': ULURU_FLARE_ALGORITHM, 'status': 'candidate', 'synthetic_base': {'kind': BASE_KIND, 'note': 'not TD native terrain, not surveyed'}, 'world_frame': WORLD_FRAME_NOTE, 'local_origin_xyz_m': [float(value) for value in origin], 'parent_algorithm': ULURU_FLARE_PARENT_ALGORITHM, 'parameters': _i34_asdict(parameters), 'derived': {'overhang_amplitude_m': parameters.overhang_amplitude_m, 'tower_side_slope_deg': parameters.tower_side_slope_deg, 'skirt_wall_slope_deg': parameters.skirt_wall_slope_deg}, 'explicit_assumptions': [dict(item) for item in ULURU_FLARE_EXPLICIT_ASSUMPTIONS], 'height_conflict': dict(HEIGHT_CONFLICT), 'solids': {role: dict(mesh) for role, mesh in geometry['solids'].items()}, 'boolean': geometry['result'], 'witnesses': geometry['witnesses'], 'flags': {flag: False for flag in _x49_FLAGS}, 'library_versions': _uluru_flare_library_versions(), 'figures': figures, 'figure_scope': FIGURE_SCOPE}
+    figures = [] if output_directory is None else uluru_flare_render(geometry['solids'][ULURU_FLARE_SOLID_ROLE], parameters, output_directory)
+    record = {'schema': ULURU_FLARE_REPORT_SCHEMA, 'algorithm': ULURU_FLARE_ALGORITHM, 'status': 'candidate', 'synthetic_base': {'kind': BASE_KIND, 'note': 'not TD native terrain, not surveyed'}, 'world_frame': WORLD_FRAME_NOTE, 'local_origin_xyz_m': [float(value) for value in origin], 'parent_algorithm': ULURU_FLARE_PARENT_ALGORITHM, 'parameters': asdict(parameters), 'derived': {'overhang_amplitude_m': parameters.overhang_amplitude_m, 'tower_side_slope_deg': parameters.tower_side_slope_deg, 'skirt_wall_slope_deg': parameters.skirt_wall_slope_deg}, 'explicit_assumptions': [dict(item) for item in ULURU_FLARE_EXPLICIT_ASSUMPTIONS], 'height_conflict': dict(HEIGHT_CONFLICT), 'solids': {role: dict(mesh) for role, mesh in geometry['solids'].items()}, 'boolean': geometry['result'], 'witnesses': geometry['witnesses'], 'flags': {flag: False for flag in _x49_FLAGS}, 'library_versions': _uluru_flare_library_versions(), 'figures': figures, 'figure_scope': FIGURE_SCOPE}
     _x46_hybrid_cave_geometry_seal(record)
     return (record, geometry)
 
@@ -2369,7 +2324,7 @@ def uluru_flare_report_identity(record):
 
 def uluru_flare_write_report(path, parameters=None, origin=None, output_directory=None):
     record, _ = uluru_flare_report(parameters, origin, output_directory)
-    path = _i34_Path(path)
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(encode_report(record))
     return record
@@ -2390,7 +2345,7 @@ TARGET_PLACEMENT_SEMANTICS = 'form targets are placed by the caller in the chart
 TD_ADAPTER_FLAGS = ('hydraulic_ready', 'natural_outlet_verified', 'publishable', 'self_intersection_verified')
 
 def _number(value, name, *, positive=False):
-    if type(value) not in (int, float) or not _i35_math.isfinite(value) or (positive and value <= 0):
+    if type(value) not in (int, float) or not math.isfinite(value) or (positive and value <= 0):
         raise ValueError(f'invalid {name}')
 
 def _double_triangle_pattern(rows, cols):
@@ -2401,12 +2356,12 @@ def _double_triangle_pattern(rows, cols):
     rather than ``np.indices``, so the equality check below compares two independent
     constructions instead of restating one of them.
     """
-    cells = _i35_np.arange((rows - 1) * (cols - 1), dtype=_i35_np.int64)
-    cell_row, cell_col = _i35_np.divmod(cells, cols - 1)
+    cells = np.arange((rows - 1) * (cols - 1), dtype=np.int64)
+    cell_row, cell_col = np.divmod(cells, cols - 1)
     top_left = cell_row * cols + cell_col
-    pattern = _i35_np.empty((cells.size, 6), dtype=_i35_np.int64)
-    pattern[:, 0:3] = _i35_np.stack((top_left, top_left + cols, top_left + cols + 1), axis=1)
-    pattern[:, 3:6] = _i35_np.stack((top_left, top_left + cols + 1, top_left + 1), axis=1)
+    pattern = np.empty((cells.size, 6), dtype=np.int64)
+    pattern[:, 0:3] = np.stack((top_left, top_left + cols, top_left + cols + 1), axis=1)
+    pattern[:, 3:6] = np.stack((top_left, top_left + cols + 1, top_left + 1), axis=1)
     return pattern.reshape(-1, 3)
 
 def _td_adapter_pair(value, name, *, positive=False):
@@ -2441,8 +2396,8 @@ def select_native_window(*, center_m_xz, size_m_xz, spacing_m, native_shape, nat
         span = native_cols if axis == 0 else native_rows
         low = (center[axis] - 0.5 * size[axis] - origin[axis]) / NATIVE_SPACING_M
         high = (center[axis] + 0.5 * size[axis] - origin[axis]) / NATIVE_SPACING_M
-        index_low = int(_i35_math.floor(low + 1e-09))
-        index_high = int(_i35_math.ceil(high - 1e-09))
+        index_low = int(math.floor(low + 1e-09))
+        index_high = int(math.ceil(high - 1e-09))
         snap_low = (low - index_low) * NATIVE_SPACING_M
         snap_high = (index_high - high) * NATIVE_SPACING_M
         if not 0 <= index_low < index_high < span:
@@ -2489,10 +2444,10 @@ def build_td_form_chart(hierarchy, *, window, spacing_m, source_hierarchy_sha256
     if float(spacing_m) != float(window['spacing_m']):
         raise ValueError('spacing disagrees with the window record')
     spacing_m = float(spacing_m)
-    selected = _i35_np.asarray(selected_edge_cell_ids)
-    if selected.dtype != _i35_np.int64 or selected.ndim != 2 or selected.shape[1] != 2:
+    selected = np.asarray(selected_edge_cell_ids)
+    if selected.dtype != np.int64 or selected.ndim != 2 or selected.shape[1] != 2:
         raise ValueError('selected native edges must be an int64 (n, 2) array')
-    bed = _i35_build_fine_geometry(hierarchy, native_window=list(native_window), source_hierarchy_sha256=source_hierarchy_sha256, spacing_m=spacing_m, selected_edge_cell_ids=selected)
+    bed = build_fine_geometry(hierarchy, native_window=list(native_window), source_hierarchy_sha256=source_hierarchy_sha256, spacing_m=spacing_m, selected_edge_cell_ids=selected)
     arrays = bed['arrays']
     metadata = bed['metadata']
     if metadata['spacing_m'] != spacing_m or list(metadata['native_window']) != list(native_window) or list(metadata['corner_origin_m_xz']) != list(window['corner_origin_m_xz']):
@@ -2504,46 +2459,46 @@ def build_td_form_chart(hierarchy, *, window, spacing_m, source_hierarchy_sha256
     bank = arrays['artificial_bank_corner_mask']
     protection = arrays['protected_corner_mask']
     step = int(round(spacing_m))
-    if corner.dtype != _i35_np.float64 or corner.ndim != 2 or canonical.shape != ((corner.shape[0] - 1) * step, (corner.shape[1] - 1) * step) or (cut.shape != corner.shape) or (channel.shape != corner.shape) or (protection.shape != corner.shape) or (protection.dtype != bool):
+    if corner.dtype != np.float64 or corner.ndim != 2 or canonical.shape != ((corner.shape[0] - 1) * step, (corner.shape[1] - 1) * step) or (cut.shape != corner.shape) or (channel.shape != corner.shape) or (protection.shape != corner.shape) or (protection.dtype != bool):
         raise ValueError('invalid shared fine bed arrays')
-    if not (_i35_np.isfinite(corner).all() and _i35_np.isfinite(canonical).all() and _i35_np.isfinite(cut).all()):
+    if not (np.isfinite(corner).all() and np.isfinite(canonical).all() and np.isfinite(cut).all()):
         raise ValueError('nonfinite shared fine bed')
-    cut_maximum = float(_i35_np.max(cut, initial=0.0))
-    channel_cells = int(_i35_np.count_nonzero(channel))
+    cut_maximum = float(np.max(cut, initial=0.0))
+    channel_cells = int(np.count_nonzero(channel))
     if cut_maximum > 0.0:
         if channel_policy == 'reject':
             raise ValueError(f'window carries a {cut_maximum:.6g} m artificial channel cut; the reject channel policy refuses it (select another window or use the protect policy)')
-        if not _i35_np.array_equal(corner, arrays['native_bilinear_corner_m'] - cut):
+        if not np.array_equal(corner, arrays['native_bilinear_corner_m'] - cut):
             raise ValueError('protected channel bed is not the bilinear bed minus the cut')
-    elif not _i35_np.array_equal(corner, arrays['native_bilinear_corner_m']):
+    elif not np.array_equal(corner, arrays['native_bilinear_corner_m']):
         raise ValueError('zero-cut window is not the plain native bilinear bed')
     cell_mean = canonical.reshape(corner.shape[0] - 1, step, corner.shape[1] - 1, step).mean(axis=(1, 3))
-    tolerance = 1e-09 * max(1.0, float(_i35_np.max(_i35_np.abs(canonical))))
-    floor_difference = float(_i35_np.max(_i35_np.abs(cell_mean - arrays['bed_center_m'])))
+    tolerance = 1e-09 * max(1.0, float(np.max(np.abs(canonical))))
+    floor_difference = float(np.max(np.abs(cell_mean - arrays['bed_center_m'])))
     if floor_difference > tolerance:
         raise ValueError(f'coarsened canonical floor differs from the declared bed centre field by {floor_difference:.6g} m, above the declared {tolerance:.6g} m tolerance')
     corner_mean = (corner[:-1, :-1] + corner[1:, :-1] + corner[1:, 1:] + corner[:-1, 1:]) / 4.0
-    lattice_difference = float(_i35_np.max(_i35_np.abs(corner_mean - cell_mean)))
-    mask = _i35_np.array(protection, dtype=bool, copy=True)
+    lattice_difference = float(np.max(np.abs(corner_mean - cell_mean)))
+    mask = np.array(protection, dtype=bool, copy=True)
     if channel_policy == 'protect':
         mask |= channel | bank
     rows, cols = corner.shape
-    x = float(window['corner_origin_m_xz'][0]) + _i35_np.arange(cols) * spacing_m
-    z = float(window['corner_origin_m_xz'][1]) + _i35_np.arange(rows) * spacing_m
-    chart = _i35_np.empty((rows, cols, 3), dtype=_i35_np.float64)
+    x = float(window['corner_origin_m_xz'][0]) + np.arange(cols) * spacing_m
+    z = float(window['corner_origin_m_xz'][1]) + np.arange(rows) * spacing_m
+    chart = np.empty((rows, cols, 3), dtype=np.float64)
     chart[:, :, 0] = x[None, :]
     chart[:, :, 2] = z[:, None]
     chart[:, :, 1] = corner
-    if not _i35_np.isfinite(chart).all():
+    if not np.isfinite(chart).all():
         raise ValueError('nonfinite chart geometry')
     if abs(float(chart[0, 1, 0] - chart[0, 0, 0]) - spacing_m) > 1e-09 * spacing_m or abs(float(chart[1, 0, 2] - chart[0, 0, 2]) - spacing_m) > 1e-09 * spacing_m:
         raise ValueError('chart lattice spacing disagrees with the declared spacing')
     pattern = _x55_triangles(rows, cols)
-    if pattern.shape != (2 * (rows - 1) * (cols - 1), 3) or pattern.dtype != _i35_np.int64:
+    if pattern.shape != (2 * (rows - 1) * (cols - 1), 3) or pattern.dtype != np.int64:
         raise ValueError('chart triangle pattern has the wrong shape or dtype')
-    if not _i35_np.array_equal(pattern, _double_triangle_pattern(rows, cols)):
+    if not np.array_equal(pattern, _double_triangle_pattern(rows, cols)):
         raise ValueError('chart triangle pattern is not the declared double-triangle rule')
     source_identity = bed['identity_sha256']
-    protection_identity = _i35_identity({'protected_mask': mask}, {'bed_identity': source_identity, 'bed_source_hierarchy_sha256': source_hierarchy_sha256, 'channel_policy': channel_policy, 'semantics': CHANNEL_POLICY_SEMANTICS[channel_policy]})
-    record = {'schema': TD_ADAPTER_SCHEMA, 'algorithm': TD_ADAPTER_ALGORITHM, 'coordinates': TD_ADAPTER_COORDINATES, 'base_kind': TD_ADAPTER_BASE_KIND, 'chart_base_semantics': CHART_BASE_SEMANTICS, 'target_placement_semantics': TARGET_PLACEMENT_SEMANTICS, 'window': {key: window[key] for key in sorted(window)}, 'chart_shape_zx': [rows, cols], 'chart_triangles': int(_x55_triangles(rows, cols).shape[0]), 'chart_elevation_min_m': float(corner.min()), 'chart_elevation_max_m': float(corner.max()), 'chart_floor_min_m': float(canonical.min()), 'chart_floor_max_m': float(canonical.max()), 'canonical_floor_mean_max_difference_m': floor_difference, 'canonical_floor_tolerance_m': tolerance, 'lattice_vs_canonical_floor_difference_m': lattice_difference, 'lattice_vs_canonical_floor_note': 'expected O(curvature * spacing^2): the chart samples corners, the canonical floor averages 1 m centres; a diagnostic, not an error', 'artificial_cut_maximum_m': cut_maximum, 'artificial_channel_cells': channel_cells, 'channel_selection_semantics': CHANNEL_SELECTION_SEMANTICS, 'selected_edge_cells': int(selected.shape[0]), 'artificial_bank_cells': int(_i35_np.count_nonzero(bank)), 'channel_policy': channel_policy, 'channel_policy_semantics': CHANNEL_POLICY_SEMANTICS[channel_policy], 'protected_cells_declared': int(_i35_np.count_nonzero(protection)), 'protected_cells_chart': int(_i35_np.count_nonzero(mask)), 'identity_chain': {'source_hierarchy_sha256': source_hierarchy_sha256, 'source_hierarchy_identity': metadata['hierarchy_identity'], 'source_identity_sha256': metadata['source_identity'], 'fine_bed_identity': bed['identity_sha256'], 'chart_source_identity': source_identity, 'chart_protection_identity': protection_identity}, 'declared_flags': {flag: False for flag in TD_ADAPTER_FLAGS}, 'scope': 'finite engineering window of one pinned 30 m native hierarchy; not the full native domain and not a natural basin'}
+    protection_identity = identity({'protected_mask': mask}, {'bed_identity': source_identity, 'bed_source_hierarchy_sha256': source_hierarchy_sha256, 'channel_policy': channel_policy, 'semantics': CHANNEL_POLICY_SEMANTICS[channel_policy]})
+    record = {'schema': TD_ADAPTER_SCHEMA, 'algorithm': TD_ADAPTER_ALGORITHM, 'coordinates': TD_ADAPTER_COORDINATES, 'base_kind': TD_ADAPTER_BASE_KIND, 'chart_base_semantics': CHART_BASE_SEMANTICS, 'target_placement_semantics': TARGET_PLACEMENT_SEMANTICS, 'window': {key: window[key] for key in sorted(window)}, 'chart_shape_zx': [rows, cols], 'chart_triangles': int(_x55_triangles(rows, cols).shape[0]), 'chart_elevation_min_m': float(corner.min()), 'chart_elevation_max_m': float(corner.max()), 'chart_floor_min_m': float(canonical.min()), 'chart_floor_max_m': float(canonical.max()), 'canonical_floor_mean_max_difference_m': floor_difference, 'canonical_floor_tolerance_m': tolerance, 'lattice_vs_canonical_floor_difference_m': lattice_difference, 'lattice_vs_canonical_floor_note': 'expected O(curvature * spacing^2): the chart samples corners, the canonical floor averages 1 m centres; a diagnostic, not an error', 'artificial_cut_maximum_m': cut_maximum, 'artificial_channel_cells': channel_cells, 'channel_selection_semantics': CHANNEL_SELECTION_SEMANTICS, 'selected_edge_cells': int(selected.shape[0]), 'artificial_bank_cells': int(np.count_nonzero(bank)), 'channel_policy': channel_policy, 'channel_policy_semantics': CHANNEL_POLICY_SEMANTICS[channel_policy], 'protected_cells_declared': int(np.count_nonzero(protection)), 'protected_cells_chart': int(np.count_nonzero(mask)), 'identity_chain': {'source_hierarchy_sha256': source_hierarchy_sha256, 'source_hierarchy_identity': metadata['hierarchy_identity'], 'source_identity_sha256': metadata['source_identity'], 'fine_bed_identity': bed['identity_sha256'], 'chart_source_identity': source_identity, 'chart_protection_identity': protection_identity}, 'declared_flags': {flag: False for flag in TD_ADAPTER_FLAGS}, 'scope': 'finite engineering window of one pinned 30 m native hierarchy; not the full native domain and not a natural basin'}
     return {'chart_reference_xyz_m': chart, 'protected_mask': mask, 'source_identity': source_identity, 'protection_identity': protection_identity, 'base_identity': source_identity, 'record': record}

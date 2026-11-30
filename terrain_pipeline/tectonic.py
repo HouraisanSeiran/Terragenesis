@@ -1,25 +1,21 @@
-"""板块构造演化、冻结宏观产品与板块条件 TD 源（A 类）。
+"""Plate evolution, frozen macro products and explicitly prepared TD sources.
 
-合并自 `tectonic_shapes`、`tectonic_formation`、`tectonic_evolution`、`tectonic_product`、
-`plate_td_product` 五个旧实现。代码逐块原样保留，只对同组重名符号起命名变体：
-`prepare_frozen_product`（原 tectonic_product.prepare）、`prepare_plate_source` /
-`read_plate_source`（原 plate_td_product.prepare / read_product）、
-`TECTONIC_ALGORITHM`（原 tectonic_product.ALGORITHM）。
+Current generation uses shaped, connected plate formation and kinematic-crust-4.
+Historical formation and product versions are validated for cold reads only.
+Use TectonicConfig/initialize/evolve for CPU evolution, plan/prepare_frozen_product
+for bounded macro preparation, and load_product for immutable macro queries.
+prepare_plate_source/read_plate_source publish and read the optional TD source;
+GPU inference is imported lazily from diffusion.plate_td.
 """
 
+from terrain_pipeline.common_infra import published_algorithm_matches
 
-from terrain_pipeline.common_infra import published_algorithm_matches, published_algorithm_hashes
-
-# ========================================================================
-# 外部依赖（合并前各旧文件的 import，去重后集中在此）
-# ========================================================================
 import hashlib
 import numpy as np
 import heapq
 from dataclasses import asdict, dataclass
 from copy import deepcopy
 from collections import deque
-from dataclasses import asdict
 import json
 import os
 from pathlib import Path
@@ -33,8 +29,62 @@ from diffusion.physical_config import PhysicalGenerationConfig
 
 
 
+__all__ = [
+    'MAX_ASPECT',
+    'MAX_PERIODIC_IMAGES',
+    'SHAPE_PURPOSE',
+    'shape_parameters',
+    'validate_shape',
+    'periodic_shape_distance',
+    'formation_image_budget',
+    'LEGACY_FORMATION_VERSION',
+    'COMPACT_FORMATION_VERSION',
+    'FORMATION_VERSION',
+    'PATH_WEIGHT',
+    'core_growth',
+    'validate_formation',
+    'microcell_count',
+    'components',
+    'adjacency',
+    'geometry_metrics',
+    'voronoi_complexity',
+    'form_plates',
+    'validate_geometry',
+    'ALGORITHM_VERSION',
+    'TectonicConfig',
+    'CrustState',
+    'EvolutionResult',
+    'initialize',
+    'surface_fields',
+    'evolve',
+    'SCHEMA',
+    'LEGACY_SCHEMA',
+    'LEGACY_ALGORITHM',
+    'AGGREGATE_ALGORITHM',
+    'COMPACT_ALGORITHM',
+    'TECTONIC_ALGORITHM',
+    'WORLD_SEED',
+    'STATE_FIELDS',
+    'SURFACE_FIELDS',
+    'CORE_METADATA_FIELDS',
+    'BUDGET_FIELDS',
+    'plan',
+    'connected_ocean',
+    'FrozenTectonicProduct',
+    'COORDINATES',
+    'freeze',
+    'save_product',
+    'load_product',
+    'prepare_frozen_product',
+    'digest',
+    'prepare_plate_source',
+    'read_plate_source',
+    'CATEGORY',
+]
+
+
 # ------------------------------------------------------------------------
-# 原 terrain_pipeline/tectonic_shapes.py
+# Shape priors and bounded periodic distance
 # ------------------------------------------------------------------------
 
 MAX_ASPECT = 6.
@@ -152,7 +202,7 @@ def formation_image_budget(period_xz, shapes):
 
 
 # ------------------------------------------------------------------------
-# 原 terrain_pipeline/tectonic_formation.py
+# Connected periodic plate formation and saved geometry validation
 # ------------------------------------------------------------------------
 
 LEGACY_FORMATION_VERSION = "periodic-voronoi-adjacency-1"
@@ -474,7 +524,7 @@ def validate_geometry(config, geometry, initial_ids, source):
 
 
 # ------------------------------------------------------------------------
-# 原 terrain_pipeline/tectonic_evolution.py
+# Current kinematic crust evolution
 # ------------------------------------------------------------------------
 
 ALGORITHM_VERSION = "kinematic-crust-4"
@@ -824,7 +874,7 @@ def evolve(config, initial_state=None, *, stage_callback=None):
 
 
 # ------------------------------------------------------------------------
-# 原 terrain_pipeline/tectonic_product.py
+# Frozen macro products and historical product validation
 # ------------------------------------------------------------------------
 
 SCHEMA = "tectonic-frozen-product-v2"
@@ -842,7 +892,7 @@ AGGREGATE_ALGORITHM = "kinematic-crust-2"
 COMPACT_ALGORITHM = "kinematic-crust-3"
 
 
-TECTONIC_ALGORITHM = "kinematic-crust-4"
+TECTONIC_ALGORITHM = ALGORITHM_VERSION
 
 
 WORLD_SEED = 20261020
@@ -878,7 +928,7 @@ def _digest(value):
     return hashlib.sha256(value).hexdigest()
 
 
-def _config(config, *, legacy=False):
+def _config(config, *, legacy=False, expected_world_seed=20261020):
     values = asdict(config) if not isinstance(config, dict) else dict(config)
     values = json.loads(_json(values))
     expected = {"shape", "cell_size_m", "origin_x_m", "origin_z_m", "plate_count", "world_seed",
@@ -892,8 +942,10 @@ def _config(config, *, legacy=False):
     if (not isinstance(shape, list) or len(shape) != 2 or
             any(type(n) is not int or n < 2 for n in shape)):
         raise ValueError("shape must contain two integers >= 2")
-    if values.get("world_seed") != WORLD_SEED:
-        raise ValueError("world_seed must be 20261020")
+    if type(expected_world_seed) is not int or expected_world_seed < 0:
+        raise ValueError("expected_world_seed must be a nonnegative int")
+    if type(values.get("world_seed")) is not int or values["world_seed"] < 0 or values["world_seed"] != expected_world_seed:
+        raise ValueError("world_seed does not match expected_world_seed")
     for name in ("cell_size_m", "time_step", "continental_thickness_m", "oceanic_thickness_m"):
         if not isinstance(values.get(name), (int, float)) or not np.isfinite(values[name]) or values[name] <= 0:
             raise ValueError(name + " must be finite and positive")
@@ -923,9 +975,9 @@ def _config(config, *, legacy=False):
     return values
 
 
-def plan(config, *, max_memory_bytes=2_000_000_000, max_cell_plate_steps=200_000_000):
+def plan(config, *, expected_world_seed=20261020, max_memory_bytes=2_000_000_000, max_cell_plate_steps=200_000_000):
     """Conservative CPU allocation/work estimate, not a wall-clock guarantee."""
-    config = _config(config)
+    config = _config(config, expected_world_seed=expected_world_seed)
     cells = int(config["shape"][0]) * int(config["shape"][1])
     # Two snapshots, solver temporaries, frozen copies/hash IO, flood-fill queue.
     from types import SimpleNamespace
@@ -995,8 +1047,8 @@ def _immutable(array):
 class FrozenTectonicProduct:
     """Validated immutable snapshot. Construct via freeze() or load_product()."""
 
-    def __init__(self, manifest, arrays):
-        _validate(manifest, arrays)
+    def __init__(self, manifest, arrays, *, expected_world_seed=20261020):
+        _validate(manifest, arrays, expected_world_seed=expected_world_seed)
         self._manifest_json = _json(manifest)
         self.arrays = MappingProxyType({key: _immutable(value) for key, value in arrays.items()})
 
@@ -1048,7 +1100,7 @@ class FrozenTectonicProduct:
         return result
 
 
-def _validate(manifest, arrays):
+def _validate(manifest, arrays, *, expected_world_seed=20261020):
     if not isinstance(manifest, dict) or set(manifest) != {
             "schema", "algorithm", "config", "coordinates", "core_metadata", "steps", "budgets",
             "material_unit", "ocean_seeds_zx", "arrays", "identity"}:
@@ -1056,10 +1108,10 @@ def _validate(manifest, arrays):
     legacy = manifest.get("schema") == LEGACY_SCHEMA and manifest.get("algorithm") == LEGACY_ALGORITHM
     if not legacy and (manifest.get("schema") != SCHEMA or manifest.get("algorithm") not in (TECTONIC_ALGORITHM, COMPACT_ALGORITHM, AGGREGATE_ALGORITHM)):
         raise ValueError("unsupported schema or algorithm")
-    config = _config(manifest["config"], legacy=legacy)
+    config = _config(manifest["config"], legacy=legacy, expected_world_seed=expected_world_seed)
     metadata = manifest["core_metadata"]
     if (not isinstance(metadata, dict) or set(metadata) != (set(CORE_METADATA_FIELDS) if legacy else set(CORE_METADATA_FIELDS) | {"formation"}) or
-            metadata["algorithm_version"] != manifest["algorithm"] or _config(metadata["config"], legacy=legacy) != config or
+            metadata["algorithm_version"] != manifest["algorithm"] or _config(metadata["config"], legacy=legacy, expected_world_seed=expected_world_seed) != config or
             metadata["boundary"] != "periodic_plane" or metadata["array_order"] != "z,x" or
             metadata["time_unit"] != "uncalibrated offline-step" or
             metadata["velocity_unit"] != "m/offline-step" or
@@ -1067,7 +1119,7 @@ def _validate(manifest, arrays):
             metadata["elevation_offset_m"] != -4500 or metadata["budget_unit"] != "m3"):
         raise ValueError("invalid core provenance or material units")
     expected_seeds = {purpose: int.from_bytes(hashlib.sha256(
-        f"{WORLD_SEED}:tectonic:{purpose}".encode()).digest()[:8], "little")
+        f"{config['world_seed']}:tectonic:{purpose}".encode()).digest()[:8], "little")
         for purpose in ("plates", "crust", "velocity")}
     if metadata["purpose_seeds"] != expected_seeds:
         raise ValueError("invalid purpose seeds")
@@ -1176,9 +1228,9 @@ COORDINATES = {"axes": "X east, Z south; arrays [z,x]", "length_unit": "m",
                "ocean_rule": "4-neighbour periodic component of deepest submerged cell; row-major tie"}
 
 
-def freeze(config, result):
+def freeze(config, result, *, expected_world_seed=20261020):
     """Copy and validate a core EvolutionResult into a stable content identity."""
-    config = _config(config)
+    config = _config(config, expected_world_seed=expected_world_seed)
     arrays = {}
     ocean_seeds = {}
     for label, state in (("initial", result.initial), ("final", result.final)):
@@ -1198,10 +1250,10 @@ def freeze(config, result):
                 "ocean_seeds_zx": ocean_seeds, "arrays": {k: _summary(v) for k, v in arrays.items()}}
     manifest = json.loads(_json(manifest))
     manifest["identity"] = _digest(_json(manifest).encode())
-    return FrozenTectonicProduct(manifest, arrays)
+    return FrozenTectonicProduct(manifest, arrays, expected_world_seed=expected_world_seed)
 
 
-def save_product(product, path):
+def save_product(product, path, *, expected_world_seed=20261020):
     """Validate a cold read before atomic no-overwrite hard-link publication."""
     path = Path(path)
     if path.exists():
@@ -1213,14 +1265,14 @@ def save_product(product, path):
             np.savez(stream, manifest_json=np.array(_json(product.manifest)), **product.arrays)
             stream.flush()
             os.fsync(stream.fileno())
-        loaded = load_product(temporary, expected_identity=product.identity)
+        loaded = load_product(temporary, expected_identity=product.identity, expected_world_seed=expected_world_seed)
         os.link(temporary, path)
         return loaded
     finally:
         Path(temporary).unlink(missing_ok=True)
 
 
-def load_product(path, *, expected_identity=None):
+def load_product(path, *, expected_identity=None, expected_world_seed=20261020):
     try:
         with np.load(path, allow_pickle=False) as archive:
             if len(archive.files) != len(set(archive.files)):
@@ -1230,7 +1282,7 @@ def load_product(path, *, expected_identity=None):
                 raise ValueError("invalid manifest encoding")
             manifest = json.loads(str(raw), object_pairs_hook=_unique_object)
             arrays = {k: archive[k] for k in archive.files if k != "manifest_json"}
-        product = FrozenTectonicProduct(manifest, arrays)
+        product = FrozenTectonicProduct(manifest, arrays, expected_world_seed=expected_world_seed)
     except (KeyError, TypeError, OSError, EOFError, zipfile.BadZipFile, json.JSONDecodeError) as error:
         raise ValueError("invalid frozen tectonic product") from error
     if expected_identity is not None and product.identity != expected_identity:
@@ -1247,19 +1299,20 @@ def _unique_object(pairs):
     return result
 
 
-def prepare_frozen_product(config, path, **budgets):
+def prepare_frozen_product(config, path, *, expected_world_seed=20261020, **budgets):
     """Explicit offline generation; resource rejection precedes core invocation."""
-    report = plan(config, **budgets)
+    report = plan(config, expected_world_seed=expected_world_seed, **budgets)
     if not report["allowed"]:
         raise ValueError("CPU resource budget exceeded: " + _json(report))
     if Path(path).exists():
         raise FileExistsError(path)
-    return save_product(freeze(config, evolve(config)), path)
+    return save_product(freeze(config, evolve(config), expected_world_seed=expected_world_seed), path,
+                        expected_world_seed=expected_world_seed)
 
 
 
 # ------------------------------------------------------------------------
-# 原 terrain_pipeline/plate_td_product.py
+# Explicit TD source publication and cold reads
 # ------------------------------------------------------------------------
 
 def digest(path):
@@ -1302,8 +1355,7 @@ def _check_generation(generation):
     identity, metadata = config.generation_identity()
     if generation["physical_generation_identity"] != identity or generation["physical_generation"] != json.loads(json.dumps(metadata)):
         raise ValueError("model or physical generation identity mismatch")
-    files = [Path(__file__).parents[1] / "diffusion/plate_td_backend.py",
-             Path(__file__).parents[1] / "diffusion/plate_td_conditioning.py",
+    files = [Path(__file__).parents[1] / "diffusion/plate_td.py",
              Path(__file__), Path(__file__).with_name("coastal_terrain.py"),
              Path(__file__).parents[1] / "diffusion/geographic_noise.py"]
     _validate_model(config, metadata)
@@ -1320,10 +1372,9 @@ def _macro(product, origin, side):
     return out
 
 
-def prepare_plate_source(source, output, origin, side, config, *, compose_coast, expected_identity, relief_strength=0.0):
+def prepare_plate_source(source, output, origin, side, config, *, compose_coast, expected_identity, relief_strength=0.0, world_seed=20261020):
     from terrain_pipeline.coastal_terrain import relief, CoastalParameters, coastal_support, compose, classify
-    from diffusion.plate_td_backend import generate
-    from diffusion.physical_config import PhysicalGenerationConfig
+    from diffusion.plate_td import generate
     """Run real TD and stage a new directory; never overwrite an existing product."""
     if type(compose_coast) is not bool or type(relief_strength) not in (int, float) or not math.isfinite(relief_strength) or not 0 <= relief_strength <= 1 or (not compose_coast and relief_strength != 0):
         raise ValueError("invalid coastal relief strength")
@@ -1341,13 +1392,15 @@ def prepare_plate_source(source, output, origin, side, config, *, compose_coast,
     parent = output.parent.resolve()
     if not parent.is_dir() or shutil.disk_usage(parent).free < 100_000_000 + side * side * 50:
         raise ValueError("missing parent or insufficient disk space")
-    product = load_product(source, expected_identity=expected_identity)
+    if not isinstance(expected_identity, str) or len(expected_identity) != 64 or any(c not in "0123456789abcdef" for c in expected_identity):
+        raise ValueError("expected_identity must be a lowercase SHA256")
+    product = load_product(source, expected_identity=expected_identity, expected_world_seed=world_seed)
     # Verify extent before starting a GPU worker.
     product.sample(np.array([origin[0], origin[0] + side - 1]) * 30.,
                    np.array([origin[1], origin[1] + side - 1]) * 30., outside="reject")
     _, model_metadata = config.generation_identity()
     _validate_model(config, model_metadata)
-    raw, climate, generation = generate(source, origin, side, config, expected_identity=expected_identity)
+    raw, climate, generation = generate(source, origin, side, config, expected_identity=expected_identity, world_seed=world_seed)
     macro = _macro(product, origin, side)
     arrays = {"raw_td": raw, "td_climate": climate, "macro": macro}
     parameters = asdict(CoastalParameters())
@@ -1389,7 +1442,7 @@ def prepare_plate_source(source, output, origin, side, config, *, compose_coast,
             np.save(tmp / (name + ".npy"), array, allow_pickle=False)
             hashes[name] = digest(tmp / (name + ".npy"))
         manifest = {"schema": "plate-td-source-v1", "source_path": str(Path(source).resolve()),
-                    "plate_identity": expected_identity, "world_seed": WORLD_SEED,
+                    "plate_identity": expected_identity, "world_seed": world_seed,
                     "origin_native_xz": list(origin), "source_shape_zx": [side, side],
                     "spacing_m": 30, "sea_m": 0, "generation": generation,
                     "parameters": parameters, "coastal": compose_coast, "relief_strength": relief_strength, "anchor_bed_zx": anchor,
@@ -1399,32 +1452,36 @@ def prepare_plate_source(source, output, origin, side, config, *, compose_coast,
                     "files": hashes}
         manifest["identity"] = _identity(manifest)
         (tmp / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-        read_plate_source(tmp)
+        read_plate_source(tmp, expected_world_seed=world_seed)
         os.rename(tmp, output)
     finally:
         if tmp.exists():
             shutil.rmtree(tmp)
-    return read_plate_source(output)
+    return read_plate_source(output, expected_world_seed=world_seed)
 
 
-def read_plate_source(path, expected_identity=None):
+def read_plate_source(path, expected_identity=None, *, expected_world_seed=20261020):
     from terrain_pipeline.coastal_terrain import relief, CoastalParameters, coastal_support, compose, classify
-    from diffusion.plate_td_conditioning import WORLD_SEED
+    if type(expected_world_seed) is not int or expected_world_seed < 0:
+        raise ValueError("expected_world_seed must be a nonnegative int")
     path = Path(path)
     manifest = json.loads((path / "manifest.json").read_text(encoding="utf-8"))
     identity = manifest.pop("identity")
     if identity != _identity(manifest) or (expected_identity is not None and identity != expected_identity):
         raise ValueError("manifest identity mismatch")
     manifest["identity"] = identity
-    if (manifest["schema"] != "plate-td-source-v1" or manifest["world_seed"] != WORLD_SEED or manifest["spacing_m"] != 30 or manifest["sea_m"] != 0 or type(manifest["coastal"]) is not bool or len(manifest["origin_native_xz"]) != 2 or any(type(v) is not int for v in manifest["origin_native_xz"]) or manifest["parameters"] != asdict(CoastalParameters())):
+    if (manifest["schema"] != "plate-td-source-v1" or type(manifest["world_seed"]) is not int or manifest["world_seed"] != expected_world_seed or manifest["spacing_m"] != 30 or manifest["sea_m"] != 0 or type(manifest["coastal"]) is not bool or len(manifest["origin_native_xz"]) != 2 or any(type(v) is not int for v in manifest["origin_native_xz"]) or manifest["parameters"] != asdict(CoastalParameters())):
         raise ValueError("source contract mismatch")
     strength = manifest["relief_strength"]
     if type(strength) not in (int, float) or not math.isfinite(strength) or not 0 <= strength <= 1 or (not manifest["coastal"] and strength != 0):
         raise ValueError("invalid relief strength")
     if not manifest["coastal"] and any(manifest[k] is not None for k in ("anchor_bed_zx", "bed_origin_native_xz", "valid_margin_bed_cells")):
         raise ValueError("unexpected coastal metadata")
+    parent_identity = manifest["plate_identity"]
+    if not isinstance(parent_identity, str) or len(parent_identity) != 64 or any(c not in "0123456789abcdef" for c in parent_identity):
+        raise ValueError("missing or invalid parent identity")
     record = manifest["generation"]["record"]
-    if (record["source"] != manifest["source_path"] or record["plate_identity"] != manifest["plate_identity"] or record["seed"] != WORLD_SEED or record["origin"] != manifest["origin_native_xz"] or record["side"] != manifest["source_shape_zx"][0]):
+    if (record["source"] != manifest["source_path"] or record["plate_identity"] != manifest["plate_identity"] or type(record["seed"]) is not int or record["seed"] != expected_world_seed or record["origin"] != manifest["origin_native_xz"] or record["side"] != manifest["source_shape_zx"][0]):
         raise ValueError("generation record mismatch")
     _check_generation(manifest["generation"])
     names = {"raw_td", "td_climate", "macro"}
@@ -1444,8 +1501,8 @@ def read_plate_source(path, expected_identity=None):
     for name in ("raw_td", "macro", "td_climate"):
         if arrays[name].dtype != np.float32 or not np.isfinite(arrays[name]).all():
             raise ValueError("invalid source array")
-    product = load_product(manifest["source_path"], expected_identity=manifest["plate_identity"])
-    if product.manifest["config"]["world_seed"] != WORLD_SEED:
+    product = load_product(manifest["source_path"], expected_identity=manifest["plate_identity"], expected_world_seed=expected_world_seed)
+    if product.manifest["config"]["world_seed"] != expected_world_seed:
         raise ValueError("plate seed mismatch")
     origin = manifest["origin_native_xz"]
     if not np.array_equal(arrays["macro"], _macro(product, origin, side)):

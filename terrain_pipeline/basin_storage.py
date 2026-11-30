@@ -1,101 +1,27 @@
 """basin_storage: merged M4 implementation; source locations precede each statement."""
 from __future__ import annotations
 
-from dataclasses import asdict as _m4_basin_overflow_asdict
-from dataclasses import asdict as _m4_basin_overflow_implicit_asdict
-from dataclasses import asdict as _m4_basin_overflow_radau_asdict
-from dataclasses import asdict as _m4_basin_runoff_exchange_asdict
-from dataclasses import asdict as _m4_basin_storage_asdict
-from dataclasses import asdict as _m4_basin_storage_compiled_driver_asdict
-from dataclasses import asdict as _m4_basin_storage_continuation_asdict
-from dataclasses import asdict as _m4_basin_storage_v5_asdict
-from dataclasses import asdict as _m4_basin_storage_v6_asdict
-from dataclasses import asdict as _m4_basin_storage_v7_asdict
-from dataclasses import dataclass as _m4_basin_overflow_dataclass
-from dataclasses import dataclass as _m4_basin_runoff_exchange_dataclass
-from numba import njit as _m4_basin_forcing_v10_njit
-from numba import njit as _m4_basin_overflow_radau_njit
-from numba import njit as _m4_basin_storage_compiled_njit
-from numba import njit as _m4_basin_storage_refinement_njit
-from numba import njit as _m4_basin_storage_v10_njit
-from numba import njit as _m4_basin_storage_v4_njit
-from numba import njit as _m4_basin_transport_v6_njit
-from pathlib import Path as _m4_basin_overflow_Path
-from pathlib import Path as _m4_basin_overflow_implicit_Path
-from pathlib import Path as _m4_basin_overflow_radau_Path
-from pathlib import Path as _m4_basin_review_Path
-from pathlib import Path as _m4_basin_source_Path
-from scipy.integrate import Radau as _m4_basin_overflow_radau_Radau
-from scipy.integrate import Radau as _m4_basin_runoff_exchange_Radau
-from scipy.sparse import coo_matrix as _m4_basin_overflow_implicit_coo_matrix
-from scipy.sparse import coo_matrix as _m4_basin_overflow_radau_coo_matrix
-from scipy.sparse.linalg import spsolve as _m4_basin_overflow_implicit_spsolve
-from terrain_pipeline.basin_topology import load_basin_hierarchy as _m4_basin_review_load_basin_hierarchy
-from terrain_pipeline.basin_topology import load_saddle_breach as _m4_basin_review_load_saddle_breach
-from terrain_pipeline.runoff import RUNOFF_ARRAY_KEYS as _m4_basin_runoff_exchange_RUNOFF_ARRAY_KEYS
-from terrain_pipeline.td_basin_morphology import load_morphology as _m4_basin_review_load_morphology
-from terrain_pipeline.geology import load_material_field as _m4_basin_review_load_material_field
-import hashlib as _m4_basin_overflow_hashlib
-import hashlib as _m4_basin_review_hashlib
-import html as _m4_basin_review_html
-import json as _m4_basin_overflow_json
-import json as _m4_basin_review_json
-import math as _m4_basin_overflow_implicit_math
-import math as _m4_basin_overflow_math
-import math as _m4_basin_overflow_radau_math
-import math as _m4_basin_runoff_exchange_math
-import math as _m4_basin_source_math
-import math as _m4_basin_storage_compiled_driver_math
-import math as _m4_basin_storage_compiled_io_math
-import math as _m4_basin_storage_compiled_math
-import math as _m4_basin_storage_continuation_math
-import math as _m4_basin_storage_dispatch_io_math
-import math as _m4_basin_storage_implicit_math
-import math as _m4_basin_storage_math
-import math as _m4_basin_storage_refinement_math
-import math as _m4_basin_storage_v10_io_math
-import math as _m4_basin_storage_v10_math
-import math as _m4_basin_storage_v3_math
-import math as _m4_basin_storage_v4_math
-import math as _m4_basin_storage_v5_math
-import math as _m4_basin_storage_v6_math
-import math as _m4_basin_storage_v7_math
-import numpy as _m4_basin_forcing_compensated_np
-import numpy as _m4_basin_forcing_v10_np
-import numpy as _m4_basin_overflow_implicit_np
-import numpy as _m4_basin_overflow_np
-import numpy as _m4_basin_overflow_radau_np
-import numpy as _m4_basin_review_np
-import numpy as _m4_basin_runoff_exchange_np
-import numpy as _m4_basin_source_np
-import numpy as _m4_basin_storage_checkpoint_io_np
-import numpy as _m4_basin_storage_compiled_driver_np
-import numpy as _m4_basin_storage_compiled_io_np
-import numpy as _m4_basin_storage_compiled_np
-import numpy as _m4_basin_storage_continuation_io_np
-import numpy as _m4_basin_storage_continuation_np
-import numpy as _m4_basin_storage_dispatch_io_np
-import numpy as _m4_basin_storage_implicit_np
-import numpy as _m4_basin_storage_np
-import numpy as _m4_basin_storage_refinement_np
-import numpy as _m4_basin_storage_v10_io_np
-import numpy as _m4_basin_storage_v10_np
-import numpy as _m4_basin_storage_v3_np
-import numpy as _m4_basin_storage_v4_np
-import numpy as _m4_basin_storage_v5_io_np
-import numpy as _m4_basin_storage_v5_np
-import numpy as _m4_basin_storage_v6_io_np
-import numpy as _m4_basin_storage_v6_np
-import numpy as _m4_basin_storage_v7_io_np
-import numpy as _m4_basin_storage_v7_np
-import numpy as _m4_basin_transport_v6_np
-import numpy as _m4_world_acceptance_processes_np
-import os as _m4_basin_review_os
-import re as _m4_basin_storage_checkpoint_io_re
-import re as _m4_basin_storage_continuation_io_re
-import re as _m4_basin_storage_v10_io_re
-import shutil as _m4_basin_review_shutil
-import tempfile as _m4_basin_review_tempfile
+from dataclasses import asdict
+from dataclasses import dataclass
+from numba import njit
+from pathlib import Path
+from scipy.integrate import Radau
+from scipy.sparse import coo_matrix
+from scipy.sparse.linalg import spsolve
+from terrain_pipeline.basin_topology import load_basin_hierarchy
+from terrain_pipeline.basin_topology import load_saddle_breach
+from terrain_pipeline.runoff import RUNOFF_ARRAY_KEYS
+from terrain_pipeline.td_basin_morphology import load_morphology
+from terrain_pipeline.geology import load_material_field
+import hashlib
+import html
+import json
+import math
+import numpy as np
+import os
+import re
+import shutil
+import tempfile
 
 CATEGORY = "B"
 
@@ -113,7 +39,7 @@ def _parameters(supplied):
         raise ValueError("unknown storage parameters")
     values = {**STORAGE_DEFAULT_PARAMETERS, **supplied}
     for key in ("substep_s", "face_conductance_m_s", "surface_evaporation_mm_h", "wet_threshold_m"):
-        if type(values[key]) not in (int, float) or not _m4_basin_storage_math.isfinite(values[key]) or values[key] < 0:
+        if type(values[key]) not in (int, float) or not math.isfinite(values[key]) or values[key] < 0:
             raise ValueError("invalid finite storage coefficient")
     if values["substep_s"] <= 0 or values["wet_threshold_m"] <= 0:
         raise ValueError("positive substep and wet threshold required")
@@ -125,7 +51,7 @@ def _parameters(supplied):
 # --- terrain_pipeline/td_basin_storage.py:33 ---
 def _pool_count(depth, bed, valid, faces, threshold):
     wet = (depth > threshold) & valid
-    parent = _m4_basin_storage_np.arange(depth.size)
+    parent = np.arange(depth.size)
 
     def find(cell):
         while parent[cell] != cell:
@@ -134,46 +60,46 @@ def _pool_count(depth, bed, valid, faces, threshold):
         return cell
 
     head = bed + depth
-    connected = wet[faces[:, 0]] & wet[faces[:, 1]] & (_m4_basin_storage_np.minimum(head[faces[:, 0]], head[faces[:, 1]]) > _m4_basin_storage_np.max(bed[faces], axis=1) + threshold)
+    connected = wet[faces[:, 0]] & wet[faces[:, 1]] & (np.minimum(head[faces[:, 0]], head[faces[:, 1]]) > np.max(bed[faces], axis=1) + threshold)
     for first, second in faces[connected]:
         first_root, second_root = find(first), find(second)
         parent[max(first_root, second_root)] = min(first_root, second_root)
-    return len({find(cell) for cell in _m4_basin_storage_np.flatnonzero(wet)})
+    return len({find(cell) for cell in np.flatnonzero(wet)})
 
 # --- terrain_pipeline/td_basin_storage.py:51 ---
 def simulate_threshold_storage(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=None,
                            runoff_parameters=None, parameters=None, _face_solver=None):
-    from terrain_pipeline.basin_topology import validate_basin_hierarchy as _m4_basin_storage_validate_basin_hierarchy
-    from terrain_pipeline.common_infra import identity as _m4_basin_storage_identity
-    from terrain_pipeline.common_infra import readonly as _m4_basin_storage_readonly
-    from terrain_pipeline.runoff import RunoffParameters as _m4_basin_storage_RunoffParameters
+    from terrain_pipeline.basin_topology import validate_basin_hierarchy
+    from terrain_pipeline.common_infra import identity
+    from terrain_pipeline.common_infra import readonly
+    from terrain_pipeline.runoff import RunoffParameters
     from terrain_pipeline.runoff import _release as _m4_basin_storage_release
-    _m4_basin_storage_validate_basin_hierarchy(hierarchy)
+    validate_basin_hierarchy(hierarchy)
     config = _parameters(parameters) if _face_solver is None else _face_solver.parameters(parameters)
-    runoff = _m4_basin_storage_RunoffParameters() if runoff_parameters is None else runoff_parameters
-    if not isinstance(runoff, _m4_basin_storage_RunoffParameters):
+    runoff = RunoffParameters() if runoff_parameters is None else runoff_parameters
+    if not isinstance(runoff, RunoffParameters):
         raise ValueError("RunoffParameters required")
     runoff.__post_init__()
-    if type(dt_s) not in (int, float) or not _m4_basin_storage_math.isfinite(dt_s) or dt_s <= 0:
+    if type(dt_s) not in (int, float) or not math.isfinite(dt_s) or dt_s <= 0:
         raise ValueError("positive finite physical timestep required")
     topology = hierarchy["arrays"]
     shape = topology["height_m"].shape
     bed = topology["height_m"].ravel()
     valid = topology["valid_mask"].ravel()
-    rain = _m4_basin_storage_np.asarray(rain_mm_h, dtype=_m4_basin_storage_np.float64)
+    rain = np.asarray(rain_mm_h, dtype=np.float64)
     if rain.ndim == 1:
-        rain = _m4_basin_storage_np.broadcast_to(rain[:, None], (len(rain), bed.size)).copy()
+        rain = np.broadcast_to(rain[:, None], (len(rain), bed.size)).copy()
     elif rain.ndim == 3 and rain.shape[1:] == shape:
         rain = rain.reshape(len(rain), -1).copy()
     else:
         raise ValueError("rain must be [T] or [T,z,x]")
-    if not 1 <= len(rain) <= 1000 or not _m4_basin_storage_np.isfinite(rain).all() or _m4_basin_storage_np.any((rain < 0) | (rain > 1e6)):
+    if not 1 <= len(rain) <= 1000 or not np.isfinite(rain).all() or np.any((rain < 0) | (rain > 1e6)):
         raise ValueError("invalid bounded rainfall")
     rain[:, ~valid] = 0
-    depth = _m4_basin_storage_np.zeros(bed.size) if initial_depth_m is None else _m4_basin_storage_np.asarray(initial_depth_m, dtype=_m4_basin_storage_np.float64).reshape(-1).copy()
-    if depth.shape != bed.shape or not _m4_basin_storage_np.isfinite(depth).all() or _m4_basin_storage_np.any(depth < 0) or _m4_basin_storage_np.any(depth[~valid] != 0):
+    depth = np.zeros(bed.size) if initial_depth_m is None else np.asarray(initial_depth_m, dtype=np.float64).reshape(-1).copy()
+    if depth.shape != bed.shape or not np.isfinite(depth).all() or np.any(depth < 0) or np.any(depth[~valid] != 0):
         raise ValueError("invalid initial wet state")
-    subdivisions = int(_m4_basin_storage_math.ceil(dt_s / config["substep_s"]))
+    subdivisions = int(math.ceil(dt_s / config["substep_s"]))
     substeps = len(rain) * subdivisions
     faces = topology["face_cells"]
     if substeps > config["max_substeps"] or substeps * len(faces) > config["max_work_face_steps"] or len(rain) * bed.size > 4_000_000:
@@ -182,30 +108,30 @@ def simulate_threshold_storage(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth
     area = spacing ** 2
     sub_dt = dt_s / subdivisions
     hours = sub_dt / 3600
-    soil = _m4_basin_storage_np.where(valid, runoff.initial_soil_mm, 0.0)
-    fast = _m4_basin_storage_np.where(valid, runoff.initial_fast_mm, 0.0)
-    slow = _m4_basin_storage_np.where(valid, runoff.initial_slow_mm, 0.0)
-    states = {key: _m4_basin_storage_np.zeros((len(rain) + 1, bed.size)) for key in ("depth_m", "soil_mm", "fast_mm", "slow_mm")}
+    soil = np.where(valid, runoff.initial_soil_mm, 0.0)
+    fast = np.where(valid, runoff.initial_fast_mm, 0.0)
+    slow = np.where(valid, runoff.initial_slow_mm, 0.0)
+    states = {key: np.zeros((len(rain) + 1, bed.size)) for key in ("depth_m", "soil_mm", "fast_mm", "slow_mm")}
     for key, value in (("depth_m", depth), ("soil_mm", soil), ("fast_mm", fast), ("slow_mm", slow)):
         states[key][0] = value
     ledger_keys = ("rain_volume_m3", "lake_rain_m3", "land_rain_m3", "soil_et_m3", "surface_et_m3",
         "boundary_outflow_m3", "internal_net_m3", "local_release_m3", "storage_change_m3", "balance_residual_m3")
-    ledgers = {key: _m4_basin_storage_np.zeros((len(rain), bed.size)) for key in ledger_keys}
-    forward = _m4_basin_storage_np.zeros(len(faces))
-    reverse = _m4_basin_storage_np.zeros(len(faces))
-    forward_duration = _m4_basin_storage_np.zeros(len(faces))
-    reverse_duration = _m4_basin_storage_np.zeros(len(faces))
-    routed = _m4_basin_storage_np.zeros(bed.size)
-    duration = _m4_basin_storage_np.zeros(bed.size)
-    pools = _m4_basin_storage_np.zeros(len(rain) + 1, _m4_basin_storage_np.int64)
-    limiter_active = _m4_basin_storage_np.zeros(len(rain), _m4_basin_storage_np.int64)
-    proposed_active = _m4_basin_storage_np.zeros(len(rain), _m4_basin_storage_np.int64)
-    donor_limited = _m4_basin_storage_np.zeros(len(rain), _m4_basin_storage_np.int64)
+    ledgers = {key: np.zeros((len(rain), bed.size)) for key in ledger_keys}
+    forward = np.zeros(len(faces))
+    reverse = np.zeros(len(faces))
+    forward_duration = np.zeros(len(faces))
+    reverse_duration = np.zeros(len(faces))
+    routed = np.zeros(bed.size)
+    duration = np.zeros(bed.size)
+    pools = np.zeros(len(rain) + 1, np.int64)
+    limiter_active = np.zeros(len(rain), np.int64)
+    proposed_active = np.zeros(len(rain), np.int64)
+    donor_limited = np.zeros(len(rain), np.int64)
     pools[0] = _pool_count(depth, bed, valid, faces, config["wet_threshold_m"])
     first_cells, second_cells = faces[:, 0], faces[:, 1]
     sills = topology["face_level_m"]
     boundary = topology["boundary_cells"]
-    boundary_rows, boundary_columns = _m4_basin_storage_np.divmod(boundary, shape[1])
+    boundary_rows, boundary_columns = np.divmod(boundary, shape[1])
     boundary_width = spacing * ((boundary_rows == 0).astype(int) + (boundary_rows == shape[0] - 1)
         + (boundary_columns == 0) + (boundary_columns == shape[1] - 1))
     receiver = topology["receiver"]
@@ -214,19 +140,19 @@ def simulate_threshold_storage(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth
         for substep in range(subdivisions):
             wet = depth > config["wet_threshold_m"]
             rainfall = rain[step] * hours
-            lake_rain = _m4_basin_storage_np.where(wet, rainfall, 0)
+            lake_rain = np.where(wet, rainfall, 0)
             land_rain = rainfall - lake_rain
-            infiltration = _m4_basin_storage_np.minimum(_m4_basin_storage_np.minimum(land_rain, runoff.infiltration_capacity_mm_h * hours), _m4_basin_storage_np.maximum(0, runoff.soil_capacity_mm - soil))
+            infiltration = np.minimum(np.minimum(land_rain, runoff.infiltration_capacity_mm_h * hours), np.maximum(0, runoff.soil_capacity_mm - soil))
             soil += infiltration
-            soil_et = _m4_basin_storage_np.minimum(soil, runoff.potential_et_mm_h * hours)
+            soil_et = np.minimum(soil, runoff.potential_et_mm_h * hours)
             soil -= soil_et
-            percolation = _m4_basin_storage_np.minimum(soil, runoff.percolation_mm_h * hours)
+            percolation = np.minimum(soil, runoff.percolation_mm_h * hours)
             soil -= percolation
             fast, fast_release = _m4_basin_storage_release(fast, land_rain - infiltration, sub_dt, runoff.fast_tau_s)
             slow, slow_release = _m4_basin_storage_release(slow, percolation, sub_dt, runoff.slow_tau_s)
             release = fast_release + slow_release
             depth += (lake_rain + release) / 1000
-            surface_et = _m4_basin_storage_np.minimum(depth, config["surface_evaporation_mm_h"] * hours / 1000)
+            surface_et = np.minimum(depth, config["surface_evaporation_mm_h"] * hours / 1000)
             depth -= surface_et
             for key, values in (("rain_volume_m3", rainfall), ("lake_rain_m3", lake_rain), ("land_rain_m3", land_rain),
                                 ("soil_et_m3", soil_et), ("local_release_m3", release)):
@@ -236,26 +162,26 @@ def simulate_threshold_storage(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth
                 continue
             head = bed + depth
             difference = head[first_cells] - head[second_cells]
-            donors = _m4_basin_storage_np.where(difference >= 0, first_cells, second_cells)
-            recipients = _m4_basin_storage_np.where(difference >= 0, second_cells, first_cells)
-            excess_head = _m4_basin_storage_np.maximum(0, head[donors] - _m4_basin_storage_np.maximum(sills, head[recipients]))
+            donors = np.where(difference >= 0, first_cells, second_cells)
+            recipients = np.where(difference >= 0, second_cells, first_cells)
+            excess_head = np.maximum(0, head[donors] - np.maximum(sills, head[recipients]))
             proposed = config["face_conductance_m_s"] * spacing * excess_head * sub_dt
-            proposed_active[step] += _m4_basin_storage_np.count_nonzero(proposed > 0)
-            limiter_active[step] += _m4_basin_storage_np.count_nonzero(proposed > excess_head * area * 0.25)
-            proposed = _m4_basin_storage_np.minimum(proposed, excess_head * area * 0.25)
-            boundary_proposed = _m4_basin_storage_np.minimum(config["face_conductance_m_s"] * boundary_width * depth[boundary] * sub_dt,
+            proposed_active[step] += np.count_nonzero(proposed > 0)
+            limiter_active[step] += np.count_nonzero(proposed > excess_head * area * 0.25)
+            proposed = np.minimum(proposed, excess_head * area * 0.25)
+            boundary_proposed = np.minimum(config["face_conductance_m_s"] * boundary_width * depth[boundary] * sub_dt,
                                            depth[boundary] * area * 0.25)
-            demand = _m4_basin_storage_np.bincount(donors, weights=proposed, minlength=bed.size)
-            _m4_basin_storage_np.add.at(demand, boundary, boundary_proposed)
-            scale = _m4_basin_storage_np.minimum(1, _m4_basin_storage_np.divide(depth * area, demand, out=_m4_basin_storage_np.ones_like(depth), where=demand > 0))
-            donor_limited[step] += _m4_basin_storage_np.count_nonzero(scale < 1)
+            demand = np.bincount(donors, weights=proposed, minlength=bed.size)
+            np.add.at(demand, boundary, boundary_proposed)
+            scale = np.minimum(1, np.divide(depth * area, demand, out=np.ones_like(depth), where=demand > 0))
+            donor_limited[step] += np.count_nonzero(scale < 1)
             if _face_solver is None:
                 exchange = proposed * scale[donors]
                 exported = boundary_proposed * scale[boundary]
-                delta = _m4_basin_storage_np.bincount(recipients, weights=exchange, minlength=bed.size) - _m4_basin_storage_np.bincount(donors, weights=exchange, minlength=bed.size)
+                delta = np.bincount(recipients, weights=exchange, minlength=bed.size) - np.bincount(donors, weights=exchange, minlength=bed.size)
                 depth += delta / area
                 depth[boundary] -= exported / area
-                signed_exchange = _m4_basin_storage_np.where(difference >= 0, exchange, -exchange)
+                signed_exchange = np.where(difference >= 0, exchange, -exchange)
                 sub_forward_duration = ((difference >= 0) & (exchange > 0)) * sub_dt
                 sub_reverse_duration = ((difference < 0) & (exchange > 0)) * sub_dt
             else:
@@ -263,53 +189,53 @@ def simulate_threshold_storage(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth
                     depth, bed, faces, boundary, boundary_width, spacing, sub_dt, config, shape[1])
                 signed_exchange = sub_forward - sub_reverse
                 exchange = abs(signed_exchange)
-                donors = _m4_basin_storage_np.where(signed_exchange >= 0, first_cells, second_cells)
-                recipients = _m4_basin_storage_np.where(signed_exchange >= 0, second_cells, first_cells)
-                delta = _m4_basin_storage_np.bincount(second_cells, weights=signed_exchange, minlength=bed.size) - _m4_basin_storage_np.bincount(first_cells, weights=signed_exchange, minlength=bed.size)
+                donors = np.where(signed_exchange >= 0, first_cells, second_cells)
+                recipients = np.where(signed_exchange >= 0, second_cells, first_cells)
+                delta = np.bincount(second_cells, weights=signed_exchange, minlength=bed.size) - np.bincount(first_cells, weights=signed_exchange, minlength=bed.size)
                 limiter_active[step] = 0
                 donor_limited[step] = 0
-            if _m4_basin_storage_np.any(depth < -1e-12) or not _m4_basin_storage_np.isfinite(depth).all():
+            if np.any(depth < -1e-12) or not np.isfinite(depth).all():
                 raise ValueError("unstable/nonfinite water state")
-            depth = _m4_basin_storage_np.maximum(depth, 0)
+            depth = np.maximum(depth, 0)
             ledgers["internal_net_m3"][step] += delta
-            _m4_basin_storage_np.add.at(ledgers["boundary_outflow_m3"][step], boundary, exported)
-            forward += _m4_basin_storage_np.maximum(signed_exchange, 0) if _face_solver is None else sub_forward
-            reverse += _m4_basin_storage_np.maximum(-signed_exchange, 0) if _face_solver is None else sub_reverse
+            np.add.at(ledgers["boundary_outflow_m3"][step], boundary, exported)
+            forward += np.maximum(signed_exchange, 0) if _face_solver is None else sub_forward
+            reverse += np.maximum(-signed_exchange, 0) if _face_solver is None else sub_reverse
             forward_duration += sub_forward_duration
             reverse_duration += sub_reverse_duration
             selected = (receiver[donors] == recipients) & (exchange > 0)
-            active_donors = _m4_basin_storage_np.unique(donors[selected])
+            active_donors = np.unique(donors[selected])
             if _face_solver is None:
-                _m4_basin_storage_np.add.at(routed, donors[selected], exchange[selected])
+                np.add.at(routed, donors[selected], exchange[selected])
                 duration[active_donors] += sub_dt
             else:
                 receiver_forward = receiver[first_cells] == second_cells
                 receiver_reverse = receiver[second_cells] == first_cells
-                _m4_basin_storage_np.add.at(routed, first_cells, _m4_basin_storage_np.where(receiver_forward, sub_forward, 0))
-                _m4_basin_storage_np.add.at(routed, second_cells, _m4_basin_storage_np.where(receiver_reverse, sub_reverse, 0))
-                _m4_basin_storage_np.add.at(duration, first_cells, _m4_basin_storage_np.where(receiver_forward, sub_forward_duration, 0))
-                _m4_basin_storage_np.add.at(duration, second_cells, _m4_basin_storage_np.where(receiver_reverse, sub_reverse_duration, 0))
+                np.add.at(routed, first_cells, np.where(receiver_forward, sub_forward, 0))
+                np.add.at(routed, second_cells, np.where(receiver_reverse, sub_reverse, 0))
+                np.add.at(duration, first_cells, np.where(receiver_forward, sub_forward_duration, 0))
+                np.add.at(duration, second_cells, np.where(receiver_reverse, sub_reverse_duration, 0))
         after = area * (depth + (soil + fast + slow) / 1000)
         ledgers["storage_change_m3"][step] = after - before
         residual = (ledgers["rain_volume_m3"][step] + ledgers["internal_net_m3"][step] - ledgers["soil_et_m3"][step]
                     - ledgers["surface_et_m3"][step] - ledgers["boundary_outflow_m3"][step] - (after - before))
-        if _m4_basin_storage_np.any(abs(residual) > 1e-6 + 1e-10 * (abs(before) + abs(after) + ledgers["rain_volume_m3"][step])):
+        if np.any(abs(residual) > 1e-6 + 1e-10 * (abs(before) + abs(after) + ledgers["rain_volume_m3"][step])):
             raise ValueError("water ledger not conservative")
         ledgers["balance_residual_m3"][step] = residual
         for key, value in (("depth_m", depth), ("soil_mm", soil), ("fast_mm", fast), ("slow_mm", slow)):
             states[key][step + 1] = value
         pools[step + 1] = _pool_count(depth, bed, valid, faces, config["wet_threshold_m"])
-    arrays = {key: _m4_basin_storage_readonly(value) for key, value in {**states, **ledgers, "rain_mm_h": rain,
+    arrays = {key: readonly(value) for key, value in {**states, **ledgers, "rain_mm_h": rain,
         "height_m": topology["height_m"], "valid_mask": topology["valid_mask"], "face_cells": faces,
         "receiver": receiver, "boundary_cells": boundary, "face_forward_m3": forward, "face_reverse_m3": reverse,
         "active_forward_s": forward_duration, "active_reverse_s": reverse_duration, "boundary_width_m": boundary_width,
         "routed_volume_m3": routed, "wet_duration_s": duration, "wet_pool_count": pools}.items()}
-    arrays.update({"limiter_active_count": _m4_basin_storage_readonly(limiter_active), "proposed_active_count": _m4_basin_storage_readonly(proposed_active),
-                   "donor_limited_count": _m4_basin_storage_readonly(donor_limited)})
+    arrays.update({"limiter_active_count": readonly(limiter_active), "proposed_active_count": readonly(proposed_active),
+                   "donor_limited_count": readonly(donor_limited)})
     metadata = {"schema": "td-basin-storage-v1", "algorithm": "finite-time-D4-threshold-storage-v1",
         "hierarchy_identity_sha256": hierarchy["identity_sha256"], "spacing_m": spacing,
         "origin_m_xz": hierarchy["metadata"]["origin_m_xz"], "dt_s": float(dt_s), "substep_s": sub_dt,
-        "parameters": config, "runoff_parameters": _m4_basin_storage_asdict(runoff), "substeps": substeps,
+        "parameters": config, "runoff_parameters": asdict(runoff), "substeps": substeps,
         "routed_semantics": "actual positive cell-to-static-receiver D4 face flux integral; duration counts active substeps",
         "pool_semantics": "both cell heads above shared sill; no equal-level projection; conservative separation on recession",
         "boundary_semantics": "all exterior D4 sides of each declared open perimeter cell; corner has two widths",
@@ -318,14 +244,14 @@ def simulate_threshold_storage(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth
         "hydraulic_ready": False, "natural_outlet_verified": False}
     if _face_solver is not None:
         metadata.update(_face_solver.metadata(config))
-    return {"arrays": arrays, "metadata": metadata, "identity_sha256": _m4_basin_storage_identity(arrays, metadata)}
+    return {"arrays": arrays, "metadata": metadata, "identity_sha256": identity(arrays, metadata)}
 
 # --- terrain_pipeline/td_basin_storage.py:226 ---
 def validate_basin_storage(result):
-    from terrain_pipeline.common_infra import identity as _m4_basin_storage_identity
-    from terrain_pipeline.runoff import RunoffParameters as _m4_basin_storage_RunoffParameters
+    from terrain_pipeline.common_infra import identity
+    from terrain_pipeline.runoff import RunoffParameters
     arrays, metadata = result["arrays"], result["metadata"]
-    if metadata["schema"] != "td-basin-storage-v1" or _m4_basin_storage_identity(arrays, metadata) != result["identity_sha256"]:
+    if metadata["schema"] != "td-basin-storage-v1" or identity(arrays, metadata) != result["identity_sha256"]:
         raise ValueError("storage schema/identity mismatch")
     if metadata["algorithm"] in ("D4-analytic-face-Strang-splitting-v2", "D4-analytic-face-event-Strang-v3", "D4-threshold-exact-Strang-v4"):
         if metadata["algorithm"] == "D4-threshold-exact-Strang-v4":
@@ -350,7 +276,7 @@ def validate_basin_storage(result):
         config = v2_parameters(metadata["parameters"])
     else:
         config = _parameters(metadata["parameters"])
-    _m4_basin_storage_RunoffParameters(**metadata["runoff_parameters"])
+    RunoffParameters(**metadata["runoff_parameters"])
     bed, valid = arrays["height_m"], arrays["valid_mask"]
     cells = bed.size
     rain = arrays["rain_mm_h"]
@@ -367,78 +293,78 @@ def validate_basin_storage(result):
         raise ValueError("unexpected storage arrays/coverage")
     for key in states + ledgers:
         shape = (len(rain) + 1, cells) if key in states else rain.shape
-        if arrays[key].shape != shape or arrays[key].dtype != _m4_basin_storage_np.float64:
+        if arrays[key].shape != shape or arrays[key].dtype != np.float64:
             raise ValueError("invalid state/ledger shape or dtype")
     for key, value in arrays.items():
-        if not _m4_basin_storage_np.isfinite(value).all():
+        if not np.isfinite(value).all():
             raise ValueError("nonfinite storage array")
-        if key not in ("height_m", "receiver", "internal_net_m3", "storage_change_m3", "balance_residual_m3") and _m4_basin_storage_np.any(value < 0):
+        if key not in ("height_m", "receiver", "internal_net_m3", "storage_change_m3", "balance_residual_m3") and np.any(value < 0):
             raise ValueError("negative water account")
     for key in states + ledgers + ("rain_mm_h",):
-        if _m4_basin_storage_np.any(arrays[key][:, ~valid.ravel()] != 0):
+        if np.any(arrays[key][:, ~valid.ravel()] != 0):
             raise ValueError("water state/forcing on unknown cells")
     area = metadata["spacing_m"] ** 2
     volume = area * (arrays["depth_m"] + sum(arrays[key] for key in ("soil_mm", "fast_mm", "slow_mm")) / 1000)
 
     def near(actual, expected):
-        if _m4_basin_storage_np.any(abs(actual - expected) > 1e-6 + 1e-10 * (abs(actual) + abs(expected))):
+        if np.any(abs(actual - expected) > 1e-6 + 1e-10 * (abs(actual) + abs(expected))):
             raise ValueError("nonconservative saved water ledger")
 
-    near(arrays["storage_change_m3"], _m4_basin_storage_np.diff(volume, axis=0))
+    near(arrays["storage_change_m3"], np.diff(volume, axis=0))
     near(arrays["rain_volume_m3"], rain * metadata["dt_s"] / 3600 * area / 1000)
     near(arrays["rain_volume_m3"], arrays["lake_rain_m3"] + arrays["land_rain_m3"])
     residual = (arrays["rain_volume_m3"] + arrays["internal_net_m3"] - arrays["soil_et_m3"]
-                - arrays["surface_et_m3"] - arrays["boundary_outflow_m3"] - _m4_basin_storage_np.diff(volume, axis=0))
+                - arrays["surface_et_m3"] - arrays["boundary_outflow_m3"] - np.diff(volume, axis=0))
     near(arrays["balance_residual_m3"], residual)
-    near(residual, _m4_basin_storage_np.zeros_like(residual))
-    near(arrays["internal_net_m3"].sum(axis=1), _m4_basin_storage_np.zeros(len(rain)))
+    near(residual, np.zeros_like(residual))
+    near(arrays["internal_net_m3"].sum(axis=1), np.zeros(len(rain)))
     faces = arrays["face_cells"]
-    if faces.dtype != _m4_basin_storage_np.int64 or faces.ndim != 2 or faces.shape[1] != 2 or _m4_basin_storage_np.any((faces < 0) | (faces >= cells)):
+    if faces.dtype != np.int64 or faces.ndim != 2 or faces.shape[1] != 2 or np.any((faces < 0) | (faces >= cells)):
         raise ValueError("invalid saved D4 face")
     first, second = faces[:, 0], faces[:, 1]
     columns = bed.shape[1]
-    if _m4_basin_storage_np.any(abs(first // columns - second // columns) + abs(first % columns - second % columns) != 1) or not valid.ravel()[faces].all():
+    if np.any(abs(first // columns - second // columns) + abs(first % columns - second % columns) != 1) or not valid.ravel()[faces].all():
         raise ValueError("unknown/non-D4 exchange")
     for key in ("face_forward_m3", "face_reverse_m3", "active_forward_s", "active_reverse_s"):
         if arrays[key].shape != (len(faces),):
             raise ValueError("invalid face ledger")
     for flow, duration_key in (("face_forward_m3", "active_forward_s"), ("face_reverse_m3", "active_reverse_s")):
-        if _m4_basin_storage_np.any(arrays[duration_key] > len(rain) * metadata["dt_s"] + 1e-8) or _m4_basin_storage_np.any(
+        if np.any(arrays[duration_key] > len(rain) * metadata["dt_s"] + 1e-8) or np.any(
                 (arrays[flow] == 0) & (arrays[duration_key] != 0)):
             raise ValueError("invalid directional face activity duration")
     net = arrays["face_forward_m3"] - arrays["face_reverse_m3"]
-    net_cells = _m4_basin_storage_np.bincount(second, weights=net, minlength=cells) - _m4_basin_storage_np.bincount(first, weights=net, minlength=cells)
+    net_cells = np.bincount(second, weights=net, minlength=cells) - np.bincount(first, weights=net, minlength=cells)
     near(arrays["internal_net_m3"].sum(axis=0), net_cells)
     receiver = arrays["receiver"]
-    if receiver.shape != (cells,) or _m4_basin_storage_np.any((receiver < -1) | (receiver >= cells)):
+    if receiver.shape != (cells,) or np.any((receiver < -1) | (receiver >= cells)):
         raise ValueError("invalid receiver")
-    expected_routed = _m4_basin_storage_np.zeros(cells)
-    _m4_basin_storage_np.add.at(expected_routed, first, _m4_basin_storage_np.where(receiver[first] == second, arrays["face_forward_m3"], 0))
-    _m4_basin_storage_np.add.at(expected_routed, second, _m4_basin_storage_np.where(receiver[second] == first, arrays["face_reverse_m3"], 0))
+    expected_routed = np.zeros(cells)
+    np.add.at(expected_routed, first, np.where(receiver[first] == second, arrays["face_forward_m3"], 0))
+    np.add.at(expected_routed, second, np.where(receiver[second] == first, arrays["face_reverse_m3"], 0))
     near(arrays["routed_volume_m3"], expected_routed)
-    if arrays["wet_duration_s"].shape != (cells,) or _m4_basin_storage_np.any(arrays["wet_duration_s"] > len(rain) * metadata["dt_s"] + 1e-8):
+    if arrays["wet_duration_s"].shape != (cells,) or np.any(arrays["wet_duration_s"] > len(rain) * metadata["dt_s"] + 1e-8):
         raise ValueError("invalid positive receiver flow duration")
-    if _m4_basin_storage_np.any((arrays["routed_volume_m3"] == 0) & (arrays["wet_duration_s"] != 0)):
+    if np.any((arrays["routed_volume_m3"] == 0) & (arrays["wet_duration_s"] != 0)):
         raise ValueError("duration without actual routed flux")
     if metadata["substeps"] > config["max_substeps"] or metadata["substeps"] * len(faces) > config["max_work_face_steps"]:
         raise ValueError("saved work budget exceeded")
     if diagnostic_keys <= set(arrays):
         for key in diagnostic_keys:
-            if arrays[key].shape != (len(rain),) or arrays[key].dtype != _m4_basin_storage_np.int64:
+            if arrays[key].shape != (len(rain),) or arrays[key].dtype != np.int64:
                 raise ValueError("invalid limiter diagnostic")
-        if _m4_basin_storage_np.any(arrays["limiter_active_count"] > arrays["proposed_active_count"]):
+        if np.any(arrays["limiter_active_count"] > arrays["proposed_active_count"]):
             raise ValueError("invalid limiter count")
     return True
 
 # --- terrain_pipeline/td_basin_storage.py:334 ---
 def save_basin_storage(path, result):
-    from terrain_pipeline.common_infra import save_bundle as _m4_basin_storage_save_bundle
-    _m4_basin_storage_save_bundle(path, result, validator=validate_basin_storage)
+    from terrain_pipeline.common_infra import save_bundle
+    save_bundle(path, result, validator=validate_basin_storage)
 
 # --- terrain_pipeline/td_basin_storage.py:338 ---
 def load_basin_storage(path, *, expected_sha256, expected_identity):
-    from terrain_pipeline.common_infra import load_bundle as _m4_basin_storage_load_bundle
-    result = _m4_basin_storage_load_bundle(path, expected_sha256=expected_sha256, validator=validate_basin_storage,
+    from terrain_pipeline.common_infra import load_bundle
+    result = load_bundle(path, expected_sha256=expected_sha256, validator=validate_basin_storage,
                          max_bytes=STORAGE_MAX_STORAGE_BYTES, header_validator=storage_storage_headers)
     if result["identity_sha256"] != expected_identity:
         raise ValueError("external storage identity mismatch")
@@ -446,37 +372,37 @@ def load_basin_storage(path, *, expected_sha256, expected_identity):
 
 # --- terrain_pipeline/td_basin_storage.py:346 ---
 def storage_storage_headers(headers):
-    height_shape, height_dtype = headers.get("height_m", ((), _m4_basin_storage_np.dtype("O")))
-    rain_shape, rain_dtype = headers.get("rain_mm_h", ((), _m4_basin_storage_np.dtype("O")))
-    if (len(height_shape) != 2 or not 1 <= _m4_basin_storage_math.prod(height_shape) <= 250000 or height_dtype != _m4_basin_storage_np.float64 or
-            len(rain_shape) != 2 or rain_shape[1] != _m4_basin_storage_math.prod(height_shape) or not 1 <= rain_shape[0] <= 1000 or
-            _m4_basin_storage_math.prod(rain_shape) > 4_000_000 or rain_dtype != _m4_basin_storage_np.float64):
+    height_shape, height_dtype = headers.get("height_m", ((), np.dtype("O")))
+    rain_shape, rain_dtype = headers.get("rain_mm_h", ((), np.dtype("O")))
+    if (len(height_shape) != 2 or not 1 <= math.prod(height_shape) <= 250000 or height_dtype != np.float64 or
+            len(rain_shape) != 2 or rain_shape[1] != math.prod(height_shape) or not 1 <= rain_shape[0] <= 1000 or
+            math.prod(rain_shape) > 4_000_000 or rain_dtype != np.float64):
         raise ValueError("storage header grid/time allocation rejection")
     states = {"depth_m", "soil_mm", "fast_mm", "slow_mm"}
     ledgers = {"rain_volume_m3", "lake_rain_m3", "land_rain_m3", "soil_et_m3", "surface_et_m3",
         "boundary_outflow_m3", "internal_net_m3", "local_release_m3", "storage_change_m3", "balance_residual_m3", "rain_mm_h"}
     for key in states | ledgers:
         expected_shape = (rain_shape[0] + 1, rain_shape[1]) if key in states else rain_shape
-        if headers.get(key) != (expected_shape, _m4_basin_storage_np.dtype("float64")):
+        if headers.get(key) != (expected_shape, np.dtype("float64")):
             raise ValueError("storage state/ledger header mismatch")
-    if headers.get("valid_mask") != (height_shape, _m4_basin_storage_np.dtype(bool)):
+    if headers.get("valid_mask") != (height_shape, np.dtype(bool)):
         raise ValueError("storage mask header mismatch")
-    face_shape, face_dtype = headers.get("face_cells", ((), _m4_basin_storage_np.dtype("O")))
-    if len(face_shape) != 2 or face_shape[1] != 2 or face_shape[0] > 2 * rain_shape[1] or face_dtype != _m4_basin_storage_np.int64:
+    face_shape, face_dtype = headers.get("face_cells", ((), np.dtype("O")))
+    if len(face_shape) != 2 or face_shape[1] != 2 or face_shape[0] > 2 * rain_shape[1] or face_dtype != np.int64:
         raise ValueError("storage face allocation rejection")
     for key in ("face_forward_m3", "face_reverse_m3", "active_forward_s", "active_reverse_s"):
-        if headers.get(key) != ((face_shape[0],), _m4_basin_storage_np.dtype("float64")):
+        if headers.get(key) != ((face_shape[0],), np.dtype("float64")):
             raise ValueError("storage directional header mismatch")
-    for key, dtype in (("receiver", _m4_basin_storage_np.int64), ("routed_volume_m3", _m4_basin_storage_np.float64), ("wet_duration_s", _m4_basin_storage_np.float64)):
-        if headers.get(key) != ((rain_shape[1],), _m4_basin_storage_np.dtype(dtype)):
+    for key, dtype in (("receiver", np.int64), ("routed_volume_m3", np.float64), ("wet_duration_s", np.float64)):
+        if headers.get(key) != ((rain_shape[1],), np.dtype(dtype)):
             raise ValueError("storage receiver output header mismatch")
-    if headers.get("wet_pool_count") != ((rain_shape[0] + 1,), _m4_basin_storage_np.dtype("int64")):
+    if headers.get("wet_pool_count") != ((rain_shape[0] + 1,), np.dtype("int64")):
         raise ValueError("storage pool count header mismatch")
-    boundary_shape, boundary_dtype = headers.get("boundary_cells", ((), _m4_basin_storage_np.dtype("O")))
-    if len(boundary_shape) != 1 or boundary_shape[0] > rain_shape[1] or boundary_dtype != _m4_basin_storage_np.int64 or headers.get("boundary_width_m") != (boundary_shape, _m4_basin_storage_np.dtype("float64")):
+    boundary_shape, boundary_dtype = headers.get("boundary_cells", ((), np.dtype("O")))
+    if len(boundary_shape) != 1 or boundary_shape[0] > rain_shape[1] or boundary_dtype != np.int64 or headers.get("boundary_width_m") != (boundary_shape, np.dtype("float64")):
         raise ValueError("storage boundary header mismatch")
-    manifest_shape, manifest_dtype = headers.get("manifest", ((), _m4_basin_storage_np.dtype("O")))
-    if len(manifest_shape) != 1 or not 1 <= manifest_shape[0] <= 1048576 or manifest_dtype != _m4_basin_storage_np.uint8:
+    manifest_shape, manifest_dtype = headers.get("manifest", ((), np.dtype("O")))
+    if len(manifest_shape) != 1 or not 1 <= manifest_shape[0] <= 1048576 or manifest_dtype != np.uint8:
         raise ValueError("storage manifest header mismatch")
     required = states | ledgers | {"height_m", "valid_mask", "face_cells", "face_forward_m3", "face_reverse_m3",
         "active_forward_s", "active_reverse_s", "receiver", "routed_volume_m3", "wet_duration_s", "wet_pool_count",
@@ -486,7 +412,7 @@ def storage_storage_headers(headers):
         raise ValueError("unexpected storage archive headers")
     if diagnostic_keys <= set(headers):
         for key in diagnostic_keys:
-            if headers[key] != ((rain_shape[0],), _m4_basin_storage_np.dtype("int64")):
+            if headers[key] != ((rain_shape[0],), np.dtype("int64")):
                 raise ValueError("invalid limiter diagnostic header")
 
 # --- terrain_pipeline/td_basin_storage_implicit.py:9 ---
@@ -500,7 +426,7 @@ def parameters_strang_split(supplied):
         raise ValueError("unknown v2 storage parameters")
     result = {**STRANG_SPLIT_DEFAULT_PARAMETERS, **supplied}
     for key in ("substep_s", "face_conductance_m_s", "surface_evaporation_mm_h", "wet_threshold_m"):
-        if type(result[key]) not in (int, float) or not _m4_basin_storage_implicit_math.isfinite(result[key]) or result[key] < 0:
+        if type(result[key]) not in (int, float) or not math.isfinite(result[key]) or result[key] < 0:
             raise ValueError("invalid v2 coefficient")
     if result["substep_s"] <= 0 or result["wet_threshold_m"] <= 0:
         raise ValueError("positive v2 step/threshold required")
@@ -521,43 +447,43 @@ def exchange_strang_two_sweep(depth, bed, faces, boundary, boundary_width, spaci
     depth = depth.copy()
     first, second = faces[:, 0], faces[:, 1]
     horizontal = first // columns == second // columns
-    groups = _m4_basin_storage_implicit_np.where(horizontal, first % columns % 2, 2 + first // columns % 2) if prepared is None else None
-    forward = _m4_basin_storage_implicit_np.zeros(len(faces))
-    reverse = _m4_basin_storage_implicit_np.zeros(len(faces))
-    forward_s = _m4_basin_storage_implicit_np.zeros(len(faces))
-    reverse_s = _m4_basin_storage_implicit_np.zeros(len(faces))
+    groups = np.where(horizontal, first % columns % 2, 2 + first // columns % 2) if prepared is None else None
+    forward = np.zeros(len(faces))
+    reverse = np.zeros(len(faces))
+    forward_s = np.zeros(len(faces))
+    reverse_s = np.zeros(len(faces))
     conductance = config["face_conductance_m_s"]
     area = spacing ** 2
-    boundary_factor = -_m4_basin_storage_implicit_np.expm1(-conductance * boundary_width / area * dt_s / 2)
+    boundary_factor = -np.expm1(-conductance * boundary_width / area * dt_s / 2)
     exported = depth[boundary] * boundary_factor * area
     depth[boundary] *= 1 - boundary_factor
     rate = conductance / spacing
     half = dt_s / 2
     for group in (0, 1, 2, 3, 3, 2, 1, 0):
-        indices = _m4_basin_storage_implicit_np.flatnonzero(groups == group) if prepared is None else prepared[group]
+        indices = np.flatnonzero(groups == group) if prepared is None else prepared[group]
         first_selected, second_selected = first[indices], second[indices]
         head_first = bed[first_selected] + depth[first_selected]
         head_second = bed[second_selected] + depth[second_selected]
         positive = head_first >= head_second
-        donor = _m4_basin_storage_implicit_np.where(positive, first_selected, second_selected)
-        recipient = _m4_basin_storage_implicit_np.where(positive, second_selected, first_selected)
-        sill = _m4_basin_storage_implicit_np.maximum(bed[donor], bed[recipient])
+        donor = np.where(positive, first_selected, second_selected)
+        recipient = np.where(positive, second_selected, first_selected)
+        sill = np.maximum(bed[donor], bed[recipient])
         donor_head = bed[donor] + depth[donor]
         recipient_head = bed[recipient] + depth[recipient]
-        excess = _m4_basin_storage_implicit_np.maximum(0, donor_head - _m4_basin_storage_implicit_np.maximum(sill, recipient_head))
-        below = _m4_basin_storage_implicit_np.maximum(0, sill - recipient_head)
-        first_phase = excess * (-_m4_basin_storage_implicit_np.expm1(-rate * half))
+        excess = np.maximum(0, donor_head - np.maximum(sill, recipient_head))
+        below = np.maximum(0, sill - recipient_head)
+        first_phase = excess * (-np.expm1(-rate * half))
         crosses = (below > 0) & (first_phase > below)
-        transfer = _m4_basin_storage_implicit_np.where(below > 0, _m4_basin_storage_implicit_np.minimum(first_phase, below), excess / 2 * (-_m4_basin_storage_implicit_np.expm1(-2 * rate * half)))
+        transfer = np.where(below > 0, np.minimum(first_phase, below), excess / 2 * (-np.expm1(-2 * rate * half)))
         if crosses.any() and rate > 0:
-            crossing_time = -_m4_basin_storage_implicit_np.log1p(-below[crosses] / excess[crosses]) / rate
+            crossing_time = -np.log1p(-below[crosses] / excess[crosses]) / rate
             remaining = half - crossing_time
-            transfer[crosses] = below[crosses] + (excess[crosses] - below[crosses]) / 2 * (-_m4_basin_storage_implicit_np.expm1(-2 * rate * remaining))
-        transfer = _m4_basin_storage_implicit_np.minimum(transfer, depth[donor])
+            transfer[crosses] = below[crosses] + (excess[crosses] - below[crosses]) / 2 * (-np.expm1(-2 * rate * remaining))
+        transfer = np.minimum(transfer, depth[donor])
         depth[donor] -= transfer
         depth[recipient] += transfer
-        forward[indices] += _m4_basin_storage_implicit_np.where(positive, transfer * area, 0)
-        reverse[indices] += _m4_basin_storage_implicit_np.where(positive, 0, transfer * area)
+        forward[indices] += np.where(positive, transfer * area, 0)
+        reverse[indices] += np.where(positive, 0, transfer * area)
         forward_s[indices] += (positive & (transfer > 0)) * half
         reverse_s[indices] += (~positive & (transfer > 0)) * half
     final_export = depth[boundary] * boundary_factor * area
@@ -571,8 +497,8 @@ def storageimplicit_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m
     columns = hierarchy["arrays"]["height_m"].shape[1]
     first, second = faces[:, 0], faces[:, 1]
     horizontal = first // columns == second // columns
-    groups = _m4_basin_storage_implicit_np.where(horizontal, first % columns % 2, 2 + first // columns % 2)
-    prepared = tuple(_m4_basin_storage_implicit_np.flatnonzero(groups == group) for group in range(4))
+    groups = np.where(horizontal, first % columns % 2, 2 + first // columns % 2)
+    prepared = tuple(np.flatnonzero(groups == group) for group in range(4))
     class PreparedSolver:
         parameters = staticmethod(globals()['parameters_strang_split'])
         metadata = staticmethod(globals()['metadata_strang_split'])
@@ -591,20 +517,20 @@ REFINEMENT_PROFILE = "v2-full-refinement-6e9-v1"
 REFINED_MAX_WORK_FACE_STEPS = 6_000_000_000
 
 # --- terrain_pipeline/td_basin_storage_refinement.py:15 ---
-@_m4_basin_storage_refinement_njit(cache=True)
+@njit(cache=True)
 def refinement_compiled_exchange(depth, bed, faces, boundary, boundary_width, spacing, dt_s, conductance, ordered, offsets):
     depth = depth.copy()
-    forward = _m4_basin_storage_refinement_np.zeros(len(faces))
-    reverse = _m4_basin_storage_refinement_np.zeros(len(faces))
-    forward_s = _m4_basin_storage_refinement_np.zeros(len(faces))
-    reverse_s = _m4_basin_storage_refinement_np.zeros(len(faces))
-    exported = _m4_basin_storage_refinement_np.zeros(len(boundary))
+    forward = np.zeros(len(faces))
+    reverse = np.zeros(len(faces))
+    forward_s = np.zeros(len(faces))
+    reverse_s = np.zeros(len(faces))
+    exported = np.zeros(len(boundary))
     area = spacing * spacing
     rate = conductance / spacing
     half = dt_s / 2
     for index in range(len(boundary)):
         cell = boundary[index]
-        amount = depth[cell] * (-_m4_basin_storage_refinement_math.expm1(-conductance * boundary_width[index] / area * half))
+        amount = depth[cell] * (-math.expm1(-conductance * boundary_width[index] / area * half))
         depth[cell] -= amount
         exported[index] += amount * area
     for sweep in range(8):
@@ -622,13 +548,13 @@ def refinement_compiled_exchange(depth, bed, faces, boundary, boundary_width, sp
                 continue
             below = max(0.0, sill - bed[recipient] - depth[recipient])
             if below > 0:
-                first_phase = excess * (-_m4_basin_storage_refinement_math.expm1(-rate * half))
+                first_phase = excess * (-math.expm1(-rate * half))
                 amount = min(first_phase, below)
                 if first_phase > below:
-                    crossing_time = -_m4_basin_storage_refinement_math.log1p(-below / excess) / rate
-                    amount = below + (excess - below) / 2 * (-_m4_basin_storage_refinement_math.expm1(-2 * rate * (half - crossing_time)))
+                    crossing_time = -math.log1p(-below / excess) / rate
+                    amount = below + (excess - below) / 2 * (-math.expm1(-2 * rate * (half - crossing_time)))
             else:
-                amount = excess / 2 * (-_m4_basin_storage_refinement_math.expm1(-2 * rate * half))
+                amount = excess / 2 * (-math.expm1(-2 * rate * half))
             amount = min(amount, depth[donor])
             depth[donor] -= amount
             depth[recipient] += amount
@@ -642,7 +568,7 @@ def refinement_compiled_exchange(depth, bed, faces, boundary, boundary_width, sp
                     reverse_s[index] += half
     for index in range(len(boundary)):
         cell = boundary[index]
-        amount = depth[cell] * (-_m4_basin_storage_refinement_math.expm1(-conductance * boundary_width[index] / area * half))
+        amount = depth[cell] * (-math.expm1(-conductance * boundary_width[index] / area * half))
         depth[cell] -= amount
         exported[index] += amount * area
     return depth, forward, reverse, exported, forward_s, reverse_s
@@ -663,10 +589,10 @@ def storagerefined_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=
     columns = hierarchy["arrays"]["height_m"].shape[1]
     first, second = faces[:, 0], faces[:, 1]
     horizontal = first // columns == second // columns
-    groups = _m4_basin_storage_refinement_np.where(horizontal, first % columns % 2, 2 + first // columns % 2)
-    prepared = tuple(_m4_basin_storage_refinement_np.flatnonzero(groups == group) for group in range(4))
-    ordered = _m4_basin_storage_refinement_np.concatenate(prepared)
-    offsets = _m4_basin_storage_refinement_np.concatenate(([0], _m4_basin_storage_refinement_np.cumsum([len(values) for values in prepared])))
+    groups = np.where(horizontal, first % columns % 2, 2 + first // columns % 2)
+    prepared = tuple(np.flatnonzero(groups == group) for group in range(4))
+    ordered = np.concatenate(prepared)
+    offsets = np.concatenate(([0], np.cumsum([len(values) for values in prepared])))
 
     class RefinementSolver:
         parameters = staticmethod(globals()['parameters_strang_refined'])
@@ -695,7 +621,7 @@ def parameters_event_strang(supplied):
         raise ValueError("unknown v3 storage parameters")
     result = {**EVENT_STRANG_DEFAULT_PARAMETERS, **supplied}
     for key in ("substep_s", "face_conductance_m_s", "surface_evaporation_mm_h", "wet_threshold_m"):
-        if type(result[key]) not in (int, float) or not _m4_basin_storage_v3_math.isfinite(result[key]) or result[key] < 0:
+        if type(result[key]) not in (int, float) or not math.isfinite(result[key]) or result[key] < 0:
             raise ValueError("invalid v3 coefficient")
     if result["substep_s"] <= 0 or result["wet_threshold_m"] <= 0:
         raise ValueError("positive v3 step/threshold required")
@@ -718,41 +644,41 @@ def exchange_event_threshold(depth, bed, faces, boundary, boundary_width, spacin
     depth = depth.copy()
     first, second = faces[:, 0], faces[:, 1]
     horizontal = first // columns == second // columns
-    groups = _m4_basin_storage_v3_np.where(horizontal, first % columns % 2, 2 + first // columns % 2) if prepared is None else None
-    forward = _m4_basin_storage_v3_np.zeros(len(faces)); reverse = _m4_basin_storage_v3_np.zeros(len(faces))
-    forward_s = _m4_basin_storage_v3_np.zeros(len(faces)); reverse_s = _m4_basin_storage_v3_np.zeros(len(faces))
+    groups = np.where(horizontal, first % columns % 2, 2 + first // columns % 2) if prepared is None else None
+    forward = np.zeros(len(faces)); reverse = np.zeros(len(faces))
+    forward_s = np.zeros(len(faces)); reverse_s = np.zeros(len(faces))
     conductance = config["face_conductance_m_s"]
     area = spacing * spacing
     rate = conductance / spacing
     half = dt_s / 2
-    boundary_factor = -_m4_basin_storage_v3_np.expm1(-conductance * boundary_width / area * half)
+    boundary_factor = -np.expm1(-conductance * boundary_width / area * half)
     exported = depth[boundary] * boundary_factor * area
     depth[boundary] *= 1 - boundary_factor
     for group in (0, 1, 2, 3, 3, 2, 1, 0):
-        indices = _m4_basin_storage_v3_np.flatnonzero(groups == group) if prepared is None else prepared[group]
+        indices = np.flatnonzero(groups == group) if prepared is None else prepared[group]
         left, right = first[indices], second[indices]
         left_head, right_head = bed[left] + depth[left], bed[right] + depth[right]
         positive = left_head >= right_head
-        donor = _m4_basin_storage_v3_np.where(positive, left, right)
-        recipient = _m4_basin_storage_v3_np.where(positive, right, left)
+        donor = np.where(positive, left, right)
+        recipient = np.where(positive, right, left)
         donor_head = bed[donor] + depth[donor]
         recipient_head = bed[recipient] + depth[recipient]
-        sill = _m4_basin_storage_v3_np.maximum(bed[donor], bed[recipient])
-        difference = _m4_basin_storage_v3_np.maximum(0.0, donor_head - recipient_head)
-        below = _m4_basin_storage_v3_np.maximum(0.0, sill - recipient_head)
-        full_transfer = difference / 2 * (-_m4_basin_storage_v3_np.expm1(-2 * rate * half))
+        sill = np.maximum(bed[donor], bed[recipient])
+        difference = np.maximum(0.0, donor_head - recipient_head)
+        below = np.maximum(0.0, sill - recipient_head)
+        full_transfer = difference / 2 * (-np.expm1(-2 * rate * half))
         crosses = (below > 0) & (difference > 0) & (full_transfer > below)
-        transfer = _m4_basin_storage_v3_np.where(crosses, below, full_transfer)
-        if rate > 0 and _m4_basin_storage_v3_np.any(crosses):
-            event_time = -_m4_basin_storage_v3_np.log1p(-2 * below[crosses] / difference[crosses]) / (2 * rate)
+        transfer = np.where(crosses, below, full_transfer)
+        if rate > 0 and np.any(crosses):
+            event_time = -np.log1p(-2 * below[crosses] / difference[crosses]) / (2 * rate)
             remaining = half - event_time
             excess = difference[crosses] - 2 * below[crosses]
-            transfer[crosses] = below[crosses] + excess / 2 * (-_m4_basin_storage_v3_np.expm1(-2 * rate * remaining))
-        transfer = _m4_basin_storage_v3_np.minimum(transfer, depth[donor])
+            transfer[crosses] = below[crosses] + excess / 2 * (-np.expm1(-2 * rate * remaining))
+        transfer = np.minimum(transfer, depth[donor])
         depth[donor] -= transfer
         depth[recipient] += transfer
-        forward[indices] += _m4_basin_storage_v3_np.where(positive, transfer * area, 0)
-        reverse[indices] += _m4_basin_storage_v3_np.where(positive, 0, transfer * area)
+        forward[indices] += np.where(positive, transfer * area, 0)
+        reverse[indices] += np.where(positive, 0, transfer * area)
         forward_s[indices] += (positive & (transfer > 0)) * half
         reverse_s[indices] += (~positive & (transfer > 0)) * half
     final_export = depth[boundary] * boundary_factor * area
@@ -767,8 +693,8 @@ def storagev3_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=None,
     columns = hierarchy["arrays"]["height_m"].shape[1]
     first, second = faces[:, 0], faces[:, 1]
     horizontal = first // columns == second // columns
-    groups = _m4_basin_storage_v3_np.where(horizontal, first % columns % 2, 2 + first // columns % 2)
-    prepared = tuple(_m4_basin_storage_v3_np.flatnonzero(groups == group) for group in range(4))
+    groups = np.where(horizontal, first % columns % 2, 2 + first // columns % 2)
+    prepared = tuple(np.flatnonzero(groups == group) for group in range(4))
 
     class Solver:
         parameters = staticmethod(globals()['parameters_event_strang'])
@@ -788,20 +714,20 @@ THRESHOLD_PAIR_PROFILE = "v4-threshold-pair-compiled-6e9-v1"
 THRESHOLD_PAIR_MAX_WORK_FACE_STEPS = 6_000_000_000
 
 # --- terrain_pipeline/td_basin_storage_v4.py:15 ---
-@_m4_basin_storage_v4_njit(cache=True)
+@njit(cache=True)
 def exchange_strang_scalar_sweep(depth, bed, faces, boundary, boundary_width, spacing, dt_s, conductance, ordered, offsets):
     depth = depth.copy()
-    forward = _m4_basin_storage_v4_np.zeros(len(faces))
-    reverse = _m4_basin_storage_v4_np.zeros(len(faces))
-    forward_s = _m4_basin_storage_v4_np.zeros(len(faces))
-    reverse_s = _m4_basin_storage_v4_np.zeros(len(faces))
-    exported = _m4_basin_storage_v4_np.zeros(len(boundary))
+    forward = np.zeros(len(faces))
+    reverse = np.zeros(len(faces))
+    forward_s = np.zeros(len(faces))
+    reverse_s = np.zeros(len(faces))
+    exported = np.zeros(len(boundary))
     area = spacing * spacing
     rate = conductance / spacing
     half = dt_s / 2
     for index in range(len(boundary)):
         cell = boundary[index]
-        amount = depth[cell] * (-_m4_basin_storage_v4_math.expm1(-conductance * boundary_width[index] / area * half))
+        amount = depth[cell] * (-math.expm1(-conductance * boundary_width[index] / area * half))
         depth[cell] -= amount
         exported[index] += amount * area
     for sweep in range(8):
@@ -819,13 +745,13 @@ def exchange_strang_scalar_sweep(depth, bed, faces, boundary, boundary_width, sp
                 continue
             below = max(0.0, sill - bed[recipient] - depth[recipient])
             if below > 0:
-                first_phase = excess * (-_m4_basin_storage_v4_math.expm1(-rate * half))
+                first_phase = excess * (-math.expm1(-rate * half))
                 amount = min(first_phase, below)
                 if first_phase > below:
-                    crossing_time = -_m4_basin_storage_v4_math.log1p(-below / excess) / rate
-                    amount = below + (excess - below) / 2 * (-_m4_basin_storage_v4_math.expm1(-2 * rate * (half - crossing_time)))
+                    crossing_time = -math.log1p(-below / excess) / rate
+                    amount = below + (excess - below) / 2 * (-math.expm1(-2 * rate * (half - crossing_time)))
             else:
-                amount = excess / 2 * (-_m4_basin_storage_v4_math.expm1(-2 * rate * half))
+                amount = excess / 2 * (-math.expm1(-2 * rate * half))
             amount = min(amount, depth[donor])
             depth[donor] -= amount
             depth[recipient] += amount
@@ -839,7 +765,7 @@ def exchange_strang_scalar_sweep(depth, bed, faces, boundary, boundary_width, sp
                     reverse_s[index] += half
     for index in range(len(boundary)):
         cell = boundary[index]
-        amount = depth[cell] * (-_m4_basin_storage_v4_math.expm1(-conductance * boundary_width[index] / area * half))
+        amount = depth[cell] * (-math.expm1(-conductance * boundary_width[index] / area * half))
         depth[cell] -= amount
         exported[index] += amount * area
     return depth, forward, reverse, exported, forward_s, reverse_s
@@ -861,10 +787,10 @@ def storagev4_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=None,
     columns = hierarchy["arrays"]["height_m"].shape[1]
     first, second = faces[:, 0], faces[:, 1]
     horizontal = first // columns == second // columns
-    groups = _m4_basin_storage_v4_np.where(horizontal, first % columns % 2, 2 + first // columns % 2)
-    prepared = tuple(_m4_basin_storage_v4_np.flatnonzero(groups == group) for group in range(4))
-    ordered = _m4_basin_storage_v4_np.concatenate(prepared)
-    offsets = _m4_basin_storage_v4_np.concatenate(([0], _m4_basin_storage_v4_np.cumsum([len(values) for values in prepared])))
+    groups = np.where(horizontal, first % columns % 2, 2 + first // columns % 2)
+    prepared = tuple(np.flatnonzero(groups == group) for group in range(4))
+    ordered = np.concatenate(prepared)
+    offsets = np.concatenate(([0], np.cumsum([len(values) for values in prepared])))
 
     class RefinementSolver:
         parameters = staticmethod(globals()['parameters_threshold_pair'])
@@ -886,10 +812,10 @@ def storagev4_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=None,
 def exchange_threshold_pair(depth, bed, faces, boundary, boundary_width, spacing, dt_s, config, columns):
     first, second = faces[:, 0], faces[:, 1]
     horizontal = first // columns == second // columns
-    groups = _m4_basin_storage_v4_np.where(horizontal, first % columns % 2, 2 + first // columns % 2)
-    prepared = tuple(_m4_basin_storage_v4_np.flatnonzero(groups == group) for group in range(4))
-    ordered = _m4_basin_storage_v4_np.concatenate(prepared)
-    offsets = _m4_basin_storage_v4_np.concatenate(([0], _m4_basin_storage_v4_np.cumsum([len(values) for values in prepared])))
+    groups = np.where(horizontal, first % columns % 2, 2 + first // columns % 2)
+    prepared = tuple(np.flatnonzero(groups == group) for group in range(4))
+    ordered = np.concatenate(prepared)
+    offsets = np.concatenate(([0], np.cumsum([len(values) for values in prepared])))
     return exchange_strang_scalar_sweep(depth, bed, faces, boundary, boundary_width, spacing, dt_s,
                               config["face_conductance_m_s"], ordered, offsets)
 
@@ -902,19 +828,19 @@ def _forcing(depth, soil, fast, slow, rain_rate, sub_dt, runoff, config, area, l
     hours = sub_dt / 3600
     wet = depth > config["wet_threshold_m"]
     rainfall = rain_rate * hours
-    lake_rain = _m4_basin_storage_v5_np.where(wet, rainfall, 0)
+    lake_rain = np.where(wet, rainfall, 0)
     land_rain = rainfall - lake_rain
-    infiltration = _m4_basin_storage_v5_np.minimum(_m4_basin_storage_v5_np.minimum(land_rain, runoff.infiltration_capacity_mm_h * hours), _m4_basin_storage_v5_np.maximum(0, runoff.soil_capacity_mm - soil))
+    infiltration = np.minimum(np.minimum(land_rain, runoff.infiltration_capacity_mm_h * hours), np.maximum(0, runoff.soil_capacity_mm - soil))
     soil += infiltration
-    soil_et = _m4_basin_storage_v5_np.minimum(soil, runoff.potential_et_mm_h * hours)
+    soil_et = np.minimum(soil, runoff.potential_et_mm_h * hours)
     soil -= soil_et
-    percolation = _m4_basin_storage_v5_np.minimum(soil, runoff.percolation_mm_h * hours)
+    percolation = np.minimum(soil, runoff.percolation_mm_h * hours)
     soil -= percolation
     fast, fast_release = _m4_basin_storage_v5_release(fast, land_rain - infiltration, sub_dt, runoff.fast_tau_s)
     slow, slow_release = _m4_basin_storage_v5_release(slow, percolation, sub_dt, runoff.slow_tau_s)
     release = fast_release + slow_release
     depth += (lake_rain + release) / 1000
-    surface_et = _m4_basin_storage_v5_np.minimum(depth, config["surface_evaporation_mm_h"] * hours / 1000)
+    surface_et = np.minimum(depth, config["surface_evaporation_mm_h"] * hours / 1000)
     depth -= surface_et
     for key, values in (("rain_volume_m3", rainfall), ("lake_rain_m3", lake_rain), ("land_rain_m3", land_rain),
                         ("soil_et_m3", soil_et), ("local_release_m3", release)):
@@ -925,38 +851,38 @@ def _forcing(depth, soil, fast, slow, rain_rate, sub_dt, runoff, config, area, l
 # --- terrain_pipeline/td_basin_storage_v5.py:39 ---
 def storagev5_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=None,
                            runoff_parameters=None, parameters=None):
-    from terrain_pipeline.basin_topology import validate_basin_hierarchy as _m4_basin_storage_v5_validate_basin_hierarchy
-    from terrain_pipeline.common_infra import identity as _m4_basin_storage_v5_identity
-    from terrain_pipeline.common_infra import readonly as _m4_basin_storage_v5_readonly
-    from terrain_pipeline.runoff import RunoffParameters as _m4_basin_storage_v5_RunoffParameters
+    from terrain_pipeline.basin_topology import validate_basin_hierarchy
+    from terrain_pipeline.common_infra import identity
+    from terrain_pipeline.common_infra import readonly
+    from terrain_pipeline.runoff import RunoffParameters
     import terrain_pipeline.basin_storage as transport
 
-    _m4_basin_storage_v5_validate_basin_hierarchy(hierarchy)
+    validate_basin_hierarchy(hierarchy)
     config = parameters_threshold_pair(parameters)
-    runoff = _m4_basin_storage_v5_RunoffParameters() if runoff_parameters is None else runoff_parameters
-    if not isinstance(runoff, _m4_basin_storage_v5_RunoffParameters):
+    runoff = RunoffParameters() if runoff_parameters is None else runoff_parameters
+    if not isinstance(runoff, RunoffParameters):
         raise ValueError("RunoffParameters required")
     runoff.__post_init__()
-    if type(dt_s) not in (int, float) or not _m4_basin_storage_v5_math.isfinite(dt_s) or dt_s <= 0:
+    if type(dt_s) not in (int, float) or not math.isfinite(dt_s) or dt_s <= 0:
         raise ValueError("positive finite physical timestep required")
     topology = hierarchy["arrays"]
     shape = topology["height_m"].shape
     bed = topology["height_m"].ravel()
     valid = topology["valid_mask"].ravel()
-    rain = _m4_basin_storage_v5_np.asarray(rain_mm_h, dtype=_m4_basin_storage_v5_np.float64)
+    rain = np.asarray(rain_mm_h, dtype=np.float64)
     if rain.ndim == 1:
-        rain = _m4_basin_storage_v5_np.broadcast_to(rain[:, None], (len(rain), bed.size)).copy()
+        rain = np.broadcast_to(rain[:, None], (len(rain), bed.size)).copy()
     elif rain.ndim == 3 and rain.shape[1:] == shape:
         rain = rain.reshape(len(rain), -1).copy()
     else:
         raise ValueError("rain must be [T] or [T,z,x]")
-    if not 1 <= len(rain) <= 1000 or not _m4_basin_storage_v5_np.isfinite(rain).all() or _m4_basin_storage_v5_np.any((rain < 0) | (rain > 1e6)):
+    if not 1 <= len(rain) <= 1000 or not np.isfinite(rain).all() or np.any((rain < 0) | (rain > 1e6)):
         raise ValueError("invalid bounded rainfall")
     rain[:, ~valid] = 0
-    depth = _m4_basin_storage_v5_np.zeros(bed.size) if initial_depth_m is None else _m4_basin_storage_v5_np.asarray(initial_depth_m, dtype=_m4_basin_storage_v5_np.float64).reshape(-1).copy()
-    if depth.shape != bed.shape or not _m4_basin_storage_v5_np.isfinite(depth).all() or _m4_basin_storage_v5_np.any(depth < 0) or _m4_basin_storage_v5_np.any(depth[~valid] != 0):
+    depth = np.zeros(bed.size) if initial_depth_m is None else np.asarray(initial_depth_m, dtype=np.float64).reshape(-1).copy()
+    if depth.shape != bed.shape or not np.isfinite(depth).all() or np.any(depth < 0) or np.any(depth[~valid] != 0):
         raise ValueError("invalid initial wet state")
-    subdivisions = int(_m4_basin_storage_v5_math.ceil(dt_s / config["substep_s"]))
+    subdivisions = int(math.ceil(dt_s / config["substep_s"]))
     substeps = len(rain) * subdivisions
     faces = topology["face_cells"]
     if substeps > config["max_substeps"] or substeps * len(faces) > config["max_work_face_steps"] or len(rain) * bed.size > 4_000_000:
@@ -965,38 +891,38 @@ def storagev5_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=None,
     area = spacing ** 2
     sub_dt = dt_s / subdivisions
     hours = sub_dt / 3600
-    soil = _m4_basin_storage_v5_np.where(valid, runoff.initial_soil_mm, 0.0)
-    fast = _m4_basin_storage_v5_np.where(valid, runoff.initial_fast_mm, 0.0)
-    slow = _m4_basin_storage_v5_np.where(valid, runoff.initial_slow_mm, 0.0)
-    states = {key: _m4_basin_storage_v5_np.zeros((len(rain) + 1, bed.size)) for key in ("depth_m", "soil_mm", "fast_mm", "slow_mm")}
+    soil = np.where(valid, runoff.initial_soil_mm, 0.0)
+    fast = np.where(valid, runoff.initial_fast_mm, 0.0)
+    slow = np.where(valid, runoff.initial_slow_mm, 0.0)
+    states = {key: np.zeros((len(rain) + 1, bed.size)) for key in ("depth_m", "soil_mm", "fast_mm", "slow_mm")}
     for key, value in (("depth_m", depth), ("soil_mm", soil), ("fast_mm", fast), ("slow_mm", slow)):
         states[key][0] = value
     ledger_keys = ("rain_volume_m3", "lake_rain_m3", "land_rain_m3", "soil_et_m3", "surface_et_m3",
         "boundary_outflow_m3", "internal_net_m3", "local_release_m3", "storage_change_m3", "balance_residual_m3")
-    ledgers = {key: _m4_basin_storage_v5_np.zeros((len(rain), bed.size)) for key in ledger_keys}
-    forward = _m4_basin_storage_v5_np.zeros(len(faces))
-    reverse = _m4_basin_storage_v5_np.zeros(len(faces))
-    forward_duration = _m4_basin_storage_v5_np.zeros(len(faces))
-    reverse_duration = _m4_basin_storage_v5_np.zeros(len(faces))
-    routed = _m4_basin_storage_v5_np.zeros(bed.size)
-    duration = _m4_basin_storage_v5_np.zeros(bed.size)
-    pools = _m4_basin_storage_v5_np.zeros(len(rain) + 1, _m4_basin_storage_v5_np.int64)
-    limiter_active = _m4_basin_storage_v5_np.zeros(len(rain), _m4_basin_storage_v5_np.int64)
-    proposed_active = _m4_basin_storage_v5_np.zeros(len(rain), _m4_basin_storage_v5_np.int64)
-    donor_limited = _m4_basin_storage_v5_np.zeros(len(rain), _m4_basin_storage_v5_np.int64)
+    ledgers = {key: np.zeros((len(rain), bed.size)) for key in ledger_keys}
+    forward = np.zeros(len(faces))
+    reverse = np.zeros(len(faces))
+    forward_duration = np.zeros(len(faces))
+    reverse_duration = np.zeros(len(faces))
+    routed = np.zeros(bed.size)
+    duration = np.zeros(bed.size)
+    pools = np.zeros(len(rain) + 1, np.int64)
+    limiter_active = np.zeros(len(rain), np.int64)
+    proposed_active = np.zeros(len(rain), np.int64)
+    donor_limited = np.zeros(len(rain), np.int64)
     pools[0] = _pool_count(depth, bed, valid, faces, config["wet_threshold_m"])
     first_cells, second_cells = faces[:, 0], faces[:, 1]
     sills = topology["face_level_m"]
     boundary = topology["boundary_cells"]
-    boundary_rows, boundary_columns = _m4_basin_storage_v5_np.divmod(boundary, shape[1])
+    boundary_rows, boundary_columns = np.divmod(boundary, shape[1])
     boundary_width = spacing * ((boundary_rows == 0).astype(int) + (boundary_rows == shape[0] - 1)
         + (boundary_columns == 0) + (boundary_columns == shape[1] - 1))
     receiver = topology["receiver"]
     horizontal = first_cells // shape[1] == second_cells // shape[1]
-    groups = _m4_basin_storage_v5_np.where(horizontal, first_cells % shape[1] % 2, 2 + first_cells // shape[1] % 2)
-    prepared = tuple(_m4_basin_storage_v5_np.flatnonzero(groups == group) for group in range(4))
-    ordered = _m4_basin_storage_v5_np.concatenate(prepared)
-    offsets = _m4_basin_storage_v5_np.concatenate(([0], _m4_basin_storage_v5_np.cumsum([len(values) for values in prepared])))
+    groups = np.where(horizontal, first_cells % shape[1] % 2, 2 + first_cells // shape[1] % 2)
+    prepared = tuple(np.flatnonzero(groups == group) for group in range(4))
+    ordered = np.concatenate(prepared)
+    offsets = np.concatenate(([0], np.cumsum([len(values) for values in prepared])))
     for step in range(len(rain)):
         before = area * (depth + (soil + fast + slow) / 1000)
         for substep in range(subdivisions):
@@ -1006,45 +932,45 @@ def storagev5_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=None,
                 depth, bed, faces, boundary, boundary_width, spacing, sub_dt,
                 config["face_conductance_m_s"], ordered, offsets)
             signed_exchange = sub_forward - sub_reverse
-            delta = _m4_basin_storage_v5_np.bincount(second_cells, weights=signed_exchange, minlength=bed.size) - _m4_basin_storage_v5_np.bincount(first_cells, weights=signed_exchange, minlength=bed.size)
-            if _m4_basin_storage_v5_np.any(depth < -1e-12) or not _m4_basin_storage_v5_np.isfinite(depth).all():
+            delta = np.bincount(second_cells, weights=signed_exchange, minlength=bed.size) - np.bincount(first_cells, weights=signed_exchange, minlength=bed.size)
+            if np.any(depth < -1e-12) or not np.isfinite(depth).all():
                 raise ValueError("unstable/nonfinite water state")
-            depth = _m4_basin_storage_v5_np.maximum(depth, 0)
+            depth = np.maximum(depth, 0)
             ledgers["internal_net_m3"][step] += delta
-            _m4_basin_storage_v5_np.add.at(ledgers["boundary_outflow_m3"][step], boundary, exported)
+            np.add.at(ledgers["boundary_outflow_m3"][step], boundary, exported)
             forward += sub_forward
             reverse += sub_reverse
             forward_duration += sub_forward_duration
             reverse_duration += sub_reverse_duration
             receiver_forward = receiver[first_cells] == second_cells
             receiver_reverse = receiver[second_cells] == first_cells
-            _m4_basin_storage_v5_np.add.at(routed, first_cells, _m4_basin_storage_v5_np.where(receiver_forward, sub_forward, 0))
-            _m4_basin_storage_v5_np.add.at(routed, second_cells, _m4_basin_storage_v5_np.where(receiver_reverse, sub_reverse, 0))
-            _m4_basin_storage_v5_np.add.at(duration, first_cells, _m4_basin_storage_v5_np.where(receiver_forward, sub_forward_duration, 0))
-            _m4_basin_storage_v5_np.add.at(duration, second_cells, _m4_basin_storage_v5_np.where(receiver_reverse, sub_reverse_duration, 0))
+            np.add.at(routed, first_cells, np.where(receiver_forward, sub_forward, 0))
+            np.add.at(routed, second_cells, np.where(receiver_reverse, sub_reverse, 0))
+            np.add.at(duration, first_cells, np.where(receiver_forward, sub_forward_duration, 0))
+            np.add.at(duration, second_cells, np.where(receiver_reverse, sub_reverse_duration, 0))
             depth, soil, fast, slow = _forcing(depth, soil, fast, slow, rain[step], sub_dt / 2,
                 runoff, config, area, ledgers, step)
         after = area * (depth + (soil + fast + slow) / 1000)
         ledgers["storage_change_m3"][step] = after - before
         residual = (ledgers["rain_volume_m3"][step] + ledgers["internal_net_m3"][step] - ledgers["soil_et_m3"][step]
                     - ledgers["surface_et_m3"][step] - ledgers["boundary_outflow_m3"][step] - (after - before))
-        if _m4_basin_storage_v5_np.any(abs(residual) > 1e-6 + 1e-10 * (abs(before) + abs(after) + ledgers["rain_volume_m3"][step])):
+        if np.any(abs(residual) > 1e-6 + 1e-10 * (abs(before) + abs(after) + ledgers["rain_volume_m3"][step])):
             raise ValueError("water ledger not conservative")
         ledgers["balance_residual_m3"][step] = residual
         for key, value in (("depth_m", depth), ("soil_mm", soil), ("fast_mm", fast), ("slow_mm", slow)):
             states[key][step + 1] = value
         pools[step + 1] = _pool_count(depth, bed, valid, faces, config["wet_threshold_m"])
-    arrays = {key: _m4_basin_storage_v5_readonly(value) for key, value in {**states, **ledgers, "rain_mm_h": rain,
+    arrays = {key: readonly(value) for key, value in {**states, **ledgers, "rain_mm_h": rain,
         "height_m": topology["height_m"], "valid_mask": topology["valid_mask"], "face_cells": faces,
         "receiver": receiver, "boundary_cells": boundary, "face_forward_m3": forward, "face_reverse_m3": reverse,
         "active_forward_s": forward_duration, "active_reverse_s": reverse_duration, "boundary_width_m": boundary_width,
         "routed_volume_m3": routed, "wet_duration_s": duration, "wet_pool_count": pools}.items()}
-    arrays.update({"limiter_active_count": _m4_basin_storage_v5_readonly(limiter_active), "proposed_active_count": _m4_basin_storage_v5_readonly(proposed_active),
-                   "donor_limited_count": _m4_basin_storage_v5_readonly(donor_limited)})
+    arrays.update({"limiter_active_count": readonly(limiter_active), "proposed_active_count": readonly(proposed_active),
+                   "donor_limited_count": readonly(donor_limited)})
     metadata = {"schema": "td-basin-storage-v1", "algorithm": "D4-threshold-symmetric-forcing-Strang-v5", "work_profile": "v5-symmetric-forcing-6e9-v1",
         "hierarchy_identity_sha256": hierarchy["identity_sha256"], "spacing_m": spacing,
         "origin_m_xz": hierarchy["metadata"]["origin_m_xz"], "dt_s": float(dt_s), "substep_s": sub_dt,
-        "parameters": config, "runoff_parameters": _m4_basin_storage_v5_asdict(runoff), "substeps": substeps,
+        "parameters": config, "runoff_parameters": asdict(runoff), "substeps": substeps,
         "routed_semantics": "actual positive cell-to-static-receiver D4 face flux integral; duration counts active substeps",
         "pool_semantics": "both cell heads above shared sill; no equal-level projection; conservative separation on recession",
         "boundary_semantics": "all exterior D4 sides of each declared open perimeter cell; corner has two widths",
@@ -1056,7 +982,7 @@ def storagev5_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=None,
         "execution": "Numba v4 pair kernel float64 no fastmath",
         "transient_converged": False, "morphology_flux_ready": False,
         "hydraulic_ready": False, "natural_outlet_verified": False}
-    return {"arrays": arrays, "metadata": metadata, "identity_sha256": _m4_basin_storage_v5_identity(arrays, metadata)}
+    return {"arrays": arrays, "metadata": metadata, "identity_sha256": identity(arrays, metadata)}
 
 # --- terrain_pipeline/td_basin_storage_v6.py:12 ---
 SYMMETRIC_SSPRK2_PROFILE = "v6-simultaneous-SSPRK2-6e9-v1"
@@ -1067,19 +993,19 @@ def forcing_split_fer(depth, soil, fast, slow, rain_rate, sub_dt, runoff, config
     hours = sub_dt / 3600
     wet = depth > config["wet_threshold_m"]
     rainfall = rain_rate * hours
-    lake_rain = _m4_basin_storage_v6_np.where(wet, rainfall, 0)
+    lake_rain = np.where(wet, rainfall, 0)
     land_rain = rainfall - lake_rain
-    infiltration = _m4_basin_storage_v6_np.minimum(_m4_basin_storage_v6_np.minimum(land_rain, runoff.infiltration_capacity_mm_h * hours), _m4_basin_storage_v6_np.maximum(0, runoff.soil_capacity_mm - soil))
+    infiltration = np.minimum(np.minimum(land_rain, runoff.infiltration_capacity_mm_h * hours), np.maximum(0, runoff.soil_capacity_mm - soil))
     soil += infiltration
-    soil_et = _m4_basin_storage_v6_np.minimum(soil, runoff.potential_et_mm_h * hours)
+    soil_et = np.minimum(soil, runoff.potential_et_mm_h * hours)
     soil -= soil_et
-    percolation = _m4_basin_storage_v6_np.minimum(soil, runoff.percolation_mm_h * hours)
+    percolation = np.minimum(soil, runoff.percolation_mm_h * hours)
     soil -= percolation
     fast, fast_release = _m4_basin_storage_v6_release(fast, land_rain - infiltration, sub_dt, runoff.fast_tau_s)
     slow, slow_release = _m4_basin_storage_v6_release(slow, percolation, sub_dt, runoff.slow_tau_s)
     release = fast_release + slow_release
     depth += (lake_rain + release) / 1000
-    surface_et = _m4_basin_storage_v6_np.minimum(depth, config["surface_evaporation_mm_h"] * hours / 1000)
+    surface_et = np.minimum(depth, config["surface_evaporation_mm_h"] * hours / 1000)
     depth -= surface_et
     for key, values in (("rain_volume_m3", rainfall), ("lake_rain_m3", lake_rain), ("land_rain_m3", land_rain),
                         ("soil_et_m3", soil_et), ("local_release_m3", release)):
@@ -1090,39 +1016,39 @@ def forcing_split_fer(depth, soil, fast, slow, rain_rate, sub_dt, runoff, config
 # --- terrain_pipeline/td_basin_storage_v6.py:39 ---
 def storagev6_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=None,
                            runoff_parameters=None, parameters=None):
-    from terrain_pipeline.basin_topology import validate_basin_hierarchy as _m4_basin_storage_v6_validate_basin_hierarchy
-    from terrain_pipeline.common_infra import identity as _m4_basin_storage_v6_identity
-    from terrain_pipeline.common_infra import readonly as _m4_basin_storage_v6_readonly
-    from terrain_pipeline.runoff import RunoffParameters as _m4_basin_storage_v6_RunoffParameters
+    from terrain_pipeline.basin_topology import validate_basin_hierarchy
+    from terrain_pipeline.common_infra import identity
+    from terrain_pipeline.common_infra import readonly
+    from terrain_pipeline.runoff import RunoffParameters
     import terrain_pipeline.basin_storage as transport
 
-    _m4_basin_storage_v6_validate_basin_hierarchy(hierarchy)
+    validate_basin_hierarchy(hierarchy)
     from terrain_pipeline.basin_storage import parameters_threshold_pair as parse_parameters
     config = parse_parameters({"substep_s": 5.0, **({} if parameters is None else parameters)})
-    runoff = _m4_basin_storage_v6_RunoffParameters() if runoff_parameters is None else runoff_parameters
-    if not isinstance(runoff, _m4_basin_storage_v6_RunoffParameters):
+    runoff = RunoffParameters() if runoff_parameters is None else runoff_parameters
+    if not isinstance(runoff, RunoffParameters):
         raise ValueError("RunoffParameters required")
     runoff.__post_init__()
-    if type(dt_s) not in (int, float) or not _m4_basin_storage_v6_math.isfinite(dt_s) or dt_s <= 0:
+    if type(dt_s) not in (int, float) or not math.isfinite(dt_s) or dt_s <= 0:
         raise ValueError("positive finite physical timestep required")
     topology = hierarchy["arrays"]
     shape = topology["height_m"].shape
     bed = topology["height_m"].ravel()
     valid = topology["valid_mask"].ravel()
-    rain = _m4_basin_storage_v6_np.asarray(rain_mm_h, dtype=_m4_basin_storage_v6_np.float64)
+    rain = np.asarray(rain_mm_h, dtype=np.float64)
     if rain.ndim == 1:
-        rain = _m4_basin_storage_v6_np.broadcast_to(rain[:, None], (len(rain), bed.size)).copy()
+        rain = np.broadcast_to(rain[:, None], (len(rain), bed.size)).copy()
     elif rain.ndim == 3 and rain.shape[1:] == shape:
         rain = rain.reshape(len(rain), -1).copy()
     else:
         raise ValueError("rain must be [T] or [T,z,x]")
-    if not 1 <= len(rain) <= 1000 or not _m4_basin_storage_v6_np.isfinite(rain).all() or _m4_basin_storage_v6_np.any((rain < 0) | (rain > 1e6)):
+    if not 1 <= len(rain) <= 1000 or not np.isfinite(rain).all() or np.any((rain < 0) | (rain > 1e6)):
         raise ValueError("invalid bounded rainfall")
     rain[:, ~valid] = 0
-    depth = _m4_basin_storage_v6_np.zeros(bed.size) if initial_depth_m is None else _m4_basin_storage_v6_np.asarray(initial_depth_m, dtype=_m4_basin_storage_v6_np.float64).reshape(-1).copy()
-    if depth.shape != bed.shape or not _m4_basin_storage_v6_np.isfinite(depth).all() or _m4_basin_storage_v6_np.any(depth < 0) or _m4_basin_storage_v6_np.any(depth[~valid] != 0):
+    depth = np.zeros(bed.size) if initial_depth_m is None else np.asarray(initial_depth_m, dtype=np.float64).reshape(-1).copy()
+    if depth.shape != bed.shape or not np.isfinite(depth).all() or np.any(depth < 0) or np.any(depth[~valid] != 0):
         raise ValueError("invalid initial wet state")
-    subdivisions = int(_m4_basin_storage_v6_math.ceil(dt_s / config["substep_s"]))
+    subdivisions = int(math.ceil(dt_s / config["substep_s"]))
     substeps = len(rain) * subdivisions
     faces = topology["face_cells"]
     if substeps > config["max_substeps"] or substeps * len(faces) > config["max_work_face_steps"] or len(rain) * bed.size > 4_000_000:
@@ -1130,33 +1056,33 @@ def storagev6_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=None,
     spacing = hierarchy["metadata"]["spacing_m"]
     area = spacing ** 2
     sub_dt = dt_s / subdivisions
-    soil = _m4_basin_storage_v6_np.where(valid, runoff.initial_soil_mm, 0.0)
-    fast = _m4_basin_storage_v6_np.where(valid, runoff.initial_fast_mm, 0.0)
-    slow = _m4_basin_storage_v6_np.where(valid, runoff.initial_slow_mm, 0.0)
-    states = {key: _m4_basin_storage_v6_np.zeros((len(rain) + 1, bed.size)) for key in ("depth_m", "soil_mm", "fast_mm", "slow_mm")}
+    soil = np.where(valid, runoff.initial_soil_mm, 0.0)
+    fast = np.where(valid, runoff.initial_fast_mm, 0.0)
+    slow = np.where(valid, runoff.initial_slow_mm, 0.0)
+    states = {key: np.zeros((len(rain) + 1, bed.size)) for key in ("depth_m", "soil_mm", "fast_mm", "slow_mm")}
     for key, value in (("depth_m", depth), ("soil_mm", soil), ("fast_mm", fast), ("slow_mm", slow)):
         states[key][0] = value
     ledger_keys = ("rain_volume_m3", "lake_rain_m3", "land_rain_m3", "soil_et_m3", "surface_et_m3",
         "boundary_outflow_m3", "internal_net_m3", "local_release_m3", "storage_change_m3", "balance_residual_m3")
-    ledgers = {key: _m4_basin_storage_v6_np.zeros((len(rain), bed.size)) for key in ledger_keys}
-    forward = _m4_basin_storage_v6_np.zeros(len(faces))
-    reverse = _m4_basin_storage_v6_np.zeros(len(faces))
-    forward_duration = _m4_basin_storage_v6_np.zeros(len(faces))
-    reverse_duration = _m4_basin_storage_v6_np.zeros(len(faces))
-    routed = _m4_basin_storage_v6_np.zeros(bed.size)
-    duration = _m4_basin_storage_v6_np.zeros(bed.size)
-    pools = _m4_basin_storage_v6_np.zeros(len(rain) + 1, _m4_basin_storage_v6_np.int64)
-    limiter_active = _m4_basin_storage_v6_np.zeros(len(rain), _m4_basin_storage_v6_np.int64)
-    proposed_active = _m4_basin_storage_v6_np.zeros(len(rain), _m4_basin_storage_v6_np.int64)
-    donor_limited = _m4_basin_storage_v6_np.zeros(len(rain), _m4_basin_storage_v6_np.int64)
+    ledgers = {key: np.zeros((len(rain), bed.size)) for key in ledger_keys}
+    forward = np.zeros(len(faces))
+    reverse = np.zeros(len(faces))
+    forward_duration = np.zeros(len(faces))
+    reverse_duration = np.zeros(len(faces))
+    routed = np.zeros(bed.size)
+    duration = np.zeros(bed.size)
+    pools = np.zeros(len(rain) + 1, np.int64)
+    limiter_active = np.zeros(len(rain), np.int64)
+    proposed_active = np.zeros(len(rain), np.int64)
+    donor_limited = np.zeros(len(rain), np.int64)
     pools[0] = _pool_count(depth, bed, valid, faces, config["wet_threshold_m"])
     first_cells, second_cells = faces[:, 0], faces[:, 1]
     boundary = topology["boundary_cells"]
-    boundary_rows, boundary_columns = _m4_basin_storage_v6_np.divmod(boundary, shape[1])
+    boundary_rows, boundary_columns = np.divmod(boundary, shape[1])
     boundary_width = spacing * ((boundary_rows == 0).astype(int) + (boundary_rows == shape[0] - 1)
         + (boundary_columns == 0) + (boundary_columns == shape[1] - 1))
     receiver = topology["receiver"]
-    unused_indices = _m4_basin_storage_v6_np.array([], dtype=_m4_basin_storage_v6_np.int64)
+    unused_indices = np.array([], dtype=np.int64)
     cfl = validate_cfl(faces, boundary, boundary_width, spacing, sub_dt, config["face_conductance_m_s"], bed.size)
     for step in range(len(rain)):
         before = area * (depth + (soil + fast + slow) / 1000)
@@ -1167,46 +1093,46 @@ def storagev6_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=None,
                 depth, bed, faces, boundary, boundary_width, spacing, sub_dt,
                 config["face_conductance_m_s"], unused_indices, unused_indices)
             signed_exchange = sub_forward - sub_reverse
-            delta = _m4_basin_storage_v6_np.bincount(second_cells, weights=signed_exchange, minlength=bed.size) - _m4_basin_storage_v6_np.bincount(first_cells, weights=signed_exchange, minlength=bed.size)
-            if _m4_basin_storage_v6_np.any(depth < -1e-12) or not _m4_basin_storage_v6_np.isfinite(depth).all():
+            delta = np.bincount(second_cells, weights=signed_exchange, minlength=bed.size) - np.bincount(first_cells, weights=signed_exchange, minlength=bed.size)
+            if np.any(depth < -1e-12) or not np.isfinite(depth).all():
                 raise ValueError("unstable/nonfinite water state")
-            if _m4_basin_storage_v6_np.any(depth < 0):
+            if np.any(depth < 0):
                 raise ValueError("negative SSP-RK2 depth; clamp forbidden")
             ledgers["internal_net_m3"][step] += delta
-            _m4_basin_storage_v6_np.add.at(ledgers["boundary_outflow_m3"][step], boundary, exported)
+            np.add.at(ledgers["boundary_outflow_m3"][step], boundary, exported)
             forward += sub_forward
             reverse += sub_reverse
             forward_duration += sub_forward_duration
             reverse_duration += sub_reverse_duration
             receiver_forward = receiver[first_cells] == second_cells
             receiver_reverse = receiver[second_cells] == first_cells
-            _m4_basin_storage_v6_np.add.at(routed, first_cells, _m4_basin_storage_v6_np.where(receiver_forward, sub_forward, 0))
-            _m4_basin_storage_v6_np.add.at(routed, second_cells, _m4_basin_storage_v6_np.where(receiver_reverse, sub_reverse, 0))
-            _m4_basin_storage_v6_np.add.at(duration, first_cells, _m4_basin_storage_v6_np.where(receiver_forward, sub_forward_duration, 0))
-            _m4_basin_storage_v6_np.add.at(duration, second_cells, _m4_basin_storage_v6_np.where(receiver_reverse, sub_reverse_duration, 0))
+            np.add.at(routed, first_cells, np.where(receiver_forward, sub_forward, 0))
+            np.add.at(routed, second_cells, np.where(receiver_reverse, sub_reverse, 0))
+            np.add.at(duration, first_cells, np.where(receiver_forward, sub_forward_duration, 0))
+            np.add.at(duration, second_cells, np.where(receiver_reverse, sub_reverse_duration, 0))
             depth, soil, fast, slow = forcing_split_fer(depth, soil, fast, slow, rain[step], sub_dt / 2,
                 runoff, config, area, ledgers, step)
         after = area * (depth + (soil + fast + slow) / 1000)
         ledgers["storage_change_m3"][step] = after - before
         residual = (ledgers["rain_volume_m3"][step] + ledgers["internal_net_m3"][step] - ledgers["soil_et_m3"][step]
                     - ledgers["surface_et_m3"][step] - ledgers["boundary_outflow_m3"][step] - (after - before))
-        if _m4_basin_storage_v6_np.any(abs(residual) > 1e-6 + 1e-10 * (abs(before) + abs(after) + ledgers["rain_volume_m3"][step])):
+        if np.any(abs(residual) > 1e-6 + 1e-10 * (abs(before) + abs(after) + ledgers["rain_volume_m3"][step])):
             raise ValueError("water ledger not conservative")
         ledgers["balance_residual_m3"][step] = residual
         for key, value in (("depth_m", depth), ("soil_mm", soil), ("fast_mm", fast), ("slow_mm", slow)):
             states[key][step + 1] = value
         pools[step + 1] = _pool_count(depth, bed, valid, faces, config["wet_threshold_m"])
-    arrays = {key: _m4_basin_storage_v6_readonly(value) for key, value in {**states, **ledgers, "rain_mm_h": rain,
+    arrays = {key: readonly(value) for key, value in {**states, **ledgers, "rain_mm_h": rain,
         "height_m": topology["height_m"], "valid_mask": topology["valid_mask"], "face_cells": faces,
         "receiver": receiver, "boundary_cells": boundary, "face_forward_m3": forward, "face_reverse_m3": reverse,
         "active_forward_s": forward_duration, "active_reverse_s": reverse_duration, "boundary_width_m": boundary_width,
         "routed_volume_m3": routed, "wet_duration_s": duration, "wet_pool_count": pools}.items()}
-    arrays.update({"limiter_active_count": _m4_basin_storage_v6_readonly(limiter_active), "proposed_active_count": _m4_basin_storage_v6_readonly(proposed_active),
-                   "donor_limited_count": _m4_basin_storage_v6_readonly(donor_limited)})
+    arrays.update({"limiter_active_count": readonly(limiter_active), "proposed_active_count": readonly(proposed_active),
+                   "donor_limited_count": readonly(donor_limited)})
     metadata = {"schema": "td-basin-storage-v1", "algorithm": "D4-threshold-symmetric-forcing-SSPRK2-v6", "work_profile": "v6-simultaneous-SSPRK2-6e9-v1",
         "hierarchy_identity_sha256": hierarchy["identity_sha256"], "spacing_m": spacing,
         "origin_m_xz": hierarchy["metadata"]["origin_m_xz"], "dt_s": float(dt_s), "substep_s": sub_dt,
-        "parameters": config, "runoff_parameters": _m4_basin_storage_v6_asdict(runoff), "substeps": substeps,
+        "parameters": config, "runoff_parameters": asdict(runoff), "substeps": substeps,
         "routed_semantics": "actual positive cell-to-static-receiver D4 face flux integral; duration counts active substeps",
         "pool_semantics": "both cell heads above shared sill; no equal-level projection; conservative separation on recession",
         "boundary_semantics": "all exterior D4 sides of each declared open perimeter cell; corner has two widths",
@@ -1218,7 +1144,7 @@ def storagev6_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=None,
         "positivity_cfl": cfl, "execution": "Numba simultaneous all-face SSP-RK2 float64 no fastmath",
         "transient_converged": False, "morphology_flux_ready": False,
         "hydraulic_ready": False, "natural_outlet_verified": False}
-    return {"arrays": arrays, "metadata": metadata, "identity_sha256": _m4_basin_storage_v6_identity(arrays, metadata)}
+    return {"arrays": arrays, "metadata": metadata, "identity_sha256": identity(arrays, metadata)}
 
 # --- terrain_pipeline/td_basin_storage_v7.py:13 ---
 COMPENSATED_SSPRK2_PROFILE = "v7-compensated-forcing-SSPRK2-6e9-v1"
@@ -1226,39 +1152,39 @@ COMPENSATED_SSPRK2_PROFILE = "v7-compensated-forcing-SSPRK2-6e9-v1"
 # --- terrain_pipeline/td_basin_storage_v7.py:16 ---
 def storagev7_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=None,
                            runoff_parameters=None, parameters=None):
-    from terrain_pipeline.basin_topology import validate_basin_hierarchy as _m4_basin_storage_v7_validate_basin_hierarchy
-    from terrain_pipeline.common_infra import identity as _m4_basin_storage_v7_identity
-    from terrain_pipeline.common_infra import readonly as _m4_basin_storage_v7_readonly
-    from terrain_pipeline.runoff import RunoffParameters as _m4_basin_storage_v7_RunoffParameters
+    from terrain_pipeline.basin_topology import validate_basin_hierarchy
+    from terrain_pipeline.common_infra import identity
+    from terrain_pipeline.common_infra import readonly
+    from terrain_pipeline.runoff import RunoffParameters
     import terrain_pipeline.basin_storage as transport
 
-    _m4_basin_storage_v7_validate_basin_hierarchy(hierarchy)
+    validate_basin_hierarchy(hierarchy)
     from terrain_pipeline.basin_storage import parameters_threshold_pair as parse_parameters
     config = parse_parameters({"substep_s": 5.0, **({} if parameters is None else parameters)})
-    runoff = _m4_basin_storage_v7_RunoffParameters() if runoff_parameters is None else runoff_parameters
-    if not isinstance(runoff, _m4_basin_storage_v7_RunoffParameters):
+    runoff = RunoffParameters() if runoff_parameters is None else runoff_parameters
+    if not isinstance(runoff, RunoffParameters):
         raise ValueError("RunoffParameters required")
     runoff.__post_init__()
-    if type(dt_s) not in (int, float) or not _m4_basin_storage_v7_math.isfinite(dt_s) or dt_s <= 0:
+    if type(dt_s) not in (int, float) or not math.isfinite(dt_s) or dt_s <= 0:
         raise ValueError("positive finite physical timestep required")
     topology = hierarchy["arrays"]
     shape = topology["height_m"].shape
     bed = topology["height_m"].ravel()
     valid = topology["valid_mask"].ravel()
-    rain = _m4_basin_storage_v7_np.asarray(rain_mm_h, dtype=_m4_basin_storage_v7_np.float64)
+    rain = np.asarray(rain_mm_h, dtype=np.float64)
     if rain.ndim == 1:
-        rain = _m4_basin_storage_v7_np.broadcast_to(rain[:, None], (len(rain), bed.size)).copy()
+        rain = np.broadcast_to(rain[:, None], (len(rain), bed.size)).copy()
     elif rain.ndim == 3 and rain.shape[1:] == shape:
         rain = rain.reshape(len(rain), -1).copy()
     else:
         raise ValueError("rain must be [T] or [T,z,x]")
-    if not 1 <= len(rain) <= 1000 or not _m4_basin_storage_v7_np.isfinite(rain).all() or _m4_basin_storage_v7_np.any((rain < 0) | (rain > 1e6)):
+    if not 1 <= len(rain) <= 1000 or not np.isfinite(rain).all() or np.any((rain < 0) | (rain > 1e6)):
         raise ValueError("invalid bounded rainfall")
     rain[:, ~valid] = 0
-    depth = _m4_basin_storage_v7_np.zeros(bed.size) if initial_depth_m is None else _m4_basin_storage_v7_np.asarray(initial_depth_m, dtype=_m4_basin_storage_v7_np.float64).reshape(-1).copy()
-    if depth.shape != bed.shape or not _m4_basin_storage_v7_np.isfinite(depth).all() or _m4_basin_storage_v7_np.any(depth < 0) or _m4_basin_storage_v7_np.any(depth[~valid] != 0):
+    depth = np.zeros(bed.size) if initial_depth_m is None else np.asarray(initial_depth_m, dtype=np.float64).reshape(-1).copy()
+    if depth.shape != bed.shape or not np.isfinite(depth).all() or np.any(depth < 0) or np.any(depth[~valid] != 0):
         raise ValueError("invalid initial wet state")
-    subdivisions = int(_m4_basin_storage_v7_math.ceil(dt_s / config["substep_s"]))
+    subdivisions = int(math.ceil(dt_s / config["substep_s"]))
     substeps = len(rain) * subdivisions
     faces = topology["face_cells"]
     if substeps > config["max_substeps"] or substeps * len(faces) > config["max_work_face_steps"] or len(rain) * bed.size > 4_000_000:
@@ -1266,36 +1192,36 @@ def storagev7_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=None,
     spacing = hierarchy["metadata"]["spacing_m"]
     area = spacing ** 2
     sub_dt = dt_s / subdivisions
-    soil = _m4_basin_storage_v7_np.where(valid, runoff.initial_soil_mm, 0.0)
-    fast = _m4_basin_storage_v7_np.where(valid, runoff.initial_fast_mm, 0.0)
-    slow = _m4_basin_storage_v7_np.where(valid, runoff.initial_slow_mm, 0.0)
-    states = {key: _m4_basin_storage_v7_np.zeros((len(rain) + 1, bed.size)) for key in ("depth_m", "soil_mm", "fast_mm", "slow_mm")}
+    soil = np.where(valid, runoff.initial_soil_mm, 0.0)
+    fast = np.where(valid, runoff.initial_fast_mm, 0.0)
+    slow = np.where(valid, runoff.initial_slow_mm, 0.0)
+    states = {key: np.zeros((len(rain) + 1, bed.size)) for key in ("depth_m", "soil_mm", "fast_mm", "slow_mm")}
     for key, value in (("depth_m", depth), ("soil_mm", soil), ("fast_mm", fast), ("slow_mm", slow)):
         states[key][0] = value
     ledger_keys = ("rain_volume_m3", "lake_rain_m3", "land_rain_m3", "soil_et_m3", "surface_et_m3",
         "boundary_outflow_m3", "internal_net_m3", "local_release_m3", "storage_change_m3", "balance_residual_m3")
-    ledgers = {key: _m4_basin_storage_v7_np.zeros((len(rain), bed.size)) for key in ledger_keys}
-    forward = _m4_basin_storage_v7_np.zeros(len(faces))
-    reverse = _m4_basin_storage_v7_np.zeros(len(faces))
-    forward_duration = _m4_basin_storage_v7_np.zeros(len(faces))
-    reverse_duration = _m4_basin_storage_v7_np.zeros(len(faces))
-    routed = _m4_basin_storage_v7_np.zeros(bed.size)
-    duration = _m4_basin_storage_v7_np.zeros(bed.size)
-    pools = _m4_basin_storage_v7_np.zeros(len(rain) + 1, _m4_basin_storage_v7_np.int64)
-    limiter_active = _m4_basin_storage_v7_np.zeros(len(rain), _m4_basin_storage_v7_np.int64)
-    proposed_active = _m4_basin_storage_v7_np.zeros(len(rain), _m4_basin_storage_v7_np.int64)
-    donor_limited = _m4_basin_storage_v7_np.zeros(len(rain), _m4_basin_storage_v7_np.int64)
+    ledgers = {key: np.zeros((len(rain), bed.size)) for key in ledger_keys}
+    forward = np.zeros(len(faces))
+    reverse = np.zeros(len(faces))
+    forward_duration = np.zeros(len(faces))
+    reverse_duration = np.zeros(len(faces))
+    routed = np.zeros(bed.size)
+    duration = np.zeros(bed.size)
+    pools = np.zeros(len(rain) + 1, np.int64)
+    limiter_active = np.zeros(len(rain), np.int64)
+    proposed_active = np.zeros(len(rain), np.int64)
+    donor_limited = np.zeros(len(rain), np.int64)
     pools[0] = _pool_count(depth, bed, valid, faces, config["wet_threshold_m"])
     first_cells, second_cells = faces[:, 0], faces[:, 1]
     boundary = topology["boundary_cells"]
-    boundary_rows, boundary_columns = _m4_basin_storage_v7_np.divmod(boundary, shape[1])
+    boundary_rows, boundary_columns = np.divmod(boundary, shape[1])
     boundary_width = spacing * ((boundary_rows == 0).astype(int) + (boundary_rows == shape[0] - 1)
         + (boundary_columns == 0) + (boundary_columns == shape[1] - 1))
     receiver = topology["receiver"]
-    unused_indices = _m4_basin_storage_v7_np.array([], dtype=_m4_basin_storage_v7_np.int64)
+    unused_indices = np.array([], dtype=np.int64)
     cfl = validate_cfl(faces, boundary, boundary_width, spacing, sub_dt, config["face_conductance_m_s"], bed.size)
     forcing_keys = ("rain_volume_m3", "lake_rain_m3", "land_rain_m3", "soil_et_m3", "local_release_m3", "surface_et_m3")
-    errors = {key: _m4_basin_storage_v7_np.zeros(bed.size) for key in ("depth", "soil", "fast", "slow") + forcing_keys}
+    errors = {key: np.zeros(bed.size) for key in ("depth", "soil", "fast", "slow") + forcing_keys}
     for step in range(len(rain)):
         reset_hourly_ledger_compensation(errors, forcing_keys)
         before = area * (depth + (soil + fast + slow) / 1000)
@@ -1307,46 +1233,46 @@ def storagev7_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=None,
                 config["face_conductance_m_s"], unused_indices, unused_indices)
             reset_transport_compensation(errors)
             signed_exchange = sub_forward - sub_reverse
-            delta = _m4_basin_storage_v7_np.bincount(second_cells, weights=signed_exchange, minlength=bed.size) - _m4_basin_storage_v7_np.bincount(first_cells, weights=signed_exchange, minlength=bed.size)
-            if _m4_basin_storage_v7_np.any(depth < -1e-12) or not _m4_basin_storage_v7_np.isfinite(depth).all():
+            delta = np.bincount(second_cells, weights=signed_exchange, minlength=bed.size) - np.bincount(first_cells, weights=signed_exchange, minlength=bed.size)
+            if np.any(depth < -1e-12) or not np.isfinite(depth).all():
                 raise ValueError("unstable/nonfinite water state")
-            if _m4_basin_storage_v7_np.any(depth < 0):
+            if np.any(depth < 0):
                 raise ValueError("negative SSP-RK2 depth; clamp forbidden")
             ledgers["internal_net_m3"][step] += delta
-            _m4_basin_storage_v7_np.add.at(ledgers["boundary_outflow_m3"][step], boundary, exported)
+            np.add.at(ledgers["boundary_outflow_m3"][step], boundary, exported)
             forward += sub_forward
             reverse += sub_reverse
             forward_duration += sub_forward_duration
             reverse_duration += sub_reverse_duration
             receiver_forward = receiver[first_cells] == second_cells
             receiver_reverse = receiver[second_cells] == first_cells
-            _m4_basin_storage_v7_np.add.at(routed, first_cells, _m4_basin_storage_v7_np.where(receiver_forward, sub_forward, 0))
-            _m4_basin_storage_v7_np.add.at(routed, second_cells, _m4_basin_storage_v7_np.where(receiver_reverse, sub_reverse, 0))
-            _m4_basin_storage_v7_np.add.at(duration, first_cells, _m4_basin_storage_v7_np.where(receiver_forward, sub_forward_duration, 0))
-            _m4_basin_storage_v7_np.add.at(duration, second_cells, _m4_basin_storage_v7_np.where(receiver_reverse, sub_reverse_duration, 0))
+            np.add.at(routed, first_cells, np.where(receiver_forward, sub_forward, 0))
+            np.add.at(routed, second_cells, np.where(receiver_reverse, sub_reverse, 0))
+            np.add.at(duration, first_cells, np.where(receiver_forward, sub_forward_duration, 0))
+            np.add.at(duration, second_cells, np.where(receiver_reverse, sub_reverse_duration, 0))
             depth, soil, fast, slow = forcing(depth, soil, fast, slow, rain[step], sub_dt / 2,
                 runoff, config, area, ledgers, step, errors)
         after = area * (depth + (soil + fast + slow) / 1000)
         ledgers["storage_change_m3"][step] = after - before
         residual = (ledgers["rain_volume_m3"][step] + ledgers["internal_net_m3"][step] - ledgers["soil_et_m3"][step]
                     - ledgers["surface_et_m3"][step] - ledgers["boundary_outflow_m3"][step] - (after - before))
-        if _m4_basin_storage_v7_np.any(abs(residual) > 1e-6 + 1e-10 * (abs(before) + abs(after) + ledgers["rain_volume_m3"][step])):
+        if np.any(abs(residual) > 1e-6 + 1e-10 * (abs(before) + abs(after) + ledgers["rain_volume_m3"][step])):
             raise ValueError("water ledger not conservative")
         ledgers["balance_residual_m3"][step] = residual
         for key, value in (("depth_m", depth), ("soil_mm", soil), ("fast_mm", fast), ("slow_mm", slow)):
             states[key][step + 1] = value
         pools[step + 1] = _pool_count(depth, bed, valid, faces, config["wet_threshold_m"])
-    arrays = {key: _m4_basin_storage_v7_readonly(value) for key, value in {**states, **ledgers, "rain_mm_h": rain,
+    arrays = {key: readonly(value) for key, value in {**states, **ledgers, "rain_mm_h": rain,
         "height_m": topology["height_m"], "valid_mask": topology["valid_mask"], "face_cells": faces,
         "receiver": receiver, "boundary_cells": boundary, "face_forward_m3": forward, "face_reverse_m3": reverse,
         "active_forward_s": forward_duration, "active_reverse_s": reverse_duration, "boundary_width_m": boundary_width,
         "routed_volume_m3": routed, "wet_duration_s": duration, "wet_pool_count": pools}.items()}
-    arrays.update({"limiter_active_count": _m4_basin_storage_v7_readonly(limiter_active), "proposed_active_count": _m4_basin_storage_v7_readonly(proposed_active),
-                   "donor_limited_count": _m4_basin_storage_v7_readonly(donor_limited)})
+    arrays.update({"limiter_active_count": readonly(limiter_active), "proposed_active_count": readonly(proposed_active),
+                   "donor_limited_count": readonly(donor_limited)})
     metadata = {"schema": "td-basin-storage-v1", "algorithm": "D4-threshold-compensated-forcing-SSPRK2-v7", "work_profile": "v7-compensated-forcing-SSPRK2-6e9-v1",
         "hierarchy_identity_sha256": hierarchy["identity_sha256"], "spacing_m": spacing,
         "origin_m_xz": hierarchy["metadata"]["origin_m_xz"], "dt_s": float(dt_s), "substep_s": sub_dt,
-        "parameters": config, "runoff_parameters": _m4_basin_storage_v7_asdict(runoff), "substeps": substeps,
+        "parameters": config, "runoff_parameters": asdict(runoff), "substeps": substeps,
         "routed_semantics": "actual positive cell-to-static-receiver D4 face flux integral; duration counts active substeps",
         "pool_semantics": "both cell heads above shared sill; no equal-level projection; conservative separation on recession",
         "boundary_semantics": "all exterior D4 sides of each declared open perimeter cell; corner has two widths",
@@ -1359,7 +1285,7 @@ def storagev7_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=None,
         "positivity_cfl": cfl, "execution": "Numba simultaneous all-face SSP-RK2 float64 no fastmath",
         "transient_converged": False, "morphology_flux_ready": False,
         "hydraulic_ready": False, "natural_outlet_verified": False}
-    return {"arrays": arrays, "metadata": metadata, "identity_sha256": _m4_basin_storage_v7_identity(arrays, metadata)}
+    return {"arrays": arrays, "metadata": metadata, "identity_sha256": identity(arrays, metadata)}
 
 # --- terrain_pipeline/td_basin_storage_continuation.py:13 ---
 HOUR_PAGES_PROFILE = "v8-hour-pages-v7-SSPRK2"
@@ -1367,33 +1293,33 @@ HOUR_PAGES_PROFILE = "v8-hour-pages-v7-SSPRK2"
 # --- terrain_pipeline/td_basin_storage_continuation.py:16 ---
 def continuation_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=None,
                            runoff_parameters=None, parameters=None, checkpoint=None, forcing_identity=None, full_rain_mm_h=None):
-    from terrain_pipeline.basin_topology import validate_basin_hierarchy as _m4_basin_storage_continuation_validate_basin_hierarchy
-    from terrain_pipeline.common_infra import identity as _m4_basin_storage_continuation_identity
-    from terrain_pipeline.common_infra import readonly as _m4_basin_storage_continuation_readonly
-    from terrain_pipeline.runoff import RunoffParameters as _m4_basin_storage_continuation_RunoffParameters
+    from terrain_pipeline.basin_topology import validate_basin_hierarchy
+    from terrain_pipeline.common_infra import identity
+    from terrain_pipeline.common_infra import readonly
+    from terrain_pipeline.runoff import RunoffParameters
     import terrain_pipeline.basin_storage as transport
 
-    _m4_basin_storage_continuation_validate_basin_hierarchy(hierarchy)
+    validate_basin_hierarchy(hierarchy)
     from terrain_pipeline.basin_storage import parameters_threshold_pair as parse_parameters
     config = parse_parameters({"substep_s": 5.0, **({} if parameters is None else parameters)})
-    runoff = _m4_basin_storage_continuation_RunoffParameters() if runoff_parameters is None else runoff_parameters
-    if not isinstance(runoff, _m4_basin_storage_continuation_RunoffParameters):
+    runoff = RunoffParameters() if runoff_parameters is None else runoff_parameters
+    if not isinstance(runoff, RunoffParameters):
         raise ValueError("RunoffParameters required")
     runoff.__post_init__()
-    if type(dt_s) not in (int, float) or not _m4_basin_storage_continuation_math.isfinite(dt_s) or dt_s <= 0:
+    if type(dt_s) not in (int, float) or not math.isfinite(dt_s) or dt_s <= 0:
         raise ValueError("positive finite physical timestep required")
     topology = hierarchy["arrays"]
     shape = topology["height_m"].shape
     bed = topology["height_m"].ravel()
     valid = topology["valid_mask"].ravel()
-    rain = _m4_basin_storage_continuation_np.asarray(rain_mm_h, dtype=_m4_basin_storage_continuation_np.float64)
+    rain = np.asarray(rain_mm_h, dtype=np.float64)
     if rain.ndim == 1:
-        rain = _m4_basin_storage_continuation_np.broadcast_to(rain[:, None], (len(rain), bed.size)).copy()
+        rain = np.broadcast_to(rain[:, None], (len(rain), bed.size)).copy()
     elif rain.ndim == 3 and rain.shape[1:] == shape:
         rain = rain.reshape(len(rain), -1).copy()
     else:
         raise ValueError("rain must be [T] or [T,z,x]")
-    if not 1 <= len(rain) <= 1000 or not _m4_basin_storage_continuation_np.isfinite(rain).all() or _m4_basin_storage_continuation_np.any((rain < 0) | (rain > 1e6)):
+    if not 1 <= len(rain) <= 1000 or not np.isfinite(rain).all() or np.any((rain < 0) | (rain > 1e6)):
         raise ValueError("invalid bounded rainfall")
     rain[:, ~valid] = 0
     if full_rain_mm_h is None:
@@ -1401,13 +1327,13 @@ def continuation_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=No
     if checkpoint is not None:
         from terrain_pipeline.basin_storage import checkpoint_validate_checkpoint as validate_checkpoint
         validate_checkpoint(checkpoint)
-    full_rain = _m4_basin_storage_continuation_np.asarray(full_rain_mm_h,dtype=_m4_basin_storage_continuation_np.float64)
-    if full_rain.ndim not in (1,3) or not 1<=len(full_rain)<=1000 or len(full_rain)*bed.size>4_000_000 or not _m4_basin_storage_continuation_np.isfinite(full_rain).all() or _m4_basin_storage_continuation_np.any((full_rain<0)|(full_rain>1e6)) or (full_rain.ndim==3 and full_rain.shape[1:]!=shape):
+    full_rain = np.asarray(full_rain_mm_h,dtype=np.float64)
+    if full_rain.ndim not in (1,3) or not 1<=len(full_rain)<=1000 or len(full_rain)*bed.size>4_000_000 or not np.isfinite(full_rain).all() or np.any((full_rain<0)|(full_rain>1e6)) or (full_rain.ndim==3 and full_rain.shape[1:]!=shape):
         raise ValueError("invalid complete forcing shape/values")
     if full_rain.ndim==3:
         full_rain=full_rain.copy()
         full_rain[:,~topology["valid_mask"]]=0
-    expected_forcing = _m4_basin_storage_continuation_identity({"rain_mm_h":full_rain},{"dt_s":float(dt_s)})
+    expected_forcing = identity({"rain_mm_h":full_rain},{"dt_s":float(dt_s)})
     if forcing_identity != expected_forcing:
         raise ValueError("complete forcing identity mismatch")
     offset = 0 if checkpoint is None else int(checkpoint["metadata"]["elapsed_s"] / dt_s)
@@ -1415,16 +1341,16 @@ def continuation_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=No
         raise ValueError("forcing slice beyond complete plan")
     expected_rain = full_rain[offset:offset+len(rain)]
     if expected_rain.ndim == 1:
-        expected_rain = _m4_basin_storage_continuation_np.broadcast_to(expected_rain[:,None],rain.shape).copy()
+        expected_rain = np.broadcast_to(expected_rain[:,None],rain.shape).copy()
     else:
         expected_rain = expected_rain.reshape(rain.shape).copy()
     expected_rain[:,~valid] = 0
-    if not _m4_basin_storage_continuation_np.array_equal(expected_rain,rain):
+    if not np.array_equal(expected_rain,rain):
         raise ValueError("checkpoint hour/forcing slice mismatch")
-    depth = _m4_basin_storage_continuation_np.zeros(bed.size) if initial_depth_m is None else _m4_basin_storage_continuation_np.asarray(initial_depth_m, dtype=_m4_basin_storage_continuation_np.float64).reshape(-1).copy()
-    if depth.shape != bed.shape or not _m4_basin_storage_continuation_np.isfinite(depth).all() or _m4_basin_storage_continuation_np.any(depth < 0) or _m4_basin_storage_continuation_np.any(depth[~valid] != 0):
+    depth = np.zeros(bed.size) if initial_depth_m is None else np.asarray(initial_depth_m, dtype=np.float64).reshape(-1).copy()
+    if depth.shape != bed.shape or not np.isfinite(depth).all() or np.any(depth < 0) or np.any(depth[~valid] != 0):
         raise ValueError("invalid initial wet state")
-    subdivisions = int(_m4_basin_storage_continuation_math.ceil(dt_s / config["substep_s"]))
+    subdivisions = int(math.ceil(dt_s / config["substep_s"]))
     substeps = len(rain) * subdivisions
     faces = topology["face_cells"]
     if substeps > config["max_substeps"] or substeps * len(faces) > config["max_work_face_steps"] or len(rain) * bed.size > 4_000_000:
@@ -1432,48 +1358,48 @@ def continuation_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=No
     spacing = hierarchy["metadata"]["spacing_m"]
     area = spacing ** 2
     sub_dt = dt_s / subdivisions
-    soil = _m4_basin_storage_continuation_np.where(valid, runoff.initial_soil_mm, 0.0)
-    fast = _m4_basin_storage_continuation_np.where(valid, runoff.initial_fast_mm, 0.0)
-    slow = _m4_basin_storage_continuation_np.where(valid, runoff.initial_slow_mm, 0.0)
+    soil = np.where(valid, runoff.initial_soil_mm, 0.0)
+    fast = np.where(valid, runoff.initial_fast_mm, 0.0)
+    slow = np.where(valid, runoff.initial_slow_mm, 0.0)
     if checkpoint is not None:
         if initial_depth_m is not None:
             raise ValueError("initial depth and checkpoint are mutually exclusive")
         from terrain_pipeline.basin_storage import checkpoint_validate_checkpoint as validate_checkpoint
         validate_checkpoint(checkpoint)
-        if checkpoint["metadata"]["hierarchy_identity_sha256"] != hierarchy["identity_sha256"] or checkpoint["metadata"]["parameters"] != config or checkpoint["metadata"]["runoff_parameters"] != _m4_basin_storage_continuation_asdict(runoff) or checkpoint["metadata"]["forcing_identity"] != forcing_identity:
+        if checkpoint["metadata"]["hierarchy_identity_sha256"] != hierarchy["identity_sha256"] or checkpoint["metadata"]["parameters"] != config or checkpoint["metadata"]["runoff_parameters"] != asdict(runoff) or checkpoint["metadata"]["forcing_identity"] != forcing_identity:
             raise ValueError("checkpoint hierarchy/config/forcing mismatch")
         if checkpoint["metadata"]["cells"] != bed.size or checkpoint["metadata"]["faces"] != len(faces) or checkpoint["metadata"]["dt_s"] != float(dt_s) or checkpoint["metadata"]["substep_s"] != sub_dt:
             raise ValueError("checkpoint geometry/time mismatch")
         depth, soil, fast, slow = (checkpoint["arrays"][key].copy() for key in ("depth_m", "soil_mm", "fast_mm", "slow_mm"))
-        if any(_m4_basin_storage_continuation_np.any(values[~valid] != 0) for values in (depth,soil,fast,slow)) or _m4_basin_storage_continuation_np.any(topology["protected_mask"]):
+        if any(np.any(values[~valid] != 0) for values in (depth,soil,fast,slow)) or np.any(topology["protected_mask"]):
             raise ValueError("checkpoint unknown/protected inventory unsupported")
-    states = {key: _m4_basin_storage_continuation_np.zeros((len(rain) + 1, bed.size)) for key in ("depth_m", "soil_mm", "fast_mm", "slow_mm")}
+    states = {key: np.zeros((len(rain) + 1, bed.size)) for key in ("depth_m", "soil_mm", "fast_mm", "slow_mm")}
     for key, value in (("depth_m", depth), ("soil_mm", soil), ("fast_mm", fast), ("slow_mm", slow)):
         states[key][0] = value
     ledger_keys = ("rain_volume_m3", "lake_rain_m3", "land_rain_m3", "soil_et_m3", "surface_et_m3",
         "boundary_outflow_m3", "internal_net_m3", "local_release_m3", "storage_change_m3", "balance_residual_m3")
-    ledgers = {key: _m4_basin_storage_continuation_np.zeros((len(rain), bed.size)) for key in ledger_keys}
-    forward = _m4_basin_storage_continuation_np.zeros(len(faces))
-    reverse = _m4_basin_storage_continuation_np.zeros(len(faces))
-    forward_duration = _m4_basin_storage_continuation_np.zeros(len(faces))
-    reverse_duration = _m4_basin_storage_continuation_np.zeros(len(faces))
-    routed = _m4_basin_storage_continuation_np.zeros(bed.size)
-    duration = _m4_basin_storage_continuation_np.zeros(bed.size)
-    pools = _m4_basin_storage_continuation_np.zeros(len(rain) + 1, _m4_basin_storage_continuation_np.int64)
-    limiter_active = _m4_basin_storage_continuation_np.zeros(len(rain), _m4_basin_storage_continuation_np.int64)
-    proposed_active = _m4_basin_storage_continuation_np.zeros(len(rain), _m4_basin_storage_continuation_np.int64)
-    donor_limited = _m4_basin_storage_continuation_np.zeros(len(rain), _m4_basin_storage_continuation_np.int64)
+    ledgers = {key: np.zeros((len(rain), bed.size)) for key in ledger_keys}
+    forward = np.zeros(len(faces))
+    reverse = np.zeros(len(faces))
+    forward_duration = np.zeros(len(faces))
+    reverse_duration = np.zeros(len(faces))
+    routed = np.zeros(bed.size)
+    duration = np.zeros(bed.size)
+    pools = np.zeros(len(rain) + 1, np.int64)
+    limiter_active = np.zeros(len(rain), np.int64)
+    proposed_active = np.zeros(len(rain), np.int64)
+    donor_limited = np.zeros(len(rain), np.int64)
     pools[0] = _pool_count(depth, bed, valid, faces, config["wet_threshold_m"])
     first_cells, second_cells = faces[:, 0], faces[:, 1]
     boundary = topology["boundary_cells"]
-    boundary_rows, boundary_columns = _m4_basin_storage_continuation_np.divmod(boundary, shape[1])
+    boundary_rows, boundary_columns = np.divmod(boundary, shape[1])
     boundary_width = spacing * ((boundary_rows == 0).astype(int) + (boundary_rows == shape[0] - 1)
         + (boundary_columns == 0) + (boundary_columns == shape[1] - 1))
     receiver = topology["receiver"]
-    unused_indices = _m4_basin_storage_continuation_np.array([], dtype=_m4_basin_storage_continuation_np.int64)
+    unused_indices = np.array([], dtype=np.int64)
     cfl = validate_cfl(faces, boundary, boundary_width, spacing, sub_dt, config["face_conductance_m_s"], bed.size)
     forcing_keys = ("rain_volume_m3", "lake_rain_m3", "land_rain_m3", "soil_et_m3", "local_release_m3", "surface_et_m3")
-    errors = {key: _m4_basin_storage_continuation_np.zeros(bed.size) for key in ("depth", "soil", "fast", "slow") + forcing_keys}
+    errors = {key: np.zeros(bed.size) for key in ("depth", "soil", "fast", "slow") + forcing_keys}
     if checkpoint is not None:
         for key in ("depth", "soil", "fast", "slow"):
             errors[key][:] = checkpoint["arrays"]["error_" + key]
@@ -1488,46 +1414,46 @@ def continuation_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=No
                 config["face_conductance_m_s"], unused_indices, unused_indices)
             reset_transport_compensation(errors)
             signed_exchange = sub_forward - sub_reverse
-            delta = _m4_basin_storage_continuation_np.bincount(second_cells, weights=signed_exchange, minlength=bed.size) - _m4_basin_storage_continuation_np.bincount(first_cells, weights=signed_exchange, minlength=bed.size)
-            if _m4_basin_storage_continuation_np.any(depth < -1e-12) or not _m4_basin_storage_continuation_np.isfinite(depth).all():
+            delta = np.bincount(second_cells, weights=signed_exchange, minlength=bed.size) - np.bincount(first_cells, weights=signed_exchange, minlength=bed.size)
+            if np.any(depth < -1e-12) or not np.isfinite(depth).all():
                 raise ValueError("unstable/nonfinite water state")
-            if _m4_basin_storage_continuation_np.any(depth < 0):
+            if np.any(depth < 0):
                 raise ValueError("negative SSP-RK2 depth; clamp forbidden")
             ledgers["internal_net_m3"][step] += delta
-            _m4_basin_storage_continuation_np.add.at(ledgers["boundary_outflow_m3"][step], boundary, exported)
+            np.add.at(ledgers["boundary_outflow_m3"][step], boundary, exported)
             forward += sub_forward
             reverse += sub_reverse
             forward_duration += sub_forward_duration
             reverse_duration += sub_reverse_duration
             receiver_forward = receiver[first_cells] == second_cells
             receiver_reverse = receiver[second_cells] == first_cells
-            _m4_basin_storage_continuation_np.add.at(routed, first_cells, _m4_basin_storage_continuation_np.where(receiver_forward, sub_forward, 0))
-            _m4_basin_storage_continuation_np.add.at(routed, second_cells, _m4_basin_storage_continuation_np.where(receiver_reverse, sub_reverse, 0))
-            _m4_basin_storage_continuation_np.add.at(duration, first_cells, _m4_basin_storage_continuation_np.where(receiver_forward, sub_forward_duration, 0))
-            _m4_basin_storage_continuation_np.add.at(duration, second_cells, _m4_basin_storage_continuation_np.where(receiver_reverse, sub_reverse_duration, 0))
+            np.add.at(routed, first_cells, np.where(receiver_forward, sub_forward, 0))
+            np.add.at(routed, second_cells, np.where(receiver_reverse, sub_reverse, 0))
+            np.add.at(duration, first_cells, np.where(receiver_forward, sub_forward_duration, 0))
+            np.add.at(duration, second_cells, np.where(receiver_reverse, sub_reverse_duration, 0))
             depth, soil, fast, slow = forcing(depth, soil, fast, slow, rain[step], sub_dt / 2,
                 runoff, config, area, ledgers, step, errors)
         after = area * (depth + (soil + fast + slow) / 1000)
         ledgers["storage_change_m3"][step] = after - before
         residual = (ledgers["rain_volume_m3"][step] + ledgers["internal_net_m3"][step] - ledgers["soil_et_m3"][step]
                     - ledgers["surface_et_m3"][step] - ledgers["boundary_outflow_m3"][step] - (after - before))
-        if _m4_basin_storage_continuation_np.any(abs(residual) > 1e-6 + 1e-10 * (abs(before) + abs(after) + ledgers["rain_volume_m3"][step])):
+        if np.any(abs(residual) > 1e-6 + 1e-10 * (abs(before) + abs(after) + ledgers["rain_volume_m3"][step])):
             raise ValueError("water ledger not conservative")
         ledgers["balance_residual_m3"][step] = residual
         for key, value in (("depth_m", depth), ("soil_mm", soil), ("fast_mm", fast), ("slow_mm", slow)):
             states[key][step + 1] = value
         pools[step + 1] = _pool_count(depth, bed, valid, faces, config["wet_threshold_m"])
-    arrays = {key: _m4_basin_storage_continuation_readonly(value) for key, value in {**states, **ledgers, "rain_mm_h": rain,
+    arrays = {key: readonly(value) for key, value in {**states, **ledgers, "rain_mm_h": rain,
         "height_m": topology["height_m"], "valid_mask": topology["valid_mask"], "face_cells": faces,
         "receiver": receiver, "boundary_cells": boundary, "face_forward_m3": forward, "face_reverse_m3": reverse,
         "active_forward_s": forward_duration, "active_reverse_s": reverse_duration, "boundary_width_m": boundary_width,
         "routed_volume_m3": routed, "wet_duration_s": duration, "wet_pool_count": pools}.items()}
-    arrays.update({"limiter_active_count": _m4_basin_storage_continuation_readonly(limiter_active), "proposed_active_count": _m4_basin_storage_continuation_readonly(proposed_active),
-                   "donor_limited_count": _m4_basin_storage_continuation_readonly(donor_limited)})
+    arrays.update({"limiter_active_count": readonly(limiter_active), "proposed_active_count": readonly(proposed_active),
+                   "donor_limited_count": readonly(donor_limited)})
     metadata = {"schema": "td-basin-storage-v1", "algorithm": "D4-threshold-compensated-forcing-SSPRK2-v7", "work_profile": "v7-compensated-forcing-SSPRK2-6e9-v1",
         "hierarchy_identity_sha256": hierarchy["identity_sha256"], "spacing_m": spacing,
         "origin_m_xz": hierarchy["metadata"]["origin_m_xz"], "dt_s": float(dt_s), "substep_s": sub_dt,
-        "parameters": config, "runoff_parameters": _m4_basin_storage_continuation_asdict(runoff), "substeps": substeps,
+        "parameters": config, "runoff_parameters": asdict(runoff), "substeps": substeps,
         "routed_semantics": "actual positive cell-to-static-receiver D4 face flux integral; duration counts active substeps",
         "pool_semantics": "both cell heads above shared sill; no equal-level projection; conservative separation on recession",
         "boundary_semantics": "all exterior D4 sides of each declared open perimeter cell; corner has two widths",
@@ -1545,48 +1471,48 @@ def continuation_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=No
         "chunk_start_s":start_time,"chunk_end_s":start_time+len(rain)*dt_s,"forcing_identity":forcing_identity,"forcing_hour_offset":offset,
         "saved_time_semantics":"state0 is checkpoint time; state[k] at chunk_start_s+k*dt_s; ledger[k] covers local hour k",
         "initialization_semantics":"first page default runoff initial stores; subsequent pages restore all checkpoint stores and compensation"})
-    result = {"arrays": arrays, "metadata": metadata, "identity_sha256": _m4_basin_storage_continuation_identity(arrays, metadata)}
-    checkpoint_arrays = {key: _m4_basin_storage_continuation_readonly(value) for key, value in (("depth_m",depth),("soil_mm",soil),("fast_mm",fast),("slow_mm",slow))}
+    result = {"arrays": arrays, "metadata": metadata, "identity_sha256": identity(arrays, metadata)}
+    checkpoint_arrays = {key: readonly(value) for key, value in (("depth_m",depth),("soil_mm",soil),("fast_mm",fast),("slow_mm",slow))}
     for key in ("depth", "soil", "fast", "slow"):
-        checkpoint_arrays["error_" + key] = _m4_basin_storage_continuation_readonly(errors[key])
+        checkpoint_arrays["error_" + key] = readonly(errors[key])
     for key in ("face_forward_m3", "face_reverse_m3", "active_forward_s", "active_reverse_s", "routed_volume_m3", "wet_duration_s"):
         previous = 0 if checkpoint is None else checkpoint["arrays"]["cumulative_" + key]
-        checkpoint_arrays["cumulative_" + key] = _m4_basin_storage_continuation_readonly(previous + arrays[key])
+        checkpoint_arrays["cumulative_" + key] = readonly(previous + arrays[key])
     elapsed = 0 if checkpoint is None else checkpoint["metadata"]["elapsed_s"]
     count = 0 if checkpoint is None else checkpoint["metadata"]["substeps"]
     work = 0 if checkpoint is None else checkpoint["metadata"]["work_face_steps"]
     checkpoint_metadata = {"schema":"td-storage-continuation-v1", "execution_profile":"v8-hour-pages-v7-SSPRK2",
-        "hierarchy_identity_sha256":hierarchy["identity_sha256"], "parameters":config, "runoff_parameters":_m4_basin_storage_continuation_asdict(runoff),
+        "hierarchy_identity_sha256":hierarchy["identity_sha256"], "parameters":config, "runoff_parameters":asdict(runoff),
         "forcing_identity":forcing_identity, "dt_s":float(dt_s),"substep_s":sub_dt,"elapsed_s":elapsed+len(rain)*dt_s, "substeps":count+substeps,
         "work_face_steps":work+substeps*len(faces), "cells":bed.size,"faces":len(faces),
         "last_page_storage_identity":result["identity_sha256"], "hydraulic_ready":False,"transient_converged":False}
-    saved_checkpoint = {"arrays":checkpoint_arrays,"metadata":checkpoint_metadata,"identity_sha256":_m4_basin_storage_continuation_identity(checkpoint_arrays,checkpoint_metadata)}
+    saved_checkpoint = {"arrays":checkpoint_arrays,"metadata":checkpoint_metadata,"identity_sha256":identity(checkpoint_arrays,checkpoint_metadata)}
     return {"storage":result,"checkpoint":saved_checkpoint}
 
 # --- terrain_pipeline/td_basin_storage_compiled.py:8 ---
 COMPILED_HOUR_PROFILE = "v8-compiled-hour-loop-experimental-v1"
 
 # --- terrain_pipeline/td_basin_storage_compiled.py:12 ---
-@_m4_basin_storage_compiled_njit(cache=True)
+@njit(cache=True)
 def _add(value, increment, error):
     if increment < 0 and increment == -value:
         return 0., 0.
     adjusted = increment-error
     updated = value+adjusted
-    if updated < 0 or not _m4_basin_storage_compiled_math.isfinite(updated):
+    if updated < 0 or not math.isfinite(updated):
         raise ValueError("negative/nonfinite compensated inventory")
     return updated,(updated-value)-adjusted
 
 # --- terrain_pipeline/td_basin_storage_compiled.py:23 ---
-@_m4_basin_storage_compiled_njit(cache=True)
+@njit(cache=True)
 def _release(storage,incoming,seconds,tau):
     ratio=seconds/tau
-    fraction=-_m4_basin_storage_compiled_math.expm1(-ratio)
+    fraction=-math.expm1(-ratio)
     coefficient=ratio/2-ratio**2/6+ratio**3/24 if ratio<1e-4 else 1-fraction/ratio
     return storage*fraction+incoming*coefficient
 
 # --- terrain_pipeline/td_basin_storage_compiled.py:31 ---
-@_m4_basin_storage_compiled_njit(cache=True)
+@njit(cache=True)
 def forcing_compensated(states,errors,rain,seconds,runoff,config,area,ledger,ledger_errors):
     hours=seconds/3600
     for cell in range(states.shape[1]):
@@ -1612,20 +1538,20 @@ def forcing_compensated(states,errors,rain,seconds,runoff,config,area,ledger,led
             ledger[index,cell],ledger_errors[index,cell]=_add(ledger[index,cell],increments[index],ledger_errors[index,cell])
 
 # --- terrain_pipeline/td_basin_storage_compiled.py:57 ---
-@_m4_basin_storage_compiled_njit(cache=True)
+@njit(cache=True)
 def advance_hour_compensated(states,errors,rain,bed,faces,boundary,widths,receiver,spacing,seconds,subdivisions,runoff,config):
-    ledger=_m4_basin_storage_compiled_np.zeros((8,states.shape[1]))
-    ledger_errors=_m4_basin_storage_compiled_np.zeros((6,states.shape[1]))
-    forward=_m4_basin_storage_compiled_np.zeros(len(faces));reverse=_m4_basin_storage_compiled_np.zeros(len(faces))
-    forward_s=_m4_basin_storage_compiled_np.zeros(len(faces));reverse_s=_m4_basin_storage_compiled_np.zeros(len(faces))
-    routed=_m4_basin_storage_compiled_np.zeros(states.shape[1]);duration=_m4_basin_storage_compiled_np.zeros(states.shape[1])
-    indices=_m4_basin_storage_compiled_np.empty(0,_m4_basin_storage_compiled_np.int64)
+    ledger=np.zeros((8,states.shape[1]))
+    ledger_errors=np.zeros((6,states.shape[1]))
+    forward=np.zeros(len(faces));reverse=np.zeros(len(faces))
+    forward_s=np.zeros(len(faces));reverse_s=np.zeros(len(faces))
+    routed=np.zeros(states.shape[1]);duration=np.zeros(states.shape[1])
+    indices=np.empty(0,np.int64)
     for substep in range(subdivisions):
         forcing_compensated(states,errors,rain,seconds/2,runoff,config,spacing*spacing,ledger,ledger_errors)
         depth,positive,negative,exported,positive_s,negative_s=_compiled_exchange(states[0],bed,faces,boundary,widths,spacing,seconds,config[0],indices,indices)
         states[0]=depth
         errors[0]=0
-        incoming=_m4_basin_storage_compiled_np.zeros(states.shape[1]);outgoing=_m4_basin_storage_compiled_np.zeros(states.shape[1])
+        incoming=np.zeros(states.shape[1]);outgoing=np.zeros(states.shape[1])
         for index in range(len(faces)):
             first,second=faces[index,0],faces[index,1]
             signed=positive[index]-negative[index]
@@ -1649,37 +1575,37 @@ COMPILED_DRIVER_PROFILE = "v9-compiled-hour-loop-v8-equivalent-v1"
 # --- terrain_pipeline/td_basin_storage_compiled_driver.py:17 ---
 def compileddriver_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=None,
                            runoff_parameters=None, parameters=None, checkpoint=None, forcing_identity=None, full_rain_mm_h=None):
-    from terrain_pipeline.basin_topology import validate_basin_hierarchy as _m4_basin_storage_compiled_driver_validate_basin_hierarchy
-    from terrain_pipeline.common_infra import identity as _m4_basin_storage_compiled_driver_identity
-    from terrain_pipeline.common_infra import readonly as _m4_basin_storage_compiled_driver_readonly
-    from terrain_pipeline.runoff import RunoffParameters as _m4_basin_storage_compiled_driver_RunoffParameters
+    from terrain_pipeline.basin_topology import validate_basin_hierarchy
+    from terrain_pipeline.common_infra import identity
+    from terrain_pipeline.common_infra import readonly
+    from terrain_pipeline.runoff import RunoffParameters
     import terrain_pipeline.basin_storage as transport
 
-    _m4_basin_storage_compiled_driver_validate_basin_hierarchy(hierarchy)
-    if _m4_basin_storage_compiled_driver_np.any(hierarchy["arrays"]["protected_mask"]):
+    validate_basin_hierarchy(hierarchy)
+    if np.any(hierarchy["arrays"]["protected_mask"]):
         raise ValueError("protected cells not supported by compiled execution")
     from terrain_pipeline.basin_storage import parameters_threshold_pair as parse_parameters
     config = parse_parameters({"substep_s": 5.0, **({} if parameters is None else parameters)})
-    runoff = _m4_basin_storage_compiled_driver_RunoffParameters() if runoff_parameters is None else runoff_parameters
-    if not isinstance(runoff, _m4_basin_storage_compiled_driver_RunoffParameters):
+    runoff = RunoffParameters() if runoff_parameters is None else runoff_parameters
+    if not isinstance(runoff, RunoffParameters):
         raise ValueError("RunoffParameters required")
     runoff.__post_init__()
-    if type(dt_s) not in (int, float) or not _m4_basin_storage_compiled_driver_math.isfinite(dt_s) or dt_s <= 0:
+    if type(dt_s) not in (int, float) or not math.isfinite(dt_s) or dt_s <= 0:
         raise ValueError("positive finite physical timestep required")
     topology = hierarchy["arrays"]
     shape = topology["height_m"].shape
     bed = topology["height_m"].ravel()
     valid = topology["valid_mask"].ravel()
-    rain = _m4_basin_storage_compiled_driver_np.asarray(rain_mm_h, dtype=_m4_basin_storage_compiled_driver_np.float64)
+    rain = np.asarray(rain_mm_h, dtype=np.float64)
     if rain.ndim not in (1,3) or not 1<=len(rain)<=1000 or len(rain)*bed.size>4_000_000:
         raise ValueError("rain time/cell allocation budget exceeded before broadcast")
     if rain.ndim == 1:
-        rain = _m4_basin_storage_compiled_driver_np.broadcast_to(rain[:, None], (len(rain), bed.size)).copy()
+        rain = np.broadcast_to(rain[:, None], (len(rain), bed.size)).copy()
     elif rain.ndim == 3 and rain.shape[1:] == shape:
         rain = rain.reshape(len(rain), -1).copy()
     else:
         raise ValueError("rain must be [T] or [T,z,x]")
-    if not 1 <= len(rain) <= 1000 or not _m4_basin_storage_compiled_driver_np.isfinite(rain).all() or _m4_basin_storage_compiled_driver_np.any((rain < 0) | (rain > 1e6)):
+    if not 1 <= len(rain) <= 1000 or not np.isfinite(rain).all() or np.any((rain < 0) | (rain > 1e6)):
         raise ValueError("invalid bounded rainfall")
     rain[:, ~valid] = 0
     if full_rain_mm_h is None:
@@ -1687,13 +1613,13 @@ def compileddriver_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=
     if checkpoint is not None:
         from terrain_pipeline.basin_storage import compiled_validate_checkpoint as validate_checkpoint
         validate_checkpoint(checkpoint)
-    full_rain = _m4_basin_storage_compiled_driver_np.asarray(full_rain_mm_h,dtype=_m4_basin_storage_compiled_driver_np.float64)
-    if full_rain.ndim not in (1,3) or not 1<=len(full_rain)<=1000 or len(full_rain)*bed.size>4_000_000 or not _m4_basin_storage_compiled_driver_np.isfinite(full_rain).all() or _m4_basin_storage_compiled_driver_np.any((full_rain<0)|(full_rain>1e6)) or (full_rain.ndim==3 and full_rain.shape[1:]!=shape):
+    full_rain = np.asarray(full_rain_mm_h,dtype=np.float64)
+    if full_rain.ndim not in (1,3) or not 1<=len(full_rain)<=1000 or len(full_rain)*bed.size>4_000_000 or not np.isfinite(full_rain).all() or np.any((full_rain<0)|(full_rain>1e6)) or (full_rain.ndim==3 and full_rain.shape[1:]!=shape):
         raise ValueError("invalid complete forcing shape/values")
     if full_rain.ndim==3:
         full_rain=full_rain.copy()
         full_rain[:,~topology["valid_mask"]]=0
-    expected_forcing = _m4_basin_storage_compiled_driver_identity({"rain_mm_h":full_rain},{"dt_s":float(dt_s)})
+    expected_forcing = identity({"rain_mm_h":full_rain},{"dt_s":float(dt_s)})
     if forcing_identity != expected_forcing:
         raise ValueError("complete forcing identity mismatch")
     offset = 0 if checkpoint is None else int(checkpoint["metadata"]["elapsed_s"] / dt_s)
@@ -1701,16 +1627,16 @@ def compileddriver_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=
         raise ValueError("forcing slice beyond complete plan")
     expected_rain = full_rain[offset:offset+len(rain)]
     if expected_rain.ndim == 1:
-        expected_rain = _m4_basin_storage_compiled_driver_np.broadcast_to(expected_rain[:,None],rain.shape).copy()
+        expected_rain = np.broadcast_to(expected_rain[:,None],rain.shape).copy()
     else:
         expected_rain = expected_rain.reshape(rain.shape).copy()
     expected_rain[:,~valid] = 0
-    if not _m4_basin_storage_compiled_driver_np.array_equal(expected_rain,rain):
+    if not np.array_equal(expected_rain,rain):
         raise ValueError("checkpoint hour/forcing slice mismatch")
-    depth = _m4_basin_storage_compiled_driver_np.zeros(bed.size) if initial_depth_m is None else _m4_basin_storage_compiled_driver_np.asarray(initial_depth_m, dtype=_m4_basin_storage_compiled_driver_np.float64).reshape(-1).copy()
-    if depth.shape != bed.shape or not _m4_basin_storage_compiled_driver_np.isfinite(depth).all() or _m4_basin_storage_compiled_driver_np.any(depth < 0) or _m4_basin_storage_compiled_driver_np.any(depth[~valid] != 0):
+    depth = np.zeros(bed.size) if initial_depth_m is None else np.asarray(initial_depth_m, dtype=np.float64).reshape(-1).copy()
+    if depth.shape != bed.shape or not np.isfinite(depth).all() or np.any(depth < 0) or np.any(depth[~valid] != 0):
         raise ValueError("invalid initial wet state")
-    subdivisions = int(_m4_basin_storage_compiled_driver_math.ceil(dt_s / config["substep_s"]))
+    subdivisions = int(math.ceil(dt_s / config["substep_s"]))
     substeps = len(rain) * subdivisions
     faces = topology["face_cells"]
     if substeps > config["max_substeps"] or substeps * len(faces) > config["max_work_face_steps"] or len(rain) * bed.size > 4_000_000:
@@ -1718,15 +1644,15 @@ def compileddriver_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=
     spacing = hierarchy["metadata"]["spacing_m"]
     area = spacing ** 2
     sub_dt = dt_s / subdivisions
-    soil = _m4_basin_storage_compiled_driver_np.where(valid, runoff.initial_soil_mm, 0.0)
-    fast = _m4_basin_storage_compiled_driver_np.where(valid, runoff.initial_fast_mm, 0.0)
-    slow = _m4_basin_storage_compiled_driver_np.where(valid, runoff.initial_slow_mm, 0.0)
+    soil = np.where(valid, runoff.initial_soil_mm, 0.0)
+    fast = np.where(valid, runoff.initial_fast_mm, 0.0)
+    slow = np.where(valid, runoff.initial_slow_mm, 0.0)
     if checkpoint is not None:
         if initial_depth_m is not None:
             raise ValueError("initial depth and checkpoint are mutually exclusive")
         from terrain_pipeline.basin_storage import compiled_validate_checkpoint as validate_checkpoint
         validate_checkpoint(checkpoint)
-        if checkpoint["metadata"]["hierarchy_identity_sha256"] != hierarchy["identity_sha256"] or checkpoint["metadata"]["parameters"] != config or checkpoint["metadata"]["runoff_parameters"] != _m4_basin_storage_compiled_driver_asdict(runoff) or checkpoint["metadata"]["forcing_identity"] != forcing_identity:
+        if checkpoint["metadata"]["hierarchy_identity_sha256"] != hierarchy["identity_sha256"] or checkpoint["metadata"]["parameters"] != config or checkpoint["metadata"]["runoff_parameters"] != asdict(runoff) or checkpoint["metadata"]["forcing_identity"] != forcing_identity:
             raise ValueError("checkpoint hierarchy/config/forcing mismatch")
         if checkpoint["metadata"]["cells"] != bed.size or checkpoint["metadata"]["faces"] != len(faces) or checkpoint["metadata"]["dt_s"] != float(dt_s) or checkpoint["metadata"]["substep_s"] != sub_dt:
             raise ValueError("checkpoint geometry/time mismatch")
@@ -1734,50 +1660,50 @@ def compileddriver_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=
         if checkpoint["metadata"]["substeps"] != expected_count:
             raise ValueError("checkpoint actual derived count mismatch")
         depth, soil, fast, slow = (checkpoint["arrays"][key].copy() for key in ("depth_m", "soil_mm", "fast_mm", "slow_mm"))
-        if any(_m4_basin_storage_compiled_driver_np.any(values[~valid] != 0) for values in (depth,soil,fast,slow)) or _m4_basin_storage_compiled_driver_np.any(topology["protected_mask"]):
+        if any(np.any(values[~valid] != 0) for values in (depth,soil,fast,slow)) or np.any(topology["protected_mask"]):
             raise ValueError("checkpoint unknown/protected inventory unsupported")
-        if any(_m4_basin_storage_compiled_driver_np.any(checkpoint["arrays"]["error_"+key][~valid] != 0) for key in ("depth","soil","fast","slow")):
+        if any(np.any(checkpoint["arrays"]["error_"+key][~valid] != 0) for key in ("depth","soil","fast","slow")):
             raise ValueError("checkpoint compensation on unknown cells forbidden")
-        if any(_m4_basin_storage_compiled_driver_np.any(checkpoint["arrays"]["cumulative_"+key][~valid]!=0) for key in ("routed_volume_m3","wet_duration_s")):
+        if any(np.any(checkpoint["arrays"]["cumulative_"+key][~valid]!=0) for key in ("routed_volume_m3","wet_duration_s")):
             raise ValueError("checkpoint cumulative receiver evidence on unknown cells forbidden")
-    states = {key: _m4_basin_storage_compiled_driver_np.zeros((len(rain) + 1, bed.size)) for key in ("depth_m", "soil_mm", "fast_mm", "slow_mm")}
+    states = {key: np.zeros((len(rain) + 1, bed.size)) for key in ("depth_m", "soil_mm", "fast_mm", "slow_mm")}
     for key, value in (("depth_m", depth), ("soil_mm", soil), ("fast_mm", fast), ("slow_mm", slow)):
         states[key][0] = value
     ledger_keys = ("rain_volume_m3", "lake_rain_m3", "land_rain_m3", "soil_et_m3", "surface_et_m3",
         "boundary_outflow_m3", "internal_net_m3", "local_release_m3", "storage_change_m3", "balance_residual_m3")
-    ledgers = {key: _m4_basin_storage_compiled_driver_np.zeros((len(rain), bed.size)) for key in ledger_keys}
-    forward = _m4_basin_storage_compiled_driver_np.zeros(len(faces))
-    reverse = _m4_basin_storage_compiled_driver_np.zeros(len(faces))
-    forward_duration = _m4_basin_storage_compiled_driver_np.zeros(len(faces))
-    reverse_duration = _m4_basin_storage_compiled_driver_np.zeros(len(faces))
-    routed = _m4_basin_storage_compiled_driver_np.zeros(bed.size)
-    duration = _m4_basin_storage_compiled_driver_np.zeros(bed.size)
-    pools = _m4_basin_storage_compiled_driver_np.zeros(len(rain) + 1, _m4_basin_storage_compiled_driver_np.int64)
-    limiter_active = _m4_basin_storage_compiled_driver_np.zeros(len(rain), _m4_basin_storage_compiled_driver_np.int64)
-    proposed_active = _m4_basin_storage_compiled_driver_np.zeros(len(rain), _m4_basin_storage_compiled_driver_np.int64)
-    donor_limited = _m4_basin_storage_compiled_driver_np.zeros(len(rain), _m4_basin_storage_compiled_driver_np.int64)
+    ledgers = {key: np.zeros((len(rain), bed.size)) for key in ledger_keys}
+    forward = np.zeros(len(faces))
+    reverse = np.zeros(len(faces))
+    forward_duration = np.zeros(len(faces))
+    reverse_duration = np.zeros(len(faces))
+    routed = np.zeros(bed.size)
+    duration = np.zeros(bed.size)
+    pools = np.zeros(len(rain) + 1, np.int64)
+    limiter_active = np.zeros(len(rain), np.int64)
+    proposed_active = np.zeros(len(rain), np.int64)
+    donor_limited = np.zeros(len(rain), np.int64)
     pools[0] = _pool_count(depth, bed, valid, faces, config["wet_threshold_m"])
     first_cells, second_cells = faces[:, 0], faces[:, 1]
     boundary = topology["boundary_cells"]
-    boundary_rows, boundary_columns = _m4_basin_storage_compiled_driver_np.divmod(boundary, shape[1])
+    boundary_rows, boundary_columns = np.divmod(boundary, shape[1])
     boundary_width = spacing * ((boundary_rows == 0).astype(int) + (boundary_rows == shape[0] - 1)
         + (boundary_columns == 0) + (boundary_columns == shape[1] - 1))
     receiver = topology["receiver"]
-    unused_indices = _m4_basin_storage_compiled_driver_np.array([], dtype=_m4_basin_storage_compiled_driver_np.int64)
+    unused_indices = np.array([], dtype=np.int64)
     cfl = validate_cfl(faces, boundary, boundary_width, spacing, sub_dt, config["face_conductance_m_s"], bed.size)
     forcing_keys = ("rain_volume_m3", "lake_rain_m3", "land_rain_m3", "soil_et_m3", "local_release_m3", "surface_et_m3")
-    errors = {key: _m4_basin_storage_compiled_driver_np.zeros(bed.size) for key in ("depth", "soil", "fast", "slow") + forcing_keys}
+    errors = {key: np.zeros(bed.size) for key in ("depth", "soil", "fast", "slow") + forcing_keys}
     if checkpoint is not None:
         for key in ("depth", "soil", "fast", "slow"):
             errors[key][:] = checkpoint["arrays"]["error_" + key]
     for step in range(len(rain)):
         reset_hourly_ledger_compensation(errors, forcing_keys)
         before = area * (depth + (soil + fast + slow) / 1000)
-        states_buffer = _m4_basin_storage_compiled_driver_np.vstack((depth,soil,fast,slow))
-        errors_buffer = _m4_basin_storage_compiled_driver_np.vstack(tuple(errors[key] for key in ("depth","soil","fast","slow")))
-        runoff_buffer = _m4_basin_storage_compiled_driver_np.array([runoff.infiltration_capacity_mm_h,runoff.soil_capacity_mm,runoff.potential_et_mm_h,
+        states_buffer = np.vstack((depth,soil,fast,slow))
+        errors_buffer = np.vstack(tuple(errors[key] for key in ("depth","soil","fast","slow")))
+        runoff_buffer = np.array([runoff.infiltration_capacity_mm_h,runoff.soil_capacity_mm,runoff.potential_et_mm_h,
                                   runoff.percolation_mm_h,runoff.fast_tau_s,runoff.slow_tau_s])
-        config_buffer = _m4_basin_storage_compiled_driver_np.array([config["face_conductance_m_s"],config["wet_threshold_m"],config["surface_evaporation_mm_h"]])
+        config_buffer = np.array([config["face_conductance_m_s"],config["wet_threshold_m"],config["surface_evaporation_mm_h"]])
         output = advance_hour_compensated(states_buffer,errors_buffer,rain[step],bed,faces,boundary,boundary_width,receiver,
                               spacing,sub_dt,subdivisions,runoff_buffer,config_buffer)
         depth,soil,fast,slow = output[0]
@@ -1795,23 +1721,23 @@ def compileddriver_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=
         ledgers["storage_change_m3"][step] = after - before
         residual = (ledgers["rain_volume_m3"][step] + ledgers["internal_net_m3"][step] - ledgers["soil_et_m3"][step]
                     - ledgers["surface_et_m3"][step] - ledgers["boundary_outflow_m3"][step] - (after - before))
-        if _m4_basin_storage_compiled_driver_np.any(abs(residual) > 1e-6 + 1e-10 * (abs(before) + abs(after) + ledgers["rain_volume_m3"][step])):
+        if np.any(abs(residual) > 1e-6 + 1e-10 * (abs(before) + abs(after) + ledgers["rain_volume_m3"][step])):
             raise ValueError("water ledger not conservative")
         ledgers["balance_residual_m3"][step] = residual
         for key, value in (("depth_m", depth), ("soil_mm", soil), ("fast_mm", fast), ("slow_mm", slow)):
             states[key][step + 1] = value
         pools[step + 1] = _pool_count(depth, bed, valid, faces, config["wet_threshold_m"])
-    arrays = {key: _m4_basin_storage_compiled_driver_readonly(value) for key, value in {**states, **ledgers, "rain_mm_h": rain,
+    arrays = {key: readonly(value) for key, value in {**states, **ledgers, "rain_mm_h": rain,
         "height_m": topology["height_m"], "valid_mask": topology["valid_mask"], "face_cells": faces,
         "receiver": receiver, "boundary_cells": boundary, "face_forward_m3": forward, "face_reverse_m3": reverse,
         "active_forward_s": forward_duration, "active_reverse_s": reverse_duration, "boundary_width_m": boundary_width,
         "routed_volume_m3": routed, "wet_duration_s": duration, "wet_pool_count": pools}.items()}
-    arrays.update({"limiter_active_count": _m4_basin_storage_compiled_driver_readonly(limiter_active), "proposed_active_count": _m4_basin_storage_compiled_driver_readonly(proposed_active),
-                   "donor_limited_count": _m4_basin_storage_compiled_driver_readonly(donor_limited)})
+    arrays.update({"limiter_active_count": readonly(limiter_active), "proposed_active_count": readonly(proposed_active),
+                   "donor_limited_count": readonly(donor_limited)})
     metadata = {"schema": "td-basin-storage-v1", "algorithm": "D4-threshold-compensated-forcing-SSPRK2-v7", "work_profile": "v7-compensated-forcing-SSPRK2-6e9-v1",
         "hierarchy_identity_sha256": hierarchy["identity_sha256"], "spacing_m": spacing,
         "origin_m_xz": hierarchy["metadata"]["origin_m_xz"], "dt_s": float(dt_s), "substep_s": sub_dt,
-        "parameters": config, "runoff_parameters": _m4_basin_storage_compiled_driver_asdict(runoff), "substeps": substeps,
+        "parameters": config, "runoff_parameters": asdict(runoff), "substeps": substeps,
         "routed_semantics": "actual positive cell-to-static-receiver D4 face flux integral; duration counts active substeps",
         "pool_semantics": "both cell heads above shared sill; no equal-level projection; conservative separation on recession",
         "boundary_semantics": "all exterior D4 sides of each declared open perimeter cell; corner has two widths",
@@ -1829,36 +1755,36 @@ def compileddriver_simulate(hierarchy, rain_mm_h, *, dt_s=3600, initial_depth_m=
         "chunk_start_s":start_time,"chunk_end_s":start_time+len(rain)*dt_s,"forcing_identity":forcing_identity,"forcing_hour_offset":offset,
         "saved_time_semantics":"state0 is checkpoint time; state[k] at chunk_start_s+k*dt_s; ledger[k] covers local hour k",
         "initialization_semantics":"first page default runoff initial stores; subsequent pages restore all checkpoint stores and compensation"})
-    result = {"arrays": arrays, "metadata": metadata, "identity_sha256": _m4_basin_storage_compiled_driver_identity(arrays, metadata)}
-    checkpoint_arrays = {key: _m4_basin_storage_compiled_driver_readonly(value) for key, value in (("depth_m",depth),("soil_mm",soil),("fast_mm",fast),("slow_mm",slow))}
+    result = {"arrays": arrays, "metadata": metadata, "identity_sha256": identity(arrays, metadata)}
+    checkpoint_arrays = {key: readonly(value) for key, value in (("depth_m",depth),("soil_mm",soil),("fast_mm",fast),("slow_mm",slow))}
     for key in ("depth", "soil", "fast", "slow"):
-        checkpoint_arrays["error_" + key] = _m4_basin_storage_compiled_driver_readonly(errors[key])
+        checkpoint_arrays["error_" + key] = readonly(errors[key])
     for key in ("face_forward_m3", "face_reverse_m3", "active_forward_s", "active_reverse_s", "routed_volume_m3", "wet_duration_s"):
         previous = 0 if checkpoint is None else checkpoint["arrays"]["cumulative_" + key]
-        checkpoint_arrays["cumulative_" + key] = _m4_basin_storage_compiled_driver_readonly(previous + arrays[key])
+        checkpoint_arrays["cumulative_" + key] = readonly(previous + arrays[key])
     elapsed = 0 if checkpoint is None else checkpoint["metadata"]["elapsed_s"]
     count = 0 if checkpoint is None else checkpoint["metadata"]["substeps"]
     work = 0 if checkpoint is None else checkpoint["metadata"]["work_face_steps"]
     checkpoint_metadata = {"schema":"td-storage-continuation-v1", "execution_profile":"v9-compiled-hour-loop-v8-equivalent-v1",
-        "hierarchy_identity_sha256":hierarchy["identity_sha256"], "parameters":config, "runoff_parameters":_m4_basin_storage_compiled_driver_asdict(runoff),
+        "hierarchy_identity_sha256":hierarchy["identity_sha256"], "parameters":config, "runoff_parameters":asdict(runoff),
         "forcing_identity":forcing_identity, "dt_s":float(dt_s),"substep_s":sub_dt,"elapsed_s":elapsed+len(rain)*dt_s, "substeps":count+substeps,
         "work_face_steps":work+substeps*len(faces), "cells":bed.size,"faces":len(faces),
         "last_page_storage_identity":result["identity_sha256"], "hydraulic_ready":False,"transient_converged":False}
-    saved_checkpoint = {"arrays":checkpoint_arrays,"metadata":checkpoint_metadata,"identity_sha256":_m4_basin_storage_compiled_driver_identity(checkpoint_arrays,checkpoint_metadata)}
+    saved_checkpoint = {"arrays":checkpoint_arrays,"metadata":checkpoint_metadata,"identity_sha256":identity(checkpoint_arrays,checkpoint_metadata)}
     return {"storage":result,"checkpoint":saved_checkpoint}
 
 # --- terrain_pipeline/td_basin_storage_v10.py:13 ---
-@_m4_basin_storage_v10_njit(cache=True)
+@njit(cache=True)
 def advance_hour_permeable(states, errors, rain, bed, faces, boundary, widths, receiver, spacing, step, count, runoff):
-    ledger = _m4_basin_storage_v10_np.zeros((13, len(bed)))
-    forward = _m4_basin_storage_v10_np.zeros(len(faces)); reverse = _m4_basin_storage_v10_np.zeros(len(faces))
-    forward_s = _m4_basin_storage_v10_np.zeros(len(faces)); reverse_s = _m4_basin_storage_v10_np.zeros(len(faces))
-    routed = _m4_basin_storage_v10_np.zeros(len(bed)); duration = _m4_basin_storage_v10_np.zeros(len(bed))
-    empty = _m4_basin_storage_v10_np.empty(0, _m4_basin_storage_v10_np.int64)
+    ledger = np.zeros((13, len(bed)))
+    forward = np.zeros(len(faces)); reverse = np.zeros(len(faces))
+    forward_s = np.zeros(len(faces)); reverse_s = np.zeros(len(faces))
+    routed = np.zeros(len(bed)); duration = np.zeros(len(bed))
+    empty = np.empty(0, np.int64)
     area = spacing**2
     for substep in range(count):
         for half in range(2):
-            capacity = _m4_basin_storage_v10_np.minimum(runoff[0]*step/7200, _m4_basin_storage_v10_np.maximum(0., runoff[1]-states[1]))
+            capacity = np.minimum(runoff[0]*step/7200, np.maximum(0., runoff[1]-states[1]))
             result = advance_forcing(states, errors, rain, step/2, 1, runoff, .15)
             states, errors = result[0], result[1]
             ledger[:8] += result[2]*area/1000
@@ -1883,22 +1809,22 @@ def advance_hour_permeable(states, errors, rain, bed, faces, boundary, widths, r
 
 # --- terrain_pipeline/td_basin_storage_v10.py:46 ---
 def simulate_hour(hierarchy, full_rain_mm_h, *, substep_s, checkpoint=None):
-    from terrain_pipeline.common_infra import identity as _m4_basin_storage_v10_identity
-    from terrain_pipeline.common_infra import readonly as _m4_basin_storage_v10_readonly
+    from terrain_pipeline.common_infra import identity
+    from terrain_pipeline.common_infra import readonly
     topology = hierarchy['arrays']
     bed = topology['height_m'].ravel()
     valid = topology['valid_mask'].ravel()
     if topology['protected_mask'].any():
         raise ValueError('v10 protected cells unsupported')
-    full = _m4_basin_storage_v10_np.asarray(full_rain_mm_h, dtype=_m4_basin_storage_v10_np.float64)
+    full = np.asarray(full_rain_mm_h, dtype=np.float64)
     shape = topology['height_m'].shape
-    if full.shape != (24, *shape) or full.size > 4000000 or not _m4_basin_storage_v10_np.isfinite(full).all() or _m4_basin_storage_v10_np.any((full < 0) | (full > 1e6)):
+    if full.shape != (24, *shape) or full.size > 4000000 or not np.isfinite(full).all() or np.any((full < 0) | (full > 1e6)):
         raise ValueError('v10 fixed spatial 24h forcing invalid')
-    if _m4_basin_storage_v10_np.any(full[:, ~topology['valid_mask']] != 0):
+    if np.any(full[:, ~topology['valid_mask']] != 0):
         raise ValueError('v10 rainfall on unknown cells forbidden')
     full = full.copy()
-    forcing_id = _m4_basin_storage_v10_identity({'rain_mm_h': full}, {'dt_s': 3600.})
-    if type(substep_s) not in (float, int) or not _m4_basin_storage_v10_math.isfinite(substep_s) or substep_s <= 0 or int(3600/substep_s)*substep_s != 3600:
+    forcing_id = identity({'rain_mm_h': full}, {'dt_s': 3600.})
+    if type(substep_s) not in (float, int) or not math.isfinite(substep_s) or substep_s <= 0 or int(3600/substep_s)*substep_s != 3600:
         raise ValueError('v10 exact integer hourly substeps required')
     count = int(3600/substep_s)
     faces = topology['face_cells']
@@ -1906,32 +1832,32 @@ def simulate_hour(hierarchy, full_rain_mm_h, *, substep_s, checkpoint=None):
         raise ValueError('v10 chunk work budget exceeded')
     spacing = hierarchy['metadata']['spacing_m']
     boundary = topology['boundary_cells']
-    rows, columns = _m4_basin_storage_v10_np.divmod(boundary, shape[1])
+    rows, columns = np.divmod(boundary, shape[1])
     widths = spacing*((rows == 0).astype(int)+(rows == shape[0]-1)+(columns == 0)+(columns == shape[1]-1))
     cfl = validate_cfl(faces, boundary, widths, spacing, substep_s, .6, len(bed))
-    runoff = _m4_basin_storage_v10_np.array([15.,150.,.15,1.,3600.,259200.])
+    runoff = np.array([15.,150.,.15,1.,3600.,259200.])
     physical = {'substep_s':substep_s,'runoff':[15.,150.,.15,1.,3600.,259200.],
         'face_conductance_m_s':.6,'surface_evaporation_mm_h':.15,
         'forcing_profile':'v10-unified-rain-surface-infiltration-experimental-v1'}
     runoff_parameters = {'infiltration_capacity_mm_h':15.,'soil_capacity_mm':150.,
         'potential_et_mm_h':.15,'percolation_mm_h':1.,'fast_tau_s':3600.,'slow_tau_s':259200.,
         'initial_soil_mm':30.,'initial_fast_mm':0.,'initial_slow_mm':0.}
-    states = _m4_basin_storage_v10_np.zeros((4,len(bed))); states[1, valid] = 30.
-    errors = _m4_basin_storage_v10_np.zeros_like(states)
+    states = np.zeros((4,len(bed))); states[1, valid] = 30.
+    errors = np.zeros_like(states)
     offset = 0
-    previous = {key: _m4_basin_storage_v10_np.zeros(len(faces) if key.startswith(('face_', 'active_')) else len(bed)) for key in FLUX}
+    previous = {key: np.zeros(len(faces) if key.startswith(('face_', 'active_')) else len(bed)) for key in FLUX}
     if checkpoint is not None:
         storagev10_validate_checkpoint(checkpoint)
         metadata = checkpoint['metadata']
         if metadata['hierarchy_identity'] != hierarchy['identity_sha256'] or metadata['forcing_identity'] != forcing_id or metadata['parameters'] != physical or metadata.get('runoff_parameters') != runoff_parameters or metadata['cells'] != len(bed) or metadata['faces'] != len(faces) or metadata['spacing_m'] != spacing or metadata['origin_m_xz'] != hierarchy['metadata']['origin_m_xz']:
             raise ValueError('v10 checkpoint topology/forcing/config mismatch')
         offset = int(metadata['end_s']/3600)
-        states = _m4_basin_storage_v10_np.vstack([checkpoint['arrays'][key] for key in STATES]).copy()
-        errors = _m4_basin_storage_v10_np.vstack([checkpoint['arrays'][key] for key in ERRORS]).copy()
-        if _m4_basin_storage_v10_np.any(states[1] > runoff[1]):
+        states = np.vstack([checkpoint['arrays'][key] for key in STATES]).copy()
+        errors = np.vstack([checkpoint['arrays'][key] for key in ERRORS]).copy()
+        if np.any(states[1] > runoff[1]):
             raise ValueError('v10 checkpoint soil exceeds capacity')
         previous = {key: checkpoint['arrays']['cumulative_'+key] for key in FLUX}
-        if _m4_basin_storage_v10_np.any(states[:, ~valid] != 0) or _m4_basin_storage_v10_np.any(errors[:, ~valid] != 0) or any(_m4_basin_storage_v10_np.any(previous[key][~valid] != 0) for key in ('routed_volume_m3','wet_duration_s')):
+        if np.any(states[:, ~valid] != 0) or np.any(errors[:, ~valid] != 0) or any(np.any(previous[key][~valid] != 0) for key in ('routed_volume_m3','wet_duration_s')):
             raise ValueError('v10 unknown checkpoint inventories/evidence forbidden')
     if offset >= 24:
         raise ValueError('v10 forcing plan exhausted')
@@ -1945,7 +1871,7 @@ def simulate_hour(hierarchy, full_rain_mm_h, *, substep_s, checkpoint=None):
     after = area*(states[0]+states[1:].sum(axis=0)/1000)
     ledger[10] = after-before
     ledger[11] = ledger[0]+ledger[8]-ledger[4]-ledger[5]-ledger[9]-ledger[10]
-    arrays = {key: _m4_basin_storage_v10_np.vstack((initial[index],states[index])) for index,key in enumerate(STATES)}
+    arrays = {key: np.vstack((initial[index],states[index])) for index,key in enumerate(STATES)}
     arrays.update({key: ledger[index:index+1] for index,key in enumerate(LEDGERS)})
     arrays.update({key: value for key,value in zip(FLUX,result[3:])})
     arrays.update({key: topology[key] for key in ('height_m','valid_mask','face_cells','receiver','boundary_cells')})
@@ -1960,13 +1886,13 @@ def simulate_hour(hierarchy, full_rain_mm_h, *, substep_s, checkpoint=None):
         'permanent_lake_impermeability':'not modelled; requires independent material mask',
         'activity_semantics':'SSP-RK2 stage quadrature of actual signed exchange; not exact event duration',
         'hydraulic_ready':False,'transient_converged':False,'publishable':False}
-    page = {'arrays':{key:_m4_basin_storage_v10_readonly(value) for key,value in arrays.items()},'metadata':metadata,'identity_sha256':_m4_basin_storage_v10_identity(arrays,metadata)}
+    page = {'arrays':{key:readonly(value) for key,value in arrays.items()},'metadata':metadata,'identity_sha256':identity(arrays,metadata)}
     validate_storage(page)
     cp_arrays = {key:states[index] for index,key in enumerate(STATES)}
     cp_arrays.update({key:errors[index] for index,key in enumerate(ERRORS)})
     cp_arrays.update({'cumulative_'+key:previous[key]+arrays[key] for key in FLUX})
     cp_meta = {**metadata,'schema':'td-v10-hour-checkpoint-v1','last_page_identity':page['identity_sha256']}
-    cp = {'arrays':{key:_m4_basin_storage_v10_readonly(value) for key,value in cp_arrays.items()},'metadata':cp_meta,'identity_sha256':_m4_basin_storage_v10_identity(cp_arrays,cp_meta)}
+    cp = {'arrays':{key:readonly(value) for key,value in cp_arrays.items()},'metadata':cp_meta,'identity_sha256':identity(cp_arrays,cp_meta)}
     storagev10_validate_checkpoint(cp)
     return {'storage':page,'checkpoint':cp}
 
@@ -1974,11 +1900,11 @@ def simulate_hour(hierarchy, full_rain_mm_h, *, substep_s, checkpoint=None):
 SSPRK2_TRANSPORT_PROFILE = "v6-simultaneous-SSPRK2-6e9-v1"
 
 # --- terrain_pipeline/td_basin_transport_v6.py:10 ---
-@_m4_basin_transport_v6_njit(cache=True)
+@njit(cache=True)
 def _stage(depth, bed, faces, boundary, widths, spacing, conductance):
-    derivative = _m4_basin_transport_v6_np.zeros(len(depth))
-    flux = _m4_basin_transport_v6_np.zeros(len(faces))
-    exported = _m4_basin_transport_v6_np.zeros(len(boundary))
+    derivative = np.zeros(len(depth))
+    flux = np.zeros(len(faces))
+    exported = np.zeros(len(boundary))
     for index in range(len(faces)):
         first, second = faces[index, 0], faces[index, 1]
         first_head = bed[first] + depth[first]
@@ -1999,32 +1925,32 @@ def _stage(depth, bed, faces, boundary, widths, spacing, conductance):
     return derivative, flux, exported
 
 # --- terrain_pipeline/td_basin_transport_v6.py:35 ---
-@_m4_basin_transport_v6_njit(cache=True)
+@njit(cache=True)
 def _compiled_exchange(depth, bed, faces, boundary, widths, spacing, dt_s, conductance, ordered, offsets):
     derivative0, flux0, boundary0 = _stage(depth, bed, faces, boundary, widths, spacing, conductance)
     stage1 = depth + dt_s * derivative0
-    if _m4_basin_transport_v6_np.any(stage1 < 0):
+    if np.any(stage1 < 0):
         raise ValueError("SSP-RK2 negative Euler stage; no clamp permitted")
     derivative1, flux1, boundary1 = _stage(stage1, bed, faces, boundary, widths, spacing, conductance)
     stage2 = stage1 + dt_s * derivative1
-    if _m4_basin_transport_v6_np.any(stage2 < 0):
+    if np.any(stage2 < 0):
         raise ValueError("SSP-RK2 negative second Euler stage; no clamp permitted")
     final = 0.5 * depth + 0.5 * stage2
     area = spacing * spacing
     half = dt_s / 2
-    forward = half * area * (_m4_basin_transport_v6_np.maximum(flux0, 0) + _m4_basin_transport_v6_np.maximum(flux1, 0))
-    reverse = half * area * (_m4_basin_transport_v6_np.maximum(-flux0, 0) + _m4_basin_transport_v6_np.maximum(-flux1, 0))
-    forward_s = half * ((flux0 > 0).astype(_m4_basin_transport_v6_np.float64) + (flux1 > 0).astype(_m4_basin_transport_v6_np.float64))
-    reverse_s = half * ((flux0 < 0).astype(_m4_basin_transport_v6_np.float64) + (flux1 < 0).astype(_m4_basin_transport_v6_np.float64))
+    forward = half * area * (np.maximum(flux0, 0) + np.maximum(flux1, 0))
+    reverse = half * area * (np.maximum(-flux0, 0) + np.maximum(-flux1, 0))
+    forward_s = half * ((flux0 > 0).astype(np.float64) + (flux1 > 0).astype(np.float64))
+    reverse_s = half * ((flux0 < 0).astype(np.float64) + (flux1 < 0).astype(np.float64))
     exported = half * area * (boundary0 + boundary1)
     return final, forward, reverse, exported, forward_s, reverse_s
 
 # --- terrain_pipeline/td_basin_transport_v6.py:55 ---
 def validate_cfl(faces, boundary, widths, spacing, dt_s, conductance, cells):
-    degree = _m4_basin_transport_v6_np.bincount(faces.reshape(-1), minlength=cells).astype(float)
-    _m4_basin_transport_v6_np.add.at(degree, boundary, widths / spacing)
+    degree = np.bincount(faces.reshape(-1), minlength=cells).astype(float)
+    np.add.at(degree, boundary, widths / spacing)
     maximum = float(degree.max(initial=0)) * conductance * dt_s / spacing
-    if not _m4_basin_transport_v6_np.isfinite(maximum) or maximum > 1:
+    if not np.isfinite(maximum) or maximum > 1:
         raise ValueError("SSP-RK2 positivity CFL exceeded")
     return maximum
 
@@ -2032,10 +1958,10 @@ def validate_cfl(faces, boundary, widths, spacing, dt_s, conductance, cells):
 FORCING_V10_PROFILE = "v10-unified-rain-surface-infiltration-experimental-v1"
 
 # --- terrain_pipeline/td_basin_forcing_v10.py:13 ---
-@_m4_basin_forcing_v10_njit(cache=True)
+@njit(cache=True)
 def advance_forcing(states, errors, rain_mm_h, seconds, subdivisions, runoff, evaporation_mm_h):
-    ledger = _m4_basin_forcing_v10_np.zeros((8, states.shape[1]))
-    compensation = _m4_basin_forcing_v10_np.zeros_like(ledger)
+    ledger = np.zeros((8, states.shape[1]))
+    compensation = np.zeros_like(ledger)
     hours = seconds / 3600
     for substep in range(subdivisions):
         for cell in range(states.shape[1]):
@@ -2070,27 +1996,27 @@ def advance_forcing(states, errors, rain_mm_h, seconds, subdivisions, runoff, ev
 # --- terrain_pipeline/td_basin_forcing_v10.py:48 ---
 def simulate_forcing(states, rain_mm_h, *, duration_s=3600., substep_s=1.25,
                      runoff=None, evaporation_mm_h=.15):
-    initial = _m4_basin_forcing_v10_np.asarray(states, dtype=_m4_basin_forcing_v10_np.float64)
-    rain = _m4_basin_forcing_v10_np.asarray(rain_mm_h, dtype=_m4_basin_forcing_v10_np.float64)
-    parameters = _m4_basin_forcing_v10_np.array([15., 150., .15, 1., 3600., 259200.]) if runoff is None else _m4_basin_forcing_v10_np.asarray(runoff, dtype=_m4_basin_forcing_v10_np.float64)
-    scalars = _m4_basin_forcing_v10_np.array([duration_s, substep_s, evaporation_mm_h])
+    initial = np.asarray(states, dtype=np.float64)
+    rain = np.asarray(rain_mm_h, dtype=np.float64)
+    parameters = np.array([15., 150., .15, 1., 3600., 259200.]) if runoff is None else np.asarray(runoff, dtype=np.float64)
+    scalars = np.array([duration_s, substep_s, evaporation_mm_h])
     if (initial.ndim != 2 or initial.shape[0] != 4 or not 1 <= initial.shape[1] <= 1000
             or rain.shape != (initial.shape[1],) or parameters.shape != (6,)
-            or not _m4_basin_forcing_v10_np.isfinite(initial).all() or not _m4_basin_forcing_v10_np.isfinite(rain).all()
-            or not _m4_basin_forcing_v10_np.isfinite(parameters).all() or not _m4_basin_forcing_v10_np.isfinite(scalars).all()
-            or _m4_basin_forcing_v10_np.any(initial < 0) or _m4_basin_forcing_v10_np.any(rain < 0) or _m4_basin_forcing_v10_np.any(parameters < 0)
-            or _m4_basin_forcing_v10_np.any(parameters[4:] <= 0) or _m4_basin_forcing_v10_np.any(initial[1] > parameters[1])
+            or not np.isfinite(initial).all() or not np.isfinite(rain).all()
+            or not np.isfinite(parameters).all() or not np.isfinite(scalars).all()
+            or np.any(initial < 0) or np.any(rain < 0) or np.any(parameters < 0)
+            or np.any(parameters[4:] <= 0) or np.any(initial[1] > parameters[1])
             or duration_s <= 0 or substep_s <= 0 or evaporation_mm_h < 0):
         raise ValueError("invalid bounded v10 forcing inputs")
-    count = int(_m4_basin_forcing_v10_np.ceil(duration_s / substep_s))
+    count = int(np.ceil(duration_s / substep_s))
     if count > 100000 or count * initial.shape[1] > 10000000:
         raise ValueError("v10 forcing experiment budget exceeded")
-    result = advance_forcing(initial.copy(), _m4_basin_forcing_v10_np.zeros_like(initial), rain,
+    result = advance_forcing(initial.copy(), np.zeros_like(initial), rain,
                              duration_s / count, count, parameters, evaporation_mm_h)
     before = initial[0] * 1000 + initial[1:].sum(axis=0)
     after = result[0][0] * 1000 + result[0][1:].sum(axis=0)
     residual = after - before - result[2][0] + result[2][4] + result[2][5]
-    if _m4_basin_forcing_v10_np.any(_m4_basin_forcing_v10_np.abs(residual) > 1e-9):
+    if np.any(np.abs(residual) > 1e-9):
         raise ValueError("v10 forcing water budget failed")
     return {"states": result[0], "errors": result[1], "ledger_mm": result[2],
             "balance_residual_mm": residual, "profile": FORCING_V10_PROFILE,
@@ -2107,7 +2033,7 @@ def add(values, increment, compensation):
     updated[exhausted] = 0
     compensation[:] = (updated - values) - adjusted
     compensation[exhausted] = 0
-    if _m4_basin_forcing_compensated_np.any(updated < 0) or not _m4_basin_forcing_compensated_np.isfinite(updated).all():
+    if np.any(updated < 0) or not np.isfinite(updated).all():
         raise ValueError("negative/nonfinite compensated inventory; clamp forbidden")
     values[:] = updated
 
@@ -2126,14 +2052,14 @@ def forcing(depth, soil, fast, slow, rain_rate, sub_dt, runoff, config, area, le
     hours = sub_dt / 3600
     rainfall = rain_rate * hours
     wet = depth > config["wet_threshold_m"]
-    lake_rain = _m4_basin_forcing_compensated_np.where(wet, rainfall, 0)
+    lake_rain = np.where(wet, rainfall, 0)
     land_rain = rainfall - lake_rain
-    infiltration = _m4_basin_forcing_compensated_np.minimum(_m4_basin_forcing_compensated_np.minimum(land_rain, runoff.infiltration_capacity_mm_h * hours),
-                              _m4_basin_forcing_compensated_np.maximum(0, runoff.soil_capacity_mm - soil))
+    infiltration = np.minimum(np.minimum(land_rain, runoff.infiltration_capacity_mm_h * hours),
+                              np.maximum(0, runoff.soil_capacity_mm - soil))
     add(soil, infiltration, errors["soil"])
-    soil_et = _m4_basin_forcing_compensated_np.minimum(soil, runoff.potential_et_mm_h * hours)
+    soil_et = np.minimum(soil, runoff.potential_et_mm_h * hours)
     add(soil, -soil_et, errors["soil"])
-    percolation = _m4_basin_forcing_compensated_np.minimum(soil, runoff.percolation_mm_h * hours)
+    percolation = np.minimum(soil, runoff.percolation_mm_h * hours)
     add(soil, -percolation, errors["soil"])
     unused_fast, fast_release = _m4_basin_forcing_compensated_release(fast, land_rain - infiltration, sub_dt, runoff.fast_tau_s)
     unused_slow, slow_release = _m4_basin_forcing_compensated_release(slow, percolation, sub_dt, runoff.slow_tau_s)
@@ -2141,7 +2067,7 @@ def forcing(depth, soil, fast, slow, rain_rate, sub_dt, runoff, config, area, le
     add(slow, percolation - slow_release, errors["slow"])
     release = fast_release + slow_release
     add(depth, (lake_rain + release) / 1000, errors["depth"])
-    surface_et = _m4_basin_forcing_compensated_np.minimum(depth, config["surface_evaporation_mm_h"] * hours / 1000)
+    surface_et = np.minimum(depth, config["surface_evaporation_mm_h"] * hours / 1000)
     add(depth, -surface_et, errors["depth"])
     for key, values in (("rain_volume_m3", rainfall), ("lake_rain_m3", lake_rain), ("land_rain_m3", land_rain),
                         ("soil_et_m3", soil_et), ("local_release_m3", release)):
@@ -2162,7 +2088,7 @@ MAX_FACES = 500_000
 OVERFLOW_MAX_STEPS = 100_000
 
 # --- terrain_pipeline/td_basin_overflow.py:29 ---
-@_m4_basin_overflow_dataclass(frozen=True)
+@dataclass(frozen=True)
 class OverflowParameters:
     runoff_coefficient: float = 0.35
     baseflow_mm_per_day: float = 0.15
@@ -2172,8 +2098,8 @@ class OverflowParameters:
     duration_s: float = 86400.0
 
     def __post_init__(self):
-        for name, value in _m4_basin_overflow_asdict(self).items():
-            if type(value) not in (int, float) or not _m4_basin_overflow_math.isfinite(value) or value <= 0:
+        for name, value in asdict(self).items():
+            if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
                 raise ValueError(f"positive finite overflow parameter required: {name}")
         if not 0 < self.runoff_coefficient <= 1:
             raise ValueError("runoff coefficient outside (0,1]")
@@ -2182,7 +2108,7 @@ class OverflowParameters:
 
 # --- terrain_pipeline/td_basin_overflow.py:47 ---
 def _hash(value):
-    return _m4_basin_overflow_hashlib.sha256(_m4_basin_overflow_json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
 
 # --- terrain_pipeline/td_basin_overflow.py:51 ---
 def _plain(value):
@@ -2190,9 +2116,9 @@ def _plain(value):
         return {key: _plain(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
         return [_plain(item) for item in value]
-    if isinstance(value, _m4_basin_overflow_np.ndarray):
+    if isinstance(value, np.ndarray):
         return value.tolist()
-    if isinstance(value, (_m4_basin_overflow_np.integer, _m4_basin_overflow_np.floating, _m4_basin_overflow_np.bool_)):
+    if isinstance(value, (np.integer, np.floating, np.bool_)):
         return value.item()
     return value
 
@@ -2215,25 +2141,25 @@ def _curves(hierarchy):
     owners = arrays["contribution_owner"].ravel()
     valid = arrays["valid_mask"].ravel() & ~arrays["protected_mask"].ravel()
     bed = arrays["height_m"].ravel()
-    leaves = _m4_basin_overflow_np.unique(owners[valid]).astype(_m4_basin_overflow_np.int64)
+    leaves = np.unique(owners[valid]).astype(np.int64)
     if len(leaves) == 0 or len(leaves) > MAX_LEAVES:
         raise ValueError("invalid contribution basin count")
     leaf_index = {int(leaf): index for index, leaf in enumerate(leaves)}
     offsets = [0]
     levels, areas = [], []
     for leaf in leaves:
-        values = _m4_basin_overflow_np.sort(bed[valid & (owners == leaf)])
-        unique, counts = _m4_basin_overflow_np.unique(values, return_counts=True)
+        values = np.sort(bed[valid & (owners == leaf)])
+        unique, counts = np.unique(values, return_counts=True)
         levels.extend(unique.tolist())
         areas.extend((counts * float(hierarchy["metadata"]["spacing_m"]) ** 2).tolist())
         offsets.append(offsets[-1] + len(unique))
-    return leaves, _m4_basin_overflow_np.asarray(offsets, _m4_basin_overflow_np.int64), _m4_basin_overflow_np.asarray(levels, _m4_basin_overflow_np.float64), _m4_basin_overflow_np.asarray(areas, _m4_basin_overflow_np.float64), leaf_index
+    return leaves, np.asarray(offsets, np.int64), np.asarray(levels, np.float64), np.asarray(areas, np.float64), leaf_index
 
 # --- terrain_pipeline/td_basin_overflow.py:96 ---
 def _volume_at(stage, levels, areas):
     if stage <= levels[0]:
         return 0.0
-    return float(_m4_basin_overflow_np.maximum(stage - levels, 0.0).dot(areas))
+    return float(np.maximum(stage - levels, 0.0).dot(areas))
 
 # --- terrain_pipeline/td_basin_overflow.py:102 ---
 def _stage_at(volume, levels, areas):
@@ -2278,7 +2204,7 @@ def _boundary_faces(hierarchy, leaves, leaf_index):
     shape = arrays["height_m"].shape
     spacing = float(hierarchy["metadata"]["spacing_m"])
     records = []
-    for cell in _m4_basin_overflow_np.flatnonzero(arrays["open_boundary_mask"].ravel()):
+    for cell in np.flatnonzero(arrays["open_boundary_mask"].ravel()):
         leaf = int(owners[cell])
         if leaf not in leaf_index:
             continue
@@ -2290,9 +2216,9 @@ def _boundary_faces(hierarchy, leaves, leaf_index):
 
 # --- terrain_pipeline/td_basin_overflow.py:155 ---
 def build_overflow_topology(hierarchy, *, expected_hierarchy_identity=None):
-    from terrain_pipeline.basin_topology import validate_basin_hierarchy as _m4_basin_overflow_validate_basin_hierarchy
-    from terrain_pipeline.common_infra import readonly as _m4_basin_overflow_readonly
-    _m4_basin_overflow_validate_basin_hierarchy(hierarchy)
+    from terrain_pipeline.basin_topology import validate_basin_hierarchy
+    from terrain_pipeline.common_infra import readonly
+    validate_basin_hierarchy(hierarchy)
     if expected_hierarchy_identity is not None and hierarchy["identity_sha256"] != expected_hierarchy_identity:
         raise ValueError("hierarchy identity mismatch")
     leaves, offsets, levels, areas, leaf_index = _curves(hierarchy)
@@ -2300,11 +2226,11 @@ def build_overflow_topology(hierarchy, *, expected_hierarchy_identity=None):
     boundaries = _boundary_faces(hierarchy, leaves, leaf_index)
     if len(faces) > MAX_FACES:
         raise ValueError("physical face budget exceeded")
-    leaf_areas = _m4_basin_overflow_np.zeros(len(leaves), _m4_basin_overflow_np.float64)
+    leaf_areas = np.zeros(len(leaves), np.float64)
     for index in range(len(leaves)):
         start, end = offsets[index], offsets[index + 1]
         leaf_areas[index] = areas[start:end].sum() / (levels[end - 1] - levels[start] + 1e-300) if end > start else 0
-        leaf_areas[index] = float(_m4_basin_overflow_np.sum(areas[start:end]))
+        leaf_areas[index] = float(np.sum(areas[start:end]))
     metadata = {"schema": OVERFLOW_SCHEMA, "algorithm": "original-bed-hypsometry-face-reservoir-v1",
                 "hierarchy_identity_sha256": hierarchy["identity_sha256"],
                 "source_identity_sha256": hierarchy["metadata"]["source_identity_sha256"],
@@ -2315,8 +2241,8 @@ def build_overflow_topology(hierarchy, *, expected_hierarchy_identity=None):
                 "face_semantics": "one lowest-sill physical D4 face per contribution-leaf pair; ties resolve by face identity",
                 "boundary_semantics": "explicit engineering open perimeter discharge, never natural outlet evidence",
                 "hydraulic_ready": False, "natural_outlet_verified": False, "publishable": False}
-    arrays = {"leaf_ids": _m4_basin_overflow_readonly(leaves), "curve_offsets": _m4_basin_overflow_readonly(offsets), "curve_level_m": _m4_basin_overflow_readonly(levels),
-              "curve_area_m2": _m4_basin_overflow_readonly(areas), "leaf_area_m2": _m4_basin_overflow_readonly(leaf_areas)}
+    arrays = {"leaf_ids": readonly(leaves), "curve_offsets": readonly(offsets), "curve_level_m": readonly(levels),
+              "curve_area_m2": readonly(areas), "leaf_area_m2": readonly(leaf_areas)}
     result = {"arrays": arrays, "metadata": metadata,
               "faces": faces, "engineering_boundaries": boundaries}
     result["identity_sha256"] = _topology_identity(result)
@@ -2324,15 +2250,15 @@ def build_overflow_topology(hierarchy, *, expected_hierarchy_identity=None):
 
 # --- terrain_pipeline/td_basin_overflow.py:187 ---
 def _validate_rain(rain_mm_h, steps):
-    rain = _m4_basin_overflow_np.asarray(rain_mm_h, dtype=_m4_basin_overflow_np.float64)
-    if rain.ndim != 1 or rain.size != steps or not _m4_basin_overflow_np.isfinite(rain).all() or _m4_basin_overflow_np.any(rain < 0):
+    rain = np.asarray(rain_mm_h, dtype=np.float64)
+    if rain.ndim != 1 or rain.size != steps or not np.isfinite(rain).all() or np.any(rain < 0):
         raise ValueError("rainfall must be a finite nonnegative hourly-rate vector")
     return rain
 
 # --- terrain_pipeline/td_basin_overflow.py:194 ---
 def simulate_overflow(topology, rain_mm_h, *, parameters=None, initial_volume_m3=None):
-    from terrain_pipeline.common_infra import identity as _m4_basin_overflow_identity
-    from terrain_pipeline.common_infra import readonly as _m4_basin_overflow_readonly
+    from terrain_pipeline.common_infra import identity
+    from terrain_pipeline.common_infra import readonly
     if topology["metadata"]["schema"] != OVERFLOW_SCHEMA:
         raise ValueError("overflow topology schema mismatch")
     config = OverflowParameters() if parameters is None else parameters
@@ -2347,22 +2273,22 @@ def simulate_overflow(topology, rain_mm_h, *, parameters=None, initial_volume_m3
     leaf_count = metadata["leaf_count"]
     levels, areas, offsets = arrays["curve_level_m"], arrays["curve_area_m2"], arrays["curve_offsets"]
     leaf_areas = arrays["leaf_area_m2"]
-    volumes = _m4_basin_overflow_np.zeros(leaf_count, _m4_basin_overflow_np.float64) if initial_volume_m3 is None else _m4_basin_overflow_np.asarray(initial_volume_m3, dtype=_m4_basin_overflow_np.float64).copy()
-    if volumes.shape != (leaf_count,) or not _m4_basin_overflow_np.isfinite(volumes).all() or _m4_basin_overflow_np.any(volumes < 0):
+    volumes = np.zeros(leaf_count, np.float64) if initial_volume_m3 is None else np.asarray(initial_volume_m3, dtype=np.float64).copy()
+    if volumes.shape != (leaf_count,) or not np.isfinite(volumes).all() or np.any(volumes < 0):
         raise ValueError("invalid initial basin water inventory")
-    stages = _m4_basin_overflow_np.zeros((steps + 1, leaf_count), _m4_basin_overflow_np.float64)
-    water = _m4_basin_overflow_np.zeros((steps + 1, leaf_count), _m4_basin_overflow_np.float64)
-    input_volume = _m4_basin_overflow_np.zeros((steps, leaf_count), _m4_basin_overflow_np.float64)
-    exchanged = _m4_basin_overflow_np.zeros((steps, len(topology["faces"])), _m4_basin_overflow_np.float64)
-    exchanged_forward = _m4_basin_overflow_np.zeros_like(exchanged)
-    exchanged_reverse = _m4_basin_overflow_np.zeros_like(exchanged)
-    exchanged_net = _m4_basin_overflow_np.zeros_like(exchanged)
-    basin_net_internal = _m4_basin_overflow_np.zeros((steps, leaf_count), _m4_basin_overflow_np.float64)
-    basin_gross_internal = _m4_basin_overflow_np.zeros((steps, leaf_count), _m4_basin_overflow_np.float64)
-    basin_boundary_outflow = _m4_basin_overflow_np.zeros((steps, leaf_count), _m4_basin_overflow_np.float64)
-    boundary_outflow = _m4_basin_overflow_np.zeros((steps, len(topology["engineering_boundaries"])), _m4_basin_overflow_np.float64)
-    balance = _m4_basin_overflow_np.zeros(steps, _m4_basin_overflow_np.float64)
-    onset = _m4_basin_overflow_np.full(len(topology["faces"]), -1, _m4_basin_overflow_np.int64)
+    stages = np.zeros((steps + 1, leaf_count), np.float64)
+    water = np.zeros((steps + 1, leaf_count), np.float64)
+    input_volume = np.zeros((steps, leaf_count), np.float64)
+    exchanged = np.zeros((steps, len(topology["faces"])), np.float64)
+    exchanged_forward = np.zeros_like(exchanged)
+    exchanged_reverse = np.zeros_like(exchanged)
+    exchanged_net = np.zeros_like(exchanged)
+    basin_net_internal = np.zeros((steps, leaf_count), np.float64)
+    basin_gross_internal = np.zeros((steps, leaf_count), np.float64)
+    basin_boundary_outflow = np.zeros((steps, leaf_count), np.float64)
+    boundary_outflow = np.zeros((steps, len(topology["engineering_boundaries"])), np.float64)
+    balance = np.zeros(steps, np.float64)
+    onset = np.full(len(topology["faces"]), -1, np.int64)
     for leaf_index in range(leaf_count):
         start, end = offsets[leaf_index], offsets[leaf_index + 1]
         stages[0, leaf_index] = _stage_at(volumes[leaf_index], levels[start:end], areas[start:end])
@@ -2373,14 +2299,14 @@ def simulate_overflow(topology, rain_mm_h, *, parameters=None, initial_volume_m3
         added = leaf_areas * rates * config.timestep_s
         input_volume[step] = added
         volumes += added
-        current_stages = _m4_basin_overflow_np.zeros(leaf_count, _m4_basin_overflow_np.float64)
+        current_stages = np.zeros(leaf_count, np.float64)
         for leaf_index in range(leaf_count):
             start, end = offsets[leaf_index], offsets[leaf_index + 1]
             current_stages[leaf_index] = _stage_at(volumes[leaf_index], levels[start:end], areas[start:end])
-        face_proposed = _m4_basin_overflow_np.zeros(len(topology["faces"]), _m4_basin_overflow_np.float64)
-        face_donors = _m4_basin_overflow_np.zeros(len(topology["faces"]), _m4_basin_overflow_np.int64)
-        face_recipients = _m4_basin_overflow_np.zeros(len(topology["faces"]), _m4_basin_overflow_np.int64)
-        face_directions = _m4_basin_overflow_np.zeros(len(topology["faces"]), _m4_basin_overflow_np.int8)
+        face_proposed = np.zeros(len(topology["faces"]), np.float64)
+        face_donors = np.zeros(len(topology["faces"]), np.int64)
+        face_recipients = np.zeros(len(topology["faces"]), np.int64)
+        face_directions = np.zeros(len(topology["faces"]), np.int8)
         for face_index, face in enumerate(topology["faces"]):
             first, second = (leaf_lookup[face["leaf_ids"][0]], leaf_lookup[face["leaf_ids"][1]])
             stage_first, stage_second = current_stages[first], current_stages[second]
@@ -2395,17 +2321,17 @@ def simulate_overflow(topology, rain_mm_h, *, parameters=None, initial_volume_m3
             face_donors[face_index] = donor
             face_recipients[face_index] = recipient
             face_directions[face_index] = direction
-        boundary_proposed = _m4_basin_overflow_np.zeros(len(topology["engineering_boundaries"]), _m4_basin_overflow_np.float64)
+        boundary_proposed = np.zeros(len(topology["engineering_boundaries"]), np.float64)
         for boundary_index, boundary in enumerate(topology["engineering_boundaries"]):
             leaf = leaf_lookup[boundary["leaf_id"]]
             excess = max(0.0, current_stages[leaf] - boundary["sill_m"])
             boundary_proposed[boundary_index] = max(0.0, config.boundary_conductance_m_s * boundary["width_m"] * excess * config.timestep_s)
-        demand = _m4_basin_overflow_np.bincount(face_donors, weights=face_proposed, minlength=leaf_count)
-        boundary_leaves = _m4_basin_overflow_np.asarray([leaf_lookup[item["leaf_id"]] for item in topology["engineering_boundaries"]], dtype=_m4_basin_overflow_np.int64)
+        demand = np.bincount(face_donors, weights=face_proposed, minlength=leaf_count)
+        boundary_leaves = np.asarray([leaf_lookup[item["leaf_id"]] for item in topology["engineering_boundaries"]], dtype=np.int64)
         if boundary_leaves.size:
-            _m4_basin_overflow_np.add.at(demand, boundary_leaves, boundary_proposed)
-        scale = _m4_basin_overflow_np.minimum(1.0, _m4_basin_overflow_np.divide(volumes, demand, out=_m4_basin_overflow_np.ones_like(volumes), where=demand > 0))
-        delta = _m4_basin_overflow_np.zeros(leaf_count, _m4_basin_overflow_np.float64)
+            np.add.at(demand, boundary_leaves, boundary_proposed)
+        scale = np.minimum(1.0, np.divide(volumes, demand, out=np.ones_like(volumes), where=demand > 0))
+        delta = np.zeros(leaf_count, np.float64)
         for face_index in range(len(topology["faces"])):
             volume = face_proposed[face_index] * scale[face_donors[face_index]]
             if volume <= 0:
@@ -2433,9 +2359,9 @@ def simulate_overflow(topology, rain_mm_h, *, parameters=None, initial_volume_m3
             volumes[leaf] -= volume
             boundary_outflow[step, boundary_index] = volume
             basin_boundary_outflow[step, leaf] += volume
-        if _m4_basin_overflow_np.any(volumes < -1e-8):
+        if np.any(volumes < -1e-8):
             raise ValueError("negative basin water inventory")
-        volumes = _m4_basin_overflow_np.maximum(volumes, 0.0)
+        volumes = np.maximum(volumes, 0.0)
         after = float(volumes.sum())
         balance[step] = float(added.sum() - boundary_outflow[step].sum() - (after - before))
         for leaf_index in range(leaf_count):
@@ -2448,28 +2374,28 @@ def simulate_overflow(topology, rain_mm_h, *, parameters=None, initial_volume_m3
                   "face_net_m3": exchanged_net, "basin_net_internal_m3": basin_net_internal,
                   "basin_gross_internal_m3": basin_gross_internal,
                   "basin_boundary_outflow_m3": basin_boundary_outflow,
-                  "basin_balance_residual_m3": input_volume + basin_net_internal - basin_boundary_outflow - _m4_basin_overflow_np.diff(water, axis=0),
+                  "basin_balance_residual_m3": input_volume + basin_net_internal - basin_boundary_outflow - np.diff(water, axis=0),
                   "engineering_boundary_outflow_m3": boundary_outflow, "balance_residual_m3": balance,
                   "spill_onset_step": onset}
     out_meta = {"schema": "td-original-bed-overflow-event-v2", "algorithm": "synchronous-basin-face-exchange-v2",
                 "topology_identity_sha256": topology["identity_sha256"], "hierarchy_identity_sha256": metadata["hierarchy_identity_sha256"],
-                "source_identity_sha256": metadata["source_identity_sha256"], "parameters": _m4_basin_overflow_asdict(config),
+                "source_identity_sha256": metadata["source_identity_sha256"], "parameters": asdict(config),
                 "steps": steps, "timestep_s": config.timestep_s, "duration_s": config.duration_s,
                 "rain_semantics": "representative runoff input after a fixed runoff coefficient plus uniform baseflow; no atmospheric solver",
                 "spill_semantics": "a face event begins when synchronous source head exceeds its physical sill and destination head",
                 "flux_semantics": "face_net_m3 is signed first-leaf-to-second-leaf volume; basin_net_internal_m3 is positive into a basin; gross exchange is a round-trip diagnostic",
                 "engineering_boundary_semantics": "outflow leaves the finite engineering domain and is not natural outlet evidence",
                 "hydraulic_ready": False, "transient_converged": False, "natural_outlet_verified": False, "publishable": False}
-    result = {"arrays": {key: _m4_basin_overflow_readonly(value) for key, value in arrays_out.items()}, "metadata": out_meta}
-    result["identity_sha256"] = _m4_basin_overflow_identity(result["arrays"], out_meta)
+    result = {"arrays": {key: readonly(value) for key, value in arrays_out.items()}, "metadata": out_meta}
+    result["identity_sha256"] = identity(result["arrays"], out_meta)
     validate_overflow_event(result, topology)
     return result
 
 # --- terrain_pipeline/td_basin_overflow.py:328 ---
 def validate_overflow_event(result, topology):
-    from terrain_pipeline.common_infra import identity as _m4_basin_overflow_identity
+    from terrain_pipeline.common_infra import identity
     arrays, metadata = result["arrays"], result["metadata"]
-    if metadata.get("schema") not in ("td-original-bed-overflow-event-v1", "td-original-bed-overflow-event-v2") or result["identity_sha256"] != _m4_basin_overflow_identity(arrays, metadata):
+    if metadata.get("schema") not in ("td-original-bed-overflow-event-v1", "td-original-bed-overflow-event-v2") or result["identity_sha256"] != identity(arrays, metadata):
         raise ValueError("overflow event identity/schema mismatch")
     if metadata.get("topology_identity_sha256") != topology["identity_sha256"]:
         raise ValueError("overflow event topology identity mismatch")
@@ -2492,22 +2418,22 @@ def validate_overflow_event(result, topology):
                          "basin_balance_residual_m3": (steps, leaves)})
     if any(arrays.get(key) is None or arrays[key].shape != shape for key, shape in expected.items()):
         raise ValueError("overflow event time shape mismatch")
-    if any(not _m4_basin_overflow_np.isfinite(value).all() for value in arrays.values()):
+    if any(not np.isfinite(value).all() for value in arrays.values()):
         raise ValueError("overflow event nonfinite field")
     for flag in ("hydraulic_ready", "transient_converged", "natural_outlet_verified", "publishable"):
         if metadata.get(flag) is not False:
             raise ValueError("overflow diagnostic cannot certify hydraulics or natural outlets")
-    if not _m4_basin_overflow_np.isfinite(arrays["stage_m"]).all() or _m4_basin_overflow_np.any(arrays["volume_m3"] < -1e-8):
+    if not np.isfinite(arrays["stage_m"]).all() or np.any(arrays["volume_m3"] < -1e-8):
         raise ValueError("overflow event negative state")
-    if any(_m4_basin_overflow_np.any(arrays[key] < 0) for key in ("rain_mm_h", "input_volume_m3", "face_volume_m3",
+    if any(np.any(arrays[key] < 0) for key in ("rain_mm_h", "input_volume_m3", "face_volume_m3",
                                                "face_forward_m3", "face_reverse_m3", "engineering_boundary_outflow_m3")):
         raise ValueError("overflow event negative volume")
-    if not _m4_basin_overflow_np.allclose(arrays["face_volume_m3"], arrays["face_forward_m3"] + arrays["face_reverse_m3"], rtol=0, atol=1e-9):
+    if not np.allclose(arrays["face_volume_m3"], arrays["face_forward_m3"] + arrays["face_reverse_m3"], rtol=0, atol=1e-9):
         raise ValueError("overflow event directional face ledger mismatch")
     leaf_lookup = {int(leaf): index for index, leaf in enumerate(topology["arrays"]["leaf_ids"])}
-    expected_net = _m4_basin_overflow_np.zeros((steps, leaves), _m4_basin_overflow_np.float64)
-    expected_gross = _m4_basin_overflow_np.zeros_like(expected_net)
-    expected_boundary = _m4_basin_overflow_np.zeros_like(expected_net)
+    expected_net = np.zeros((steps, leaves), np.float64)
+    expected_gross = np.zeros_like(expected_net)
+    expected_boundary = np.zeros_like(expected_net)
     for face_index, face in enumerate(topology["faces"]):
         first, second = (leaf_lookup[leaf] for leaf in face["leaf_ids"])
         signed = arrays["face_forward_m3"][:, face_index] - arrays["face_reverse_m3"][:, face_index]
@@ -2518,32 +2444,32 @@ def validate_overflow_event(result, topology):
         expected_gross[:, second] += gross
     for boundary_index, boundary in enumerate(topology["engineering_boundaries"]):
         expected_boundary[:, leaf_lookup[boundary["leaf_id"]]] += arrays["engineering_boundary_outflow_m3"][:, boundary_index]
-    local_residual = arrays["input_volume_m3"] + expected_net - expected_boundary - _m4_basin_overflow_np.diff(arrays["volume_m3"], axis=0)
-    if _m4_basin_overflow_np.any(_m4_basin_overflow_np.abs(local_residual) > 1e-7):
+    local_residual = arrays["input_volume_m3"] + expected_net - expected_boundary - np.diff(arrays["volume_m3"], axis=0)
+    if np.any(np.abs(local_residual) > 1e-7):
         raise ValueError("overflow event basin storage closure failed")
-    global_residual = arrays["input_volume_m3"].sum(axis=1) - expected_boundary.sum(axis=1) - _m4_basin_overflow_np.diff(arrays["volume_m3"].sum(axis=1))
-    if not _m4_basin_overflow_np.allclose(global_residual, arrays["balance_residual_m3"], rtol=0, atol=1e-7):
+    global_residual = arrays["input_volume_m3"].sum(axis=1) - expected_boundary.sum(axis=1) - np.diff(arrays["volume_m3"].sum(axis=1))
+    if not np.allclose(global_residual, arrays["balance_residual_m3"], rtol=0, atol=1e-7):
         raise ValueError("overflow event saved global residual mismatch")
     if metadata.get("schema") == "td-original-bed-overflow-event-v2":
-        if not _m4_basin_overflow_np.allclose(arrays["face_net_m3"], arrays["face_forward_m3"] - arrays["face_reverse_m3"], rtol=0, atol=1e-9):
+        if not np.allclose(arrays["face_net_m3"], arrays["face_forward_m3"] - arrays["face_reverse_m3"], rtol=0, atol=1e-9):
             raise ValueError("overflow event net face ledger mismatch")
-        if not _m4_basin_overflow_np.allclose(arrays["basin_net_internal_m3"], expected_net, rtol=0, atol=1e-9):
+        if not np.allclose(arrays["basin_net_internal_m3"], expected_net, rtol=0, atol=1e-9):
             raise ValueError("overflow event basin net ledger mismatch")
-        if not _m4_basin_overflow_np.allclose(arrays["basin_gross_internal_m3"], expected_gross, rtol=0, atol=1e-9):
+        if not np.allclose(arrays["basin_gross_internal_m3"], expected_gross, rtol=0, atol=1e-9):
             raise ValueError("overflow event basin gross ledger mismatch")
-        if not _m4_basin_overflow_np.allclose(arrays["basin_boundary_outflow_m3"], expected_boundary, rtol=0, atol=1e-9):
+        if not np.allclose(arrays["basin_boundary_outflow_m3"], expected_boundary, rtol=0, atol=1e-9):
             raise ValueError("overflow event basin boundary ledger mismatch")
-        if not _m4_basin_overflow_np.allclose(arrays["basin_balance_residual_m3"], local_residual, rtol=0, atol=1e-9):
+        if not np.allclose(arrays["basin_balance_residual_m3"], local_residual, rtol=0, atol=1e-9):
             raise ValueError("overflow event basin residual mismatch")
-    if not _m4_basin_overflow_np.issubdtype(arrays["spill_onset_step"].dtype, _m4_basin_overflow_np.integer):
+    if not np.issubdtype(arrays["spill_onset_step"].dtype, np.integer):
         raise ValueError("overflow event onset must be integer")
     active = arrays["face_volume_m3"] > 0
-    expected_onset = _m4_basin_overflow_np.where(active.any(axis=0), active.argmax(axis=0), -1) if faces else _m4_basin_overflow_np.empty(0, _m4_basin_overflow_np.int64)
-    if not _m4_basin_overflow_np.array_equal(arrays["spill_onset_step"], expected_onset):
+    expected_onset = np.where(active.any(axis=0), active.argmax(axis=0), -1) if faces else np.empty(0, np.int64)
+    if not np.array_equal(arrays["spill_onset_step"], expected_onset):
         raise ValueError("overflow event onset differs from actual exchange")
-    if _m4_basin_overflow_np.any(arrays["spill_onset_step"] < -1) or _m4_basin_overflow_np.any(arrays["spill_onset_step"] >= steps):
+    if np.any(arrays["spill_onset_step"] < -1) or np.any(arrays["spill_onset_step"] >= steps):
         raise ValueError("overflow event onset index invalid")
-    if _m4_basin_overflow_np.any(_m4_basin_overflow_np.abs(arrays["balance_residual_m3"]) > 1e-7):
+    if np.any(np.abs(arrays["balance_residual_m3"]) > 1e-7):
         raise ValueError("overflow event water ledger failed")
     return True
 
@@ -2555,15 +2481,15 @@ def _topology_payload(result):
 
 # --- terrain_pipeline/td_basin_overflow.py:415 ---
 def add_saved_overflow_accounting(event, topology):
-    from terrain_pipeline.common_infra import identity as _m4_basin_overflow_identity
-    from terrain_pipeline.common_infra import readonly as _m4_basin_overflow_readonly
+    from terrain_pipeline.common_infra import identity
+    from terrain_pipeline.common_infra import readonly
     validate_overflow_event(event, topology)
     arrays = dict(event["arrays"])
     steps = event["metadata"]["steps"]
     leaf_lookup = {int(leaf): index for index, leaf in enumerate(topology["arrays"]["leaf_ids"])}
-    net = _m4_basin_overflow_np.zeros((steps, len(leaf_lookup)), _m4_basin_overflow_np.float64)
-    gross = _m4_basin_overflow_np.zeros_like(net)
-    boundary = _m4_basin_overflow_np.zeros_like(net)
+    net = np.zeros((steps, len(leaf_lookup)), np.float64)
+    gross = np.zeros_like(net)
+    boundary = np.zeros_like(net)
     signed = arrays["face_forward_m3"] - arrays["face_reverse_m3"]
     for face_index, face in enumerate(topology["faces"]):
         first, second = (leaf_lookup[leaf] for leaf in face["leaf_ids"])
@@ -2575,12 +2501,12 @@ def add_saved_overflow_accounting(event, topology):
         boundary[:, leaf_lookup[face["leaf_id"]]] += arrays["engineering_boundary_outflow_m3"][:, boundary_index]
     arrays.update(face_net_m3=signed, basin_net_internal_m3=net, basin_gross_internal_m3=gross,
                   basin_boundary_outflow_m3=boundary,
-                  basin_balance_residual_m3=arrays["input_volume_m3"] + net - boundary - _m4_basin_overflow_np.diff(arrays["volume_m3"], axis=0))
+                  basin_balance_residual_m3=arrays["input_volume_m3"] + net - boundary - np.diff(arrays["volume_m3"], axis=0))
     metadata = dict(event["metadata"], schema="td-original-bed-overflow-event-v2",
                     algorithm="synchronous-basin-face-exchange-v2",
                     flux_semantics="face_net_m3 is signed first-leaf-to-second-leaf volume; basin_net_internal_m3 is positive into a basin; gross exchange is a round-trip diagnostic")
-    result = {"arrays": {key: _m4_basin_overflow_readonly(value) for key, value in arrays.items()}, "metadata": metadata}
-    result["identity_sha256"] = _m4_basin_overflow_identity(result["arrays"], metadata)
+    result = {"arrays": {key: readonly(value) for key, value in arrays.items()}, "metadata": metadata}
+    result["identity_sha256"] = identity(result["arrays"], metadata)
     validate_overflow_event(result, topology)
     return result
 
@@ -2590,42 +2516,42 @@ def _topology_identity(result):
 
 # --- terrain_pipeline/td_basin_overflow.py:448 ---
 def save_overflow_topology(result, path):
-    from terrain_pipeline.common_infra import publish_bytes as _m4_basin_overflow_publish_bytes
+    from terrain_pipeline.common_infra import publish_bytes
     payload = _topology_payload(result)
     if _hash(payload) != result["identity_sha256"]:
         raise ValueError("topology identity mismatch")
     payload["identity_sha256"] = result["identity_sha256"]
-    _m4_basin_overflow_publish_bytes(path, _m4_basin_overflow_json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode())
+    publish_bytes(path, json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode())
 
 # --- terrain_pipeline/td_basin_overflow.py:456 ---
 def load_overflow_topology(path, *, expected_sha256, expected_identity):
-    from terrain_pipeline.common_infra import file_sha256 as _m4_basin_overflow_file_sha256
-    from terrain_pipeline.common_infra import readonly as _m4_basin_overflow_readonly
-    path = _m4_basin_overflow_Path(path)
-    if _m4_basin_overflow_file_sha256(path) != expected_sha256:
+    from terrain_pipeline.common_infra import file_sha256
+    from terrain_pipeline.common_infra import readonly
+    path = Path(path)
+    if file_sha256(path) != expected_sha256:
         raise ValueError("overflow topology SHA mismatch")
-    payload = _m4_basin_overflow_json.loads(path.read_bytes())
+    payload = json.loads(path.read_bytes())
     digest = payload.pop("identity_sha256", None)
     if digest != expected_identity or _hash(payload) != digest:
         raise ValueError("overflow topology identity mismatch")
-    arrays = {key: _m4_basin_overflow_readonly(_m4_basin_overflow_np.asarray(value)) for key, value in payload["arrays"].items()}
+    arrays = {key: readonly(np.asarray(value)) for key, value in payload["arrays"].items()}
     return {"arrays": arrays, "metadata": payload["metadata"], "faces": payload["faces"],
             "engineering_boundaries": payload["engineering_boundaries"], "identity_sha256": digest}
 
 # --- terrain_pipeline/td_basin_overflow.py:469 ---
 def save_overflow_event(result, path):
-    from terrain_pipeline.common_infra import publish_bytes as _m4_basin_overflow_publish_bytes
+    from terrain_pipeline.common_infra import publish_bytes
     payload = {"schema": "td-original-bed-overflow-event-json-v1", "metadata": result["metadata"],
                "arrays": {key: value.tolist() for key, value in result["arrays"].items()},
                "identity_sha256": result["identity_sha256"]}
-    _m4_basin_overflow_publish_bytes(path, _m4_basin_overflow_json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode())
+    publish_bytes(path, json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False).encode())
 
 # --- terrain_pipeline/td_basin_overflow.py:476 ---
 def load_overflow_event(path, *, expected_sha256, expected_identity, topology):
-    from terrain_pipeline.common_infra import file_sha256 as _m4_basin_overflow_file_sha256
-    from terrain_pipeline.common_infra import readonly as _m4_basin_overflow_readonly
-    path = _m4_basin_overflow_Path(path)
-    if path.stat().st_size > 128 * 1024 * 1024 or _m4_basin_overflow_file_sha256(path) != expected_sha256:
+    from terrain_pipeline.common_infra import file_sha256
+    from terrain_pipeline.common_infra import readonly
+    path = Path(path)
+    if path.stat().st_size > 128 * 1024 * 1024 or file_sha256(path) != expected_sha256:
         raise ValueError("overflow event hash/budget mismatch")
 
     def pairs(items):
@@ -2639,13 +2565,13 @@ def load_overflow_event(path, *, expected_sha256, expected_identity, topology):
     def reject_constant(value):
         raise ValueError("nonfinite JSON value")
 
-    payload = _m4_basin_overflow_json.loads(path.read_bytes(), object_pairs_hook=pairs, parse_constant=reject_constant)
+    payload = json.loads(path.read_bytes(), object_pairs_hook=pairs, parse_constant=reject_constant)
     if payload.get("schema") != "td-original-bed-overflow-event-json-v1":
         raise ValueError("overflow event schema mismatch")
     digest = payload.get("identity_sha256")
     if digest != expected_identity:
         raise ValueError("overflow event identity pin mismatch")
-    arrays = {key: _m4_basin_overflow_readonly(_m4_basin_overflow_np.asarray(value, dtype=_m4_basin_overflow_np.float64 if key != "spill_onset_step" else _m4_basin_overflow_np.int64))
+    arrays = {key: readonly(np.asarray(value, dtype=np.float64 if key != "spill_onset_step" else np.int64))
               for key, value in payload["arrays"].items()}
     result = {"arrays": arrays, "metadata": payload["metadata"], "identity_sha256": digest}
     validate_overflow_event(result, topology)
@@ -2668,39 +2594,39 @@ class _ReservoirSystem:
         self.levels = arrays["curve_level_m"]
         self.areas = arrays["curve_area_m2"]
         self.bottom = self.levels[self.offsets[:-1]]
-        self.curve_owner = _m4_basin_overflow_implicit_np.repeat(_m4_basin_overflow_implicit_np.arange(self.count), _m4_basin_overflow_implicit_np.diff(self.offsets))
+        self.curve_owner = np.repeat(np.arange(self.count), np.diff(self.offsets))
         self.relative_levels = self.levels - self.bottom[self.curve_owner]
         lookup = {int(leaf): index for index, leaf in enumerate(arrays["leaf_ids"])}
-        self.first = _m4_basin_overflow_implicit_np.array([lookup[face["leaf_ids"][0]] for face in topology["faces"]], _m4_basin_overflow_implicit_np.int64)
-        self.second = _m4_basin_overflow_implicit_np.array([lookup[face["leaf_ids"][1]] for face in topology["faces"]], _m4_basin_overflow_implicit_np.int64)
-        sill = _m4_basin_overflow_implicit_np.array([face["sill_m"] for face in topology["faces"]])
+        self.first = np.array([lookup[face["leaf_ids"][0]] for face in topology["faces"]], np.int64)
+        self.second = np.array([lookup[face["leaf_ids"][1]] for face in topology["faces"]], np.int64)
+        sill = np.array([face["sill_m"] for face in topology["faces"]])
         self.first_sill = sill - self.bottom[self.first]
         self.second_sill = sill - self.bottom[self.second]
         self.conductance = config.face_conductance_m_s * float(topology["metadata"]["spacing_m"])
-        self.boundary_leaf = _m4_basin_overflow_implicit_np.array([lookup[face["leaf_id"]] for face in topology["engineering_boundaries"]], _m4_basin_overflow_implicit_np.int64)
-        self.boundary_sill = _m4_basin_overflow_implicit_np.array([face["sill_m"] for face in topology["engineering_boundaries"]]) - self.bottom[self.boundary_leaf]
-        self.boundary_conductance = config.boundary_conductance_m_s * _m4_basin_overflow_implicit_np.array([face["width_m"] for face in topology["engineering_boundaries"]])
-        self.diagonal = _m4_basin_overflow_implicit_np.arange(self.count)
-        self.rows = _m4_basin_overflow_implicit_np.concatenate((self.diagonal, self.first, self.second, self.first, self.second, self.boundary_leaf))
-        self.columns = _m4_basin_overflow_implicit_np.concatenate((self.diagonal, self.first, self.second, self.second, self.first, self.boundary_leaf))
+        self.boundary_leaf = np.array([lookup[face["leaf_id"]] for face in topology["engineering_boundaries"]], np.int64)
+        self.boundary_sill = np.array([face["sill_m"] for face in topology["engineering_boundaries"]]) - self.bottom[self.boundary_leaf]
+        self.boundary_conductance = config.boundary_conductance_m_s * np.array([face["width_m"] for face in topology["engineering_boundaries"]])
+        self.diagonal = np.arange(self.count)
+        self.rows = np.concatenate((self.diagonal, self.first, self.second, self.first, self.second, self.boundary_leaf))
+        self.columns = np.concatenate((self.diagonal, self.first, self.second, self.second, self.first, self.boundary_leaf))
 
     def depth_at(self, volumes):
-        return _m4_basin_overflow_implicit_np.array([_stage_at(volumes[index], self.levels[self.offsets[index]:self.offsets[index + 1]],
+        return np.array([_stage_at(volumes[index], self.levels[self.offsets[index]:self.offsets[index + 1]],
                                    self.areas[self.offsets[index]:self.offsets[index + 1]]) - self.bottom[index]
                          for index in range(self.count)])
 
     def evaluate(self, depth):
         excess = depth[self.curve_owner] - self.relative_levels
-        volumes = _m4_basin_overflow_implicit_np.bincount(self.curve_owner, weights=self.areas * _m4_basin_overflow_implicit_np.maximum(excess, 0.), minlength=self.count)
-        wet_area = _m4_basin_overflow_implicit_np.bincount(self.curve_owner, weights=self.areas * (excess >= 0.), minlength=self.count)
+        volumes = np.bincount(self.curve_owner, weights=self.areas * np.maximum(excess, 0.), minlength=self.count)
+        wet_area = np.bincount(self.curve_owner, weights=self.areas * (excess >= 0.), minlength=self.count)
         first_head = depth[self.first] - self.first_sill
         second_head = depth[self.second] - self.second_sill
-        flux = self.conductance * (_m4_basin_overflow_implicit_np.maximum(first_head, 0.) - _m4_basin_overflow_implicit_np.maximum(second_head, 0.))
+        flux = self.conductance * (np.maximum(first_head, 0.) - np.maximum(second_head, 0.))
         boundary_head = depth[self.boundary_leaf] - self.boundary_sill
-        boundary_flux = self.boundary_conductance * _m4_basin_overflow_implicit_np.maximum(boundary_head, 0.)
-        outflow = (_m4_basin_overflow_implicit_np.bincount(self.first, weights=flux, minlength=self.count)
-                   - _m4_basin_overflow_implicit_np.bincount(self.second, weights=flux, minlength=self.count)
-                   + _m4_basin_overflow_implicit_np.bincount(self.boundary_leaf, weights=boundary_flux, minlength=self.count))
+        boundary_flux = self.boundary_conductance * np.maximum(boundary_head, 0.)
+        outflow = (np.bincount(self.first, weights=flux, minlength=self.count)
+                   - np.bincount(self.second, weights=flux, minlength=self.count)
+                   + np.bincount(self.boundary_leaf, weights=boundary_flux, minlength=self.count))
         return volumes, wet_area, flux, boundary_flux, outflow, first_head, second_head, boundary_head
 
     def advance(self, previous, supplied, previous_depth, dt_s):
@@ -2708,28 +2634,28 @@ class _ReservoirSystem:
         for iteration in range(80):
             volume, wet_area, flux, boundary_flux, outflow, first_head, second_head, boundary_head = self.evaluate(depth)
             residual = volume - previous - supplied + dt_s * outflow
-            norm = float(_m4_basin_overflow_implicit_np.max(_m4_basin_overflow_implicit_np.abs(residual)))
-            merit = float(_m4_basin_overflow_implicit_np.sum(_m4_basin_overflow_implicit_np.abs(residual)))
+            norm = float(np.max(np.abs(residual)))
+            merit = float(np.sum(np.abs(residual)))
             if norm <= 2e-9 and abs(float(residual.sum())) <= 2e-8:
                 conservative = previous + supplied - dt_s * outflow
-                if _m4_basin_overflow_implicit_np.any(conservative < -1e-8):
+                if np.any(conservative < -1e-8):
                     raise ValueError("implicit reservoir negative inventory")
-                return _m4_basin_overflow_implicit_np.maximum(conservative, 0.), depth, dt_s * flux, dt_s * boundary_flux, iteration + 1, norm
+                return np.maximum(conservative, 0.), depth, dt_s * flux, dt_s * boundary_flux, iteration + 1, norm
             first_derivative = dt_s * self.conductance * (first_head >= 0.)
             second_derivative = dt_s * self.conductance * (second_head >= 0.)
-            values = _m4_basin_overflow_implicit_np.concatenate((wet_area, first_derivative, second_derivative,
+            values = np.concatenate((wet_area, first_derivative, second_derivative,
                                      -second_derivative, -first_derivative,
                                      dt_s * self.boundary_conductance * (boundary_head >= 0.)))
-            jacobian = _m4_basin_overflow_implicit_coo_matrix((values, (self.rows, self.columns)), shape=(self.count, self.count)).tocsc()
-            update = _m4_basin_overflow_implicit_spsolve(jacobian, -residual)
-            if not _m4_basin_overflow_implicit_np.isfinite(update).all():
+            jacobian = coo_matrix((values, (self.rows, self.columns)), shape=(self.count, self.count)).tocsc()
+            update = spsolve(jacobian, -residual)
+            if not np.isfinite(update).all():
                 raise ValueError("implicit reservoir nonfinite Newton update")
             scale = 1.0
             for attempt in range(32):
-                candidate = _m4_basin_overflow_implicit_np.maximum(depth + scale * update, 0.)
+                candidate = np.maximum(depth + scale * update, 0.)
                 candidate_volume, _, _, _, candidate_outflow, *_ = self.evaluate(candidate)
                 candidate_residual = candidate_volume - previous - supplied + dt_s * candidate_outflow
-                if _m4_basin_overflow_implicit_np.sum(_m4_basin_overflow_implicit_np.abs(candidate_residual)) <= merit * (1. - 1e-4 * scale) + 2e-10:
+                if np.sum(np.abs(candidate_residual)) <= merit * (1. - 1e-4 * scale) + 2e-10:
                     depth = candidate
                     break
                 scale *= .5
@@ -2739,24 +2665,24 @@ class _ReservoirSystem:
 
 # --- terrain_pipeline/td_basin_overflow_implicit.py:100 ---
 def simulate_stable_overflow(topology, rain_mm_h, *, parameters, substep_s=300.0, initial_volume_m3=None):
-    from terrain_pipeline.common_infra import identity as _m4_basin_overflow_implicit_identity
-    from terrain_pipeline.common_infra import readonly as _m4_basin_overflow_implicit_readonly
+    from terrain_pipeline.common_infra import identity
+    from terrain_pipeline.common_infra import readonly
     if not isinstance(parameters, OverflowParameters):
         raise ValueError("OverflowParameters required")
-    if (type(substep_s) not in (int, float) or not _m4_basin_overflow_implicit_math.isfinite(substep_s) or substep_s <= 0
+    if (type(substep_s) not in (int, float) or not math.isfinite(substep_s) or substep_s <= 0
             or parameters.timestep_s / substep_s != int(parameters.timestep_s / substep_s)):
         raise ValueError("output interval must contain integer positive implicit substeps")
     steps = int(parameters.duration_s / parameters.timestep_s)
     substeps = int(parameters.timestep_s / substep_s)
     if steps * substeps > OVERFLOW_MAX_STEPS:
         raise ValueError("implicit reservoir step budget exceeded")
-    rain = _m4_basin_overflow_implicit_np.asarray(rain_mm_h, _m4_basin_overflow_implicit_np.float64)
-    if rain.shape != (steps,) or not _m4_basin_overflow_implicit_np.isfinite(rain).all() or _m4_basin_overflow_implicit_np.any(rain < 0.):
+    rain = np.asarray(rain_mm_h, np.float64)
+    if rain.shape != (steps,) or not np.isfinite(rain).all() or np.any(rain < 0.):
         raise ValueError("invalid implicit reservoir rain vector")
     system = _ReservoirSystem(topology, parameters)
     count = system.count
-    volumes = _m4_basin_overflow_implicit_np.zeros(count) if initial_volume_m3 is None else _m4_basin_overflow_implicit_np.asarray(initial_volume_m3, _m4_basin_overflow_implicit_np.float64).copy()
-    if volumes.shape != (count,) or not _m4_basin_overflow_implicit_np.isfinite(volumes).all() or _m4_basin_overflow_implicit_np.any(volumes < 0.):
+    volumes = np.zeros(count) if initial_volume_m3 is None else np.asarray(initial_volume_m3, np.float64).copy()
+    if volumes.shape != (count,) or not np.isfinite(volumes).all() or np.any(volumes < 0.):
         raise ValueError("invalid implicit initial inventory")
     faces, boundaries = len(system.first), len(system.boundary_leaf)
     shapes = {"rain_mm_h": (steps,), "stage_m": (steps + 1, count), "volume_m3": (steps + 1, count),
@@ -2767,9 +2693,9 @@ def simulate_stable_overflow(topology, rain_mm_h, *, parameters, substep_s=300.0
               "engineering_boundary_outflow_m3": (steps, boundaries), "balance_residual_m3": (steps,),
               "face_forward_active_s": (steps, faces), "face_reverse_active_s": (steps, faces),
               "newton_max_residual_m3": (steps,), "newton_iterations": (steps,)}
-    if sum(_m4_basin_overflow_implicit_math.prod(shape) * 8 for shape in shapes.values()) > IMPLICIT_MAX_ARRAY_BYTES:
+    if sum(math.prod(shape) * 8 for shape in shapes.values()) > IMPLICIT_MAX_ARRAY_BYTES:
         raise ValueError("implicit saved array byte budget exceeded")
-    arrays = {name: _m4_basin_overflow_implicit_np.zeros(shape, _m4_basin_overflow_implicit_np.float64) for name, shape in shapes.items()}
+    arrays = {name: np.zeros(shape, np.float64) for name, shape in shapes.items()}
     arrays["rain_mm_h"] = rain.copy()
     depth = system.depth_at(volumes)
     arrays["stage_m"][0] = system.bottom + depth
@@ -2783,8 +2709,8 @@ def simulate_stable_overflow(topology, rain_mm_h, *, parameters, substep_s=300.0
                 volumes, depth, signed, exported, iterations, residual = system.advance(volumes, supplied, depth, substep_s)
             except ValueError as error:
                 raise ValueError(f"implicit interval={step}, substep={substep}: {error}") from error
-            arrays["face_forward_m3"][step] += _m4_basin_overflow_implicit_np.maximum(signed, 0.)
-            arrays["face_reverse_m3"][step] += _m4_basin_overflow_implicit_np.maximum(-signed, 0.)
+            arrays["face_forward_m3"][step] += np.maximum(signed, 0.)
+            arrays["face_reverse_m3"][step] += np.maximum(-signed, 0.)
             arrays["face_forward_active_s"][step] += (signed > 0.) * substep_s
             arrays["face_reverse_active_s"][step] += (signed < 0.) * substep_s
             arrays["engineering_boundary_outflow_m3"][step] += exported
@@ -2801,24 +2727,24 @@ def simulate_stable_overflow(topology, rain_mm_h, *, parameters, substep_s=300.0
         arrays["basin_gross_internal_m3"][:, second] += arrays["face_volume_m3"][:, face_index]
     for boundary_index, leaf in enumerate(system.boundary_leaf):
         arrays["basin_boundary_outflow_m3"][:, leaf] += arrays["engineering_boundary_outflow_m3"][:, boundary_index]
-    arrays["basin_balance_residual_m3"] = arrays["input_volume_m3"] + arrays["basin_net_internal_m3"] - arrays["basin_boundary_outflow_m3"] - _m4_basin_overflow_implicit_np.diff(arrays["volume_m3"], axis=0)
-    arrays["balance_residual_m3"] = arrays["input_volume_m3"].sum(axis=1) - arrays["engineering_boundary_outflow_m3"].sum(axis=1) - _m4_basin_overflow_implicit_np.diff(arrays["volume_m3"].sum(axis=1))
+    arrays["basin_balance_residual_m3"] = arrays["input_volume_m3"] + arrays["basin_net_internal_m3"] - arrays["basin_boundary_outflow_m3"] - np.diff(arrays["volume_m3"], axis=0)
+    arrays["balance_residual_m3"] = arrays["input_volume_m3"].sum(axis=1) - arrays["engineering_boundary_outflow_m3"].sum(axis=1) - np.diff(arrays["volume_m3"].sum(axis=1))
     active = arrays["face_volume_m3"] > 0.
-    arrays["spill_onset_step"] = _m4_basin_overflow_implicit_np.where(active.any(axis=0), active.argmax(axis=0), -1).astype(_m4_basin_overflow_implicit_np.int64) if faces else _m4_basin_overflow_implicit_np.empty(0, _m4_basin_overflow_implicit_np.int64)
-    arrays["spill_last_active_step"] = _m4_basin_overflow_implicit_np.where(active.any(axis=0), steps - 1 - active[::-1].argmax(axis=0), -1).astype(_m4_basin_overflow_implicit_np.int64) if faces else _m4_basin_overflow_implicit_np.empty(0, _m4_basin_overflow_implicit_np.int64)
+    arrays["spill_onset_step"] = np.where(active.any(axis=0), active.argmax(axis=0), -1).astype(np.int64) if faces else np.empty(0, np.int64)
+    arrays["spill_last_active_step"] = np.where(active.any(axis=0), steps - 1 - active[::-1].argmax(axis=0), -1).astype(np.int64) if faces else np.empty(0, np.int64)
     metadata = {"schema": "td-original-bed-overflow-event-v2", "algorithm": STABLE_OVERFLOW_ALGORITHM,
                 "topology_identity_sha256": topology["identity_sha256"],
                 "hierarchy_identity_sha256": topology["metadata"]["hierarchy_identity_sha256"],
                 "source_identity_sha256": topology["metadata"]["source_identity_sha256"],
-                "parameters": _m4_basin_overflow_implicit_asdict(parameters), "steps": steps, "timestep_s": parameters.timestep_s,
+                "parameters": asdict(parameters), "steps": steps, "timestep_s": parameters.timestep_s,
                 "duration_s": parameters.duration_s, "implicit_substep_s": substep_s,
                 "integration": "backward Euler; coupled semismooth Newton with SciPy sparse linear solve; no explicit donor-emptying limiter",
                 "flux_law": "same original law: conductance*(positive first head above sill - positive second head above sill)",
                 "rain_semantics": "fixed runoff coefficient plus uniform baseflow, not four-store hydrology",
                 "activity_semantics": "end-of-substep flux quadrature support; output-resolution first/last active steps are not exact threshold crossing times",
                 "hydraulic_ready": False, "transient_converged": False, "natural_outlet_verified": False, "publishable": False}
-    result = {"arrays": {name: _m4_basin_overflow_implicit_readonly(value) for name, value in arrays.items()}, "metadata": metadata}
-    result["identity_sha256"] = _m4_basin_overflow_implicit_identity(result["arrays"], metadata)
+    result = {"arrays": {name: readonly(value) for name, value in arrays.items()}, "metadata": metadata}
+    result["identity_sha256"] = identity(result["arrays"], metadata)
     validate_stable_overflow(result, topology)
     return result
 
@@ -2835,28 +2761,28 @@ def validate_stable_overflow(event, topology):
             or config.timestep_s / metadata["implicit_substep_s"] != int(config.timestep_s / metadata["implicit_substep_s"])):
         raise ValueError("stable overflow time contract mismatch")
     for name, volume_name in (("face_forward_active_s", "face_forward_m3"), ("face_reverse_active_s", "face_reverse_m3")):
-        if (arrays[name].shape != arrays[volume_name].shape or _m4_basin_overflow_implicit_np.any(arrays[name] < 0.)
-                or _m4_basin_overflow_implicit_np.any(arrays[name] > config.timestep_s) or not _m4_basin_overflow_implicit_np.array_equal(arrays[name] > 0., arrays[volume_name] > 0.)):
+        if (arrays[name].shape != arrays[volume_name].shape or np.any(arrays[name] < 0.)
+                or np.any(arrays[name] > config.timestep_s) or not np.array_equal(arrays[name] > 0., arrays[volume_name] > 0.)):
             raise ValueError("stable overflow activity mismatch")
-    if _m4_basin_overflow_implicit_np.any(arrays["face_forward_active_s"] + arrays["face_reverse_active_s"] > config.timestep_s):
+    if np.any(arrays["face_forward_active_s"] + arrays["face_reverse_active_s"] > config.timestep_s):
         raise ValueError("stable overflow bidirectional activity exceeds interval")
     active = arrays["face_volume_m3"] > 0.
-    expected_last = _m4_basin_overflow_implicit_np.where(active.any(axis=0), metadata["steps"] - 1 - active[::-1].argmax(axis=0), -1) if active.shape[1] else _m4_basin_overflow_implicit_np.empty(0, _m4_basin_overflow_implicit_np.int64)
-    if not _m4_basin_overflow_implicit_np.array_equal(arrays["spill_last_active_step"], expected_last):
+    expected_last = np.where(active.any(axis=0), metadata["steps"] - 1 - active[::-1].argmax(axis=0), -1) if active.shape[1] else np.empty(0, np.int64)
+    if not np.array_equal(arrays["spill_last_active_step"], expected_last):
         raise ValueError("stable overflow last active index mismatch")
-    if _m4_basin_overflow_implicit_np.any(arrays["newton_max_residual_m3"] > 2e-9):
+    if np.any(arrays["newton_max_residual_m3"] > 2e-9):
         raise ValueError("stable overflow nonlinear closure failed")
     return True
 
 # --- terrain_pipeline/td_basin_overflow_implicit.py:209 ---
 def save_stable_overflow(event, path, topology):
-    from terrain_pipeline.common_infra import save_bundle as _m4_basin_overflow_implicit_save_bundle
-    _m4_basin_overflow_implicit_save_bundle(path, event, validator=lambda result: validate_stable_overflow(result, topology))
+    from terrain_pipeline.common_infra import save_bundle
+    save_bundle(path, event, validator=lambda result: validate_stable_overflow(result, topology))
 
 # --- terrain_pipeline/td_basin_overflow_implicit.py:213 ---
 def load_stable_overflow(path, *, expected_sha256, expected_identity, topology):
-    from terrain_pipeline.common_infra import load_bundle as _m4_basin_overflow_implicit_load_bundle
-    event = _m4_basin_overflow_implicit_load_bundle(_m4_basin_overflow_implicit_Path(path), expected_sha256=expected_sha256,
+    from terrain_pipeline.common_infra import load_bundle
+    event = load_bundle(Path(path), expected_sha256=expected_sha256,
                         validator=lambda result: validate_stable_overflow(result, topology), max_bytes=IMPLICIT_MAX_ARRAY_BYTES)
     if event["identity_sha256"] != expected_identity:
         raise ValueError("stable overflow external identity mismatch")
@@ -2866,13 +2792,13 @@ def load_stable_overflow(path, *, expected_sha256, expected_identity, topology):
 RADAU_OVERFLOW_ALGORITHM = "radau-conservative-original-bed-basin-face-exchange-v5"
 
 # --- terrain_pipeline/td_basin_overflow_radau.py:18 ---
-RADAU_WEIGHTS = _m4_basin_overflow_radau_np.array([(16. - _m4_basin_overflow_radau_math.sqrt(6.)) / 36., (16. + _m4_basin_overflow_radau_math.sqrt(6.)) / 36., 1. / 9.])
+RADAU_WEIGHTS = np.array([(16. - math.sqrt(6.)) / 36., (16. + math.sqrt(6.)) / 36., 1. / 9.])
 
 # --- terrain_pipeline/td_basin_overflow_radau.py:22 ---
-@_m4_basin_overflow_radau_njit(cache=True)
+@njit(cache=True)
 def _invert_curves(volumes, offsets, relative_levels, capacities, cumulative_area):
-    depth = _m4_basin_overflow_radau_np.empty(len(volumes), _m4_basin_overflow_radau_np.float64)
-    area = _m4_basin_overflow_radau_np.empty(len(volumes), _m4_basin_overflow_radau_np.float64)
+    depth = np.empty(len(volumes), np.float64)
+    area = np.empty(len(volumes), np.float64)
     for leaf in range(len(volumes)):
         start, end = offsets[leaf], offsets[leaf + 1]
         lower, upper = start, end
@@ -2894,13 +2820,13 @@ class _IntegratedExchange:
         system = self.system
         self.count, self.faces, self.boundaries = system.count, len(system.first), len(system.boundary_leaf)
         self.size = self.count + 2 * self.faces + self.boundaries
-        self.capacities = _m4_basin_overflow_radau_np.zeros_like(system.areas)
-        self.cumulative_area = _m4_basin_overflow_radau_np.zeros_like(system.areas)
+        self.capacities = np.zeros_like(system.areas)
+        self.cumulative_area = np.zeros_like(system.areas)
         for start, end in zip(system.offsets[:-1], system.offsets[1:]):
-            self.cumulative_area[start:end] = _m4_basin_overflow_radau_np.cumsum(system.areas[start:end])
+            self.cumulative_area[start:end] = np.cumsum(system.areas[start:end])
             self.capacities[start:end] = (system.relative_levels[start:end] * self.cumulative_area[start:end]
-                                          - _m4_basin_overflow_radau_np.cumsum(system.relative_levels[start:end] * system.areas[start:end]))
-        self.supply_rate = _m4_basin_overflow_radau_np.zeros(self.count)
+                                          - np.cumsum(system.relative_levels[start:end] * system.areas[start:end]))
+        self.supply_rate = np.zeros(self.count)
 
     def fields(self, values):
         system = self.system
@@ -2909,17 +2835,17 @@ class _IntegratedExchange:
         first_head = depth[system.first] - system.first_sill
         second_head = depth[system.second] - system.second_sill
         boundary_head = depth[system.boundary_leaf] - system.boundary_sill
-        signed = system.conductance * (_m4_basin_overflow_radau_np.maximum(first_head, 0.) - _m4_basin_overflow_radau_np.maximum(second_head, 0.))
-        boundary = system.boundary_conductance * _m4_basin_overflow_radau_np.maximum(boundary_head, 0.)
+        signed = system.conductance * (np.maximum(first_head, 0.) - np.maximum(second_head, 0.))
+        boundary = system.boundary_conductance * np.maximum(boundary_head, 0.)
         return depth, area, first_head, second_head, boundary_head, signed, boundary
 
     def rhs(self, time_s, values):
         system = self.system
         _, _, _, _, _, signed, boundary = self.fields(values)
-        inventory_rate = (self.supply_rate - _m4_basin_overflow_radau_np.bincount(system.first, weights=signed, minlength=self.count)
-                          + _m4_basin_overflow_radau_np.bincount(system.second, weights=signed, minlength=self.count)
-                          - _m4_basin_overflow_radau_np.bincount(system.boundary_leaf, weights=boundary, minlength=self.count))
-        return _m4_basin_overflow_radau_np.concatenate((inventory_rate, _m4_basin_overflow_radau_np.maximum(signed, 0.), _m4_basin_overflow_radau_np.maximum(-signed, 0.), boundary))
+        inventory_rate = (self.supply_rate - np.bincount(system.first, weights=signed, minlength=self.count)
+                          + np.bincount(system.second, weights=signed, minlength=self.count)
+                          - np.bincount(system.boundary_leaf, weights=boundary, minlength=self.count))
+        return np.concatenate((inventory_rate, np.maximum(signed, 0.), np.maximum(-signed, 0.), boundary))
 
     def jacobian(self, time_s, values):
         system = self.system
@@ -2927,34 +2853,34 @@ class _IntegratedExchange:
         first = system.conductance * (first_head > 0.) / area[system.first]
         second = system.conductance * (second_head > 0.) / area[system.second]
         boundary = system.boundary_conductance * (boundary_head > 0.) / area[system.boundary_leaf]
-        forward_rows = self.count + _m4_basin_overflow_radau_np.arange(self.faces)
-        reverse_rows = self.count + self.faces + _m4_basin_overflow_radau_np.arange(self.faces)
-        boundary_rows = self.count + 2 * self.faces + _m4_basin_overflow_radau_np.arange(self.boundaries)
-        rows = _m4_basin_overflow_radau_np.concatenate((system.first, system.first, system.second, system.second, system.boundary_leaf,
+        forward_rows = self.count + np.arange(self.faces)
+        reverse_rows = self.count + self.faces + np.arange(self.faces)
+        boundary_rows = self.count + 2 * self.faces + np.arange(self.boundaries)
+        rows = np.concatenate((system.first, system.first, system.second, system.second, system.boundary_leaf,
                                forward_rows, forward_rows, reverse_rows, reverse_rows, boundary_rows))
-        columns = _m4_basin_overflow_radau_np.concatenate((system.first, system.second, system.first, system.second, system.boundary_leaf,
+        columns = np.concatenate((system.first, system.second, system.first, system.second, system.boundary_leaf,
                                   system.first, system.second, system.first, system.second, system.boundary_leaf))
-        derivatives = _m4_basin_overflow_radau_np.concatenate((-first, second, first, -second, -boundary,
+        derivatives = np.concatenate((-first, second, first, -second, -boundary,
                                        first * (signed > 0.), -second * (signed > 0.),
                                        -first * (signed < 0.), second * (signed < 0.), boundary))
-        return _m4_basin_overflow_radau_coo_matrix((derivatives, (rows, columns)), shape=(self.size, self.size)).tocsc()
+        return coo_matrix((derivatives, (rows, columns)), shape=(self.size, self.size)).tocsc()
 
     def conservative_step(self, solver, previous, dt_s, atol, rtol):
-        increments = _m4_basin_overflow_radau_np.zeros(2 * self.faces + self.boundaries)
+        increments = np.zeros(2 * self.faces + self.boundaries)
         for weight, stage in zip(RADAU_WEIGHTS, solver.Z):
             *_, signed, boundary = self.fields(previous + stage)
-            increments += dt_s * weight * _m4_basin_overflow_radau_np.concatenate((_m4_basin_overflow_radau_np.maximum(signed, 0.), _m4_basin_overflow_radau_np.maximum(-signed, 0.), boundary))
+            increments += dt_s * weight * np.concatenate((np.maximum(signed, 0.), np.maximum(-signed, 0.), boundary))
         signed_volume = increments[:self.faces] - increments[self.faces:2 * self.faces]
         system = self.system
         inventory = (previous[:self.count] + dt_s * self.supply_rate
-                     - _m4_basin_overflow_radau_np.bincount(system.first, weights=signed_volume, minlength=self.count)
-                     + _m4_basin_overflow_radau_np.bincount(system.second, weights=signed_volume, minlength=self.count)
-                     - _m4_basin_overflow_radau_np.bincount(system.boundary_leaf, weights=increments[2 * self.faces:], minlength=self.count))
-        updated = _m4_basin_overflow_radau_np.concatenate((inventory, previous[self.count:] + increments))
-        defect = _m4_basin_overflow_radau_np.abs(updated - solver.y)
-        scale = atol + rtol * _m4_basin_overflow_radau_np.maximum(_m4_basin_overflow_radau_np.abs(previous), _m4_basin_overflow_radau_np.abs(updated))
-        normalized_defect = float(_m4_basin_overflow_radau_np.max(defect / scale))
-        if not _m4_basin_overflow_radau_np.isfinite(updated).all() or _m4_basin_overflow_radau_np.any(inventory < 0.) or normalized_defect > .05:
+                     - np.bincount(system.first, weights=signed_volume, minlength=self.count)
+                     + np.bincount(system.second, weights=signed_volume, minlength=self.count)
+                     - np.bincount(system.boundary_leaf, weights=increments[2 * self.faces:], minlength=self.count))
+        updated = np.concatenate((inventory, previous[self.count:] + increments))
+        defect = np.abs(updated - solver.y)
+        scale = atol + rtol * np.maximum(np.abs(previous), np.abs(updated))
+        normalized_defect = float(np.max(defect / scale))
+        if not np.isfinite(updated).all() or np.any(inventory < 0.) or normalized_defect > .05:
             raise ValueError(f"Radau collocation balance defect or negative inventory: scaled_defect={normalized_defect}")
         solver.y = updated
         solver.f = self.rhs(solver.t, updated)
@@ -2963,21 +2889,21 @@ class _IntegratedExchange:
 # --- terrain_pipeline/td_basin_overflow_radau.py:113 ---
 def simulate_radau_overflow(topology, rain_mm_h, *, parameters, max_step_s=300.,
                             rtol=1e-7, atol_stage_m=1e-7, flux_atol_m3=1e-6, initial_volume_m3=None):
-    from terrain_pipeline.common_infra import identity as _m4_basin_overflow_radau_identity
-    from terrain_pipeline.common_infra import readonly as _m4_basin_overflow_radau_readonly
+    from terrain_pipeline.common_infra import identity
+    from terrain_pipeline.common_infra import readonly
     if not isinstance(parameters, OverflowParameters):
         raise ValueError("OverflowParameters required")
-    if any(type(value) not in (int, float) or not _m4_basin_overflow_radau_math.isfinite(value) or value <= 0.
+    if any(type(value) not in (int, float) or not math.isfinite(value) or value <= 0.
            for value in (max_step_s, rtol, atol_stage_m, flux_atol_m3)):
         raise ValueError("positive finite Radau step and tolerances required")
     steps = int(parameters.duration_s / parameters.timestep_s)
-    rain = _m4_basin_overflow_radau_np.asarray(rain_mm_h, _m4_basin_overflow_radau_np.float64)
-    if steps > OVERFLOW_MAX_STEPS or rain.shape != (steps,) or not _m4_basin_overflow_radau_np.isfinite(rain).all() or _m4_basin_overflow_radau_np.any(rain < 0.):
+    rain = np.asarray(rain_mm_h, np.float64)
+    if steps > OVERFLOW_MAX_STEPS or rain.shape != (steps,) or not np.isfinite(rain).all() or np.any(rain < 0.):
         raise ValueError("invalid Radau rain/output budget")
     exchange = _IntegratedExchange(topology, parameters)
     count, faces, boundaries = exchange.count, exchange.faces, exchange.boundaries
-    initial = _m4_basin_overflow_radau_np.zeros(count) if initial_volume_m3 is None else _m4_basin_overflow_radau_np.asarray(initial_volume_m3, _m4_basin_overflow_radau_np.float64).copy()
-    if initial.shape != (count,) or not _m4_basin_overflow_radau_np.isfinite(initial).all() or _m4_basin_overflow_radau_np.any(initial < 0.):
+    initial = np.zeros(count) if initial_volume_m3 is None else np.asarray(initial_volume_m3, np.float64).copy()
+    if initial.shape != (count,) or not np.isfinite(initial).all() or np.any(initial < 0.):
         raise ValueError("invalid Radau initial inventory")
     shapes = {"rain_mm_h": (steps,), "stage_m": (steps + 1, count), "volume_m3": (steps + 1, count),
               "input_volume_m3": (steps, count), "face_forward_m3": (steps, faces), "face_reverse_m3": (steps, faces),
@@ -2985,16 +2911,16 @@ def simulate_radau_overflow(topology, rain_mm_h, *, parameters, max_step_s=300.,
               "basin_net_internal_m3": (steps, count), "basin_gross_internal_m3": (steps, count),
               "basin_boundary_outflow_m3": (steps, count), "basin_balance_residual_m3": (steps, count),
               "engineering_boundary_outflow_m3": (steps, boundaries), "balance_residual_m3": (steps,)}
-    if sum(_m4_basin_overflow_radau_math.prod(shape) * 8 for shape in shapes.values()) > IMPLICIT_MAX_ARRAY_BYTES:
+    if sum(math.prod(shape) * 8 for shape in shapes.values()) > IMPLICIT_MAX_ARRAY_BYTES:
         raise ValueError("Radau saved array byte budget exceeded")
-    arrays = {name: _m4_basin_overflow_radau_np.zeros(shape) for name, shape in shapes.items()}
+    arrays = {name: np.zeros(shape) for name, shape in shapes.items()}
     arrays["rain_mm_h"] = rain.copy()
     arrays["volume_m3"][0] = initial
-    values = _m4_basin_overflow_radau_np.concatenate((initial, _m4_basin_overflow_radau_np.zeros(2 * faces + boundaries)))
+    values = np.concatenate((initial, np.zeros(2 * faces + boundaries)))
     depth, *_ = exchange.fields(values)
     arrays["stage_m"][0] = exchange.system.bottom + depth
     minimum_area = exchange.system.areas[exchange.system.offsets[:-1]]
-    atol = _m4_basin_overflow_radau_np.concatenate((minimum_area * atol_stage_m, _m4_basin_overflow_radau_np.full(2 * faces + boundaries, flux_atol_m3)))
+    atol = np.concatenate((minimum_area * atol_stage_m, np.full(2 * faces + boundaries, flux_atol_m3)))
     accepted_steps = 0
     total_rhs, total_jacobian, total_lu = 0, 0, 0
     minimum_inventory = 0.
@@ -3009,7 +2935,7 @@ def simulate_radau_overflow(topology, rain_mm_h, *, parameters, max_step_s=300.,
         start, end = step * parameters.timestep_s, (step + 1) * parameters.timestep_s
         before = values.copy()
         if solver is None or rain[step] != previous_rain:
-            solver = _m4_basin_overflow_radau_Radau(exchange.rhs, start, values, parameters.duration_s, jac=exchange.jacobian,
+            solver = Radau(exchange.rhs, start, values, parameters.duration_s, jac=exchange.jacobian,
                            max_step=min(max_step_s, parameters.timestep_s), rtol=rtol, atol=atol)
             solver.newton_tol = min(solver.newton_tol, 1e-8)
         before_rhs, before_jacobian, before_lu = solver.nfev, solver.njev, solver.nlu
@@ -3050,16 +2976,16 @@ def simulate_radau_overflow(topology, rain_mm_h, *, parameters, max_step_s=300.,
         arrays["basin_gross_internal_m3"][:, second] += arrays["face_volume_m3"][:, face_index]
     for boundary_index, leaf in enumerate(exchange.system.boundary_leaf):
         arrays["basin_boundary_outflow_m3"][:, leaf] += arrays["engineering_boundary_outflow_m3"][:, boundary_index]
-    arrays["basin_balance_residual_m3"] = arrays["input_volume_m3"] + arrays["basin_net_internal_m3"] - arrays["basin_boundary_outflow_m3"] - _m4_basin_overflow_radau_np.diff(arrays["volume_m3"], axis=0)
-    arrays["balance_residual_m3"] = arrays["input_volume_m3"].sum(axis=1) - arrays["engineering_boundary_outflow_m3"].sum(axis=1) - _m4_basin_overflow_radau_np.diff(arrays["volume_m3"].sum(axis=1))
+    arrays["basin_balance_residual_m3"] = arrays["input_volume_m3"] + arrays["basin_net_internal_m3"] - arrays["basin_boundary_outflow_m3"] - np.diff(arrays["volume_m3"], axis=0)
+    arrays["balance_residual_m3"] = arrays["input_volume_m3"].sum(axis=1) - arrays["engineering_boundary_outflow_m3"].sum(axis=1) - np.diff(arrays["volume_m3"].sum(axis=1))
     active = arrays["face_volume_m3"] > 0.
-    arrays["spill_onset_step"] = _m4_basin_overflow_radau_np.where(active.any(axis=0), active.argmax(axis=0), -1).astype(_m4_basin_overflow_radau_np.int64) if faces else _m4_basin_overflow_radau_np.empty(0, _m4_basin_overflow_radau_np.int64)
-    arrays["spill_last_active_step"] = _m4_basin_overflow_radau_np.where(active.any(axis=0), steps - 1 - active[::-1].argmax(axis=0), -1).astype(_m4_basin_overflow_radau_np.int64) if faces else _m4_basin_overflow_radau_np.empty(0, _m4_basin_overflow_radau_np.int64)
+    arrays["spill_onset_step"] = np.where(active.any(axis=0), active.argmax(axis=0), -1).astype(np.int64) if faces else np.empty(0, np.int64)
+    arrays["spill_last_active_step"] = np.where(active.any(axis=0), steps - 1 - active[::-1].argmax(axis=0), -1).astype(np.int64) if faces else np.empty(0, np.int64)
     metadata = {"schema": "td-original-bed-overflow-event-v2", "algorithm": RADAU_OVERFLOW_ALGORITHM,
                 "topology_identity_sha256": topology["identity_sha256"],
                 "hierarchy_identity_sha256": topology["metadata"]["hierarchy_identity_sha256"],
                 "source_identity_sha256": topology["metadata"]["source_identity_sha256"],
-                "parameters": _m4_basin_overflow_radau_asdict(parameters), "steps": steps, "timestep_s": parameters.timestep_s,
+                "parameters": asdict(parameters), "steps": steps, "timestep_s": parameters.timestep_s,
                 "duration_s": parameters.duration_s, "max_step_s": max_step_s, "rtol": rtol, "atol_stage_m": atol_stage_m,
                 "flux_atol_m3": flux_atol_m3,
                 "integration": "SciPy adaptive Radau IIA; positive collocation weights integrate actual stage fluxes; the same face volumes update both inventories and directional quadrature",
@@ -3071,8 +2997,8 @@ def simulate_radau_overflow(topology, rain_mm_h, *, parameters, max_step_s=300.,
                          "maximum_scaled_collocation_defect": maximum_scaled_defect,
                          "maximum_inventory_correction_m3": maximum_inventory_correction},
                 "hydraulic_ready": False, "transient_converged": False, "natural_outlet_verified": False, "publishable": False}
-    result = {"arrays": {name: _m4_basin_overflow_radau_readonly(value) for name, value in arrays.items()}, "metadata": metadata}
-    result["identity_sha256"] = _m4_basin_overflow_radau_identity(result["arrays"], metadata)
+    result = {"arrays": {name: readonly(value) for name, value in arrays.items()}, "metadata": metadata}
+    result["identity_sha256"] = identity(result["arrays"], metadata)
     validate_radau_overflow(result, topology)
     return result
 
@@ -3087,13 +3013,13 @@ def validate_radau_overflow(event, topology):
 
 # --- terrain_pipeline/td_basin_overflow_radau.py:236 ---
 def save_radau_overflow(event, path, topology):
-    from terrain_pipeline.common_infra import save_bundle as _m4_basin_overflow_radau_save_bundle
-    _m4_basin_overflow_radau_save_bundle(path, event, validator=lambda result: validate_radau_overflow(result, topology))
+    from terrain_pipeline.common_infra import save_bundle
+    save_bundle(path, event, validator=lambda result: validate_radau_overflow(result, topology))
 
 # --- terrain_pipeline/td_basin_overflow_radau.py:240 ---
 def load_radau_overflow(path, *, expected_sha256, expected_identity, topology):
-    from terrain_pipeline.common_infra import load_bundle as _m4_basin_overflow_radau_load_bundle
-    event = _m4_basin_overflow_radau_load_bundle(_m4_basin_overflow_radau_Path(path), expected_sha256=expected_sha256,
+    from terrain_pipeline.common_infra import load_bundle
+    event = load_bundle(Path(path), expected_sha256=expected_sha256,
                         validator=lambda result: validate_radau_overflow(result, topology), max_bytes=IMPLICIT_MAX_ARRAY_BYTES)
     if event["identity_sha256"] != expected_identity:
         raise ValueError("Radau event external identity mismatch")
@@ -3123,7 +3049,7 @@ SURFACE_KEYS = {
 }
 
 # --- terrain_pipeline/td_basin_runoff_exchange.py:32 ---
-ARRAY_KEYS = set(_m4_basin_runoff_exchange_RUNOFF_ARRAY_KEYS) | SURFACE_KEYS
+ARRAY_KEYS = set(RUNOFF_ARRAY_KEYS) | SURFACE_KEYS
 
 # --- terrain_pipeline/td_basin_runoff_exchange.py:33 ---
 FLAGS = ("hydraulic_ready", "transient_converged", "natural_outlet_verified", "publishable")
@@ -3140,12 +3066,12 @@ WORK_KEYS = {"accepted_steps", "rhs_evaluations", "jacobian_evaluations", "lu_fa
 
 # --- terrain_pipeline/td_basin_runoff_exchange.py:42 ---
 def _positive(value, name, allow_zero=False):
-    if (type(value) not in (int, float) or not _m4_basin_runoff_exchange_math.isfinite(value) or
+    if (type(value) not in (int, float) or not math.isfinite(value) or
             value < 0 or (not allow_zero and value == 0)):
         raise ValueError("invalid finite positive parameter: " + name)
 
 # --- terrain_pipeline/td_basin_runoff_exchange.py:49 ---
-@_m4_basin_runoff_exchange_dataclass(frozen=True)
+@dataclass(frozen=True)
 class RunoffExchangeParameters:
     timestep_s: float = 300.
     duration_s: float = 3600.
@@ -3153,17 +3079,17 @@ class RunoffExchangeParameters:
     boundary_conductance_m_s: float = .6
 
     def __post_init__(self):
-        for name, value in _m4_basin_runoff_exchange_asdict(self).items():
+        for name, value in asdict(self).items():
             _positive(value, name, allow_zero=name.endswith("conductance_m_s"))
         ratio = self.duration_s / self.timestep_s
-        if not _m4_basin_runoff_exchange_math.isfinite(ratio) or ratio != int(ratio) or not 1 <= ratio <= EXCHANGE_MAX_STEPS:
+        if not math.isfinite(ratio) or ratio != int(ratio) or not 1 <= ratio <= EXCHANGE_MAX_STEPS:
             raise ValueError("duration must contain a bounded integer number of timesteps")
 
 # --- terrain_pipeline/td_basin_runoff_exchange.py:63 ---
 class _RunoffExchange(_IntegratedExchange):
     def set_runoff_volume(self, outflow_volume_m3, dt_s):
-        if (outflow_volume_m3.shape != (self.count,) or not _m4_basin_runoff_exchange_np.isfinite(outflow_volume_m3).all()
-                or _m4_basin_runoff_exchange_np.any(outflow_volume_m3 < 0)):
+        if (outflow_volume_m3.shape != (self.count,) or not np.isfinite(outflow_volume_m3).all()
+                or np.any(outflow_volume_m3 < 0)):
             raise ValueError("invalid runoff supply volume")
         self.supply_rate = outflow_volume_m3 / dt_s
 
@@ -3176,10 +3102,10 @@ def _exchange(topology, parameters):
 
 # --- terrain_pipeline/td_basin_runoff_exchange.py:78 ---
 def _shapes(steps, count, faces, boundaries):
-    from terrain_pipeline.runoff import RUNOFF_ARRAY_KEYS as _m4_basin_runoff_exchange_RUNOFF_ARRAY_KEYS
+    from terrain_pipeline.runoff import RUNOFF_ARRAY_KEYS
     if steps * max(count, faces, boundaries, 1) > MAX_ENTRIES:
         raise ValueError("runoff exchange entry budget exceeded")
-    shapes = {key: (steps, count) for key in _m4_basin_runoff_exchange_RUNOFF_ARRAY_KEYS}
+    shapes = {key: (steps, count) for key in RUNOFF_ARRAY_KEYS}
     shapes["area_m2"] = (count,)
     for key in ("soil_mm", "fast_mm", "slow_mm", "surface_volume_m3", "stage_m",
                 "soil_volume_m3", "fast_volume_m3", "slow_volume_m3", "total_water_m3"):
@@ -3190,15 +3116,15 @@ def _shapes(steps, count, faces, boundaries):
     for key in ("face_forward_m3", "face_reverse_m3", "face_net_m3"):
         shapes[key] = (steps, faces)
     shapes["engineering_boundary_outflow_m3"] = (steps, boundaries)
-    if sum(_m4_basin_runoff_exchange_math.prod(shape) * 8 for shape in shapes.values()) > EXCHANGE_MAX_ARRAY_BYTES:
+    if sum(math.prod(shape) * 8 for shape in shapes.values()) > EXCHANGE_MAX_ARRAY_BYTES:
         raise ValueError("runoff exchange saved array budget exceeded")
     return shapes
 
 # --- terrain_pipeline/td_basin_runoff_exchange.py:97 ---
 def _internal_ledgers(arrays, exchange):
     steps = len(arrays["rain_mm_h"])
-    net = _m4_basin_runoff_exchange_np.zeros((steps, exchange.count))
-    boundary = _m4_basin_runoff_exchange_np.zeros_like(net)
+    net = np.zeros((steps, exchange.count))
+    boundary = np.zeros_like(net)
     signed = arrays["face_forward_m3"] - arrays["face_reverse_m3"]
     for face, (first, second) in enumerate(zip(exchange.system.first, exchange.system.second)):
         net[:, first] -= signed[:, face]
@@ -3211,10 +3137,10 @@ def _internal_ledgers(arrays, exchange):
 def simulate_runoff_exchange(topology, rain_mm_h, *, parameters=None, runoff_parameters=None,
                              source_id="lumped-basin-rainfall", initial_surface_volume_m3=None,
                              max_step_s=300., rtol=1e-7, atol_stage_m=1e-7, flux_atol_m3=1e-6):
-    from terrain_pipeline.common_infra import identity as _m4_basin_runoff_exchange_identity
-    from terrain_pipeline.common_infra import readonly as _m4_basin_runoff_exchange_readonly
-    from terrain_pipeline.runoff import RUNOFF_ARRAY_KEYS as _m4_basin_runoff_exchange_RUNOFF_ARRAY_KEYS
-    from terrain_pipeline.runoff import simulate_rainfall_runoff as _m4_basin_runoff_exchange_simulate_rainfall_runoff
+    from terrain_pipeline.common_infra import identity
+    from terrain_pipeline.common_infra import readonly
+    from terrain_pipeline.runoff import RUNOFF_ARRAY_KEYS
+    from terrain_pipeline.runoff import simulate_rainfall_runoff
     parameters = RunoffExchangeParameters() if parameters is None else parameters
     if not isinstance(parameters, RunoffExchangeParameters):
         raise ValueError("RunoffExchangeParameters required; legacy coefficient/baseflow are not accepted")
@@ -3226,28 +3152,28 @@ def simulate_runoff_exchange(topology, rain_mm_h, *, parameters=None, runoff_par
     steps = int(parameters.duration_s / parameters.timestep_s)
     count, faces, boundaries = exchange.count, exchange.faces, exchange.boundaries
     shapes = _shapes(steps, count, faces, boundaries)
-    if (not isinstance(rain_mm_h, _m4_basin_runoff_exchange_np.ndarray) or rain_mm_h.shape != (steps, count)
-            or rain_mm_h.dtype.kind not in "fiu" or not _m4_basin_runoff_exchange_np.isfinite(rain_mm_h).all()
-            or _m4_basin_runoff_exchange_np.any(rain_mm_h < 0)):
+    if (not isinstance(rain_mm_h, np.ndarray) or rain_mm_h.shape != (steps, count)
+            or rain_mm_h.dtype.kind not in "fiu" or not np.isfinite(rain_mm_h).all()
+            or np.any(rain_mm_h < 0)):
         raise ValueError("rain_mm_h must be a finite nonnegative numeric [T,leaf] array, not bool")
-    initial = _m4_basin_runoff_exchange_np.zeros(count)
+    initial = np.zeros(count)
     if initial_surface_volume_m3 is not None:
-        raw = _m4_basin_runoff_exchange_np.asarray(initial_surface_volume_m3)
+        raw = np.asarray(initial_surface_volume_m3)
         if (raw.shape != (count,) or raw.dtype.kind not in "fiu" or
-                not _m4_basin_runoff_exchange_np.isfinite(raw).all() or _m4_basin_runoff_exchange_np.any(raw < 0)):
+                not np.isfinite(raw).all() or np.any(raw < 0)):
             raise ValueError("invalid initial surface inventories")
-        initial = raw.astype(_m4_basin_runoff_exchange_np.float64, copy=True)
-    runoff = _m4_basin_runoff_exchange_simulate_rainfall_runoff(rain_mm_h, topology["arrays"]["leaf_area_m2"],
+        initial = raw.astype(np.float64, copy=True)
+    runoff = simulate_rainfall_runoff(rain_mm_h, topology["arrays"]["leaf_area_m2"],
                                      dt_s=parameters.timestep_s, source_id=source_id,
                                      parameters=runoff_parameters)
-    arrays = {key: runoff[key].copy() for key in _m4_basin_runoff_exchange_RUNOFF_ARRAY_KEYS}
-    arrays.update({key: _m4_basin_runoff_exchange_np.zeros(shapes[key]) for key in SURFACE_KEYS})
+    arrays = {key: runoff[key].copy() for key in RUNOFF_ARRAY_KEYS}
+    arrays.update({key: np.zeros(shapes[key]) for key in SURFACE_KEYS})
     arrays["surface_volume_m3"][0] = initial
-    values = _m4_basin_runoff_exchange_np.concatenate((initial, _m4_basin_runoff_exchange_np.zeros(2 * faces + boundaries)))
+    values = np.concatenate((initial, np.zeros(2 * faces + boundaries)))
     depth, *_ = exchange.fields(values)
     arrays["stage_m"][0] = exchange.system.bottom + depth
     minimum_area = exchange.system.areas[exchange.system.offsets[:-1]]
-    atol = _m4_basin_runoff_exchange_np.concatenate((minimum_area * atol_stage_m, _m4_basin_runoff_exchange_np.full(2 * faces + boundaries, flux_atol_m3)))
+    atol = np.concatenate((minimum_area * atol_stage_m, np.full(2 * faces + boundaries, flux_atol_m3)))
     work = {"accepted_steps": 0, "rhs_evaluations": 0, "jacobian_evaluations": 0,
             "lu_factorizations": 0, "maximum_scaled_collocation_defect": 0.,
             "maximum_inventory_correction_m3": 0.}
@@ -3256,8 +3182,8 @@ def simulate_runoff_exchange(topology, rain_mm_h, *, parameters=None, runoff_par
         arrays["surface_input_volume_m3"][step] = arrays["outflow_volume_m3"][step]
         start = step * parameters.timestep_s
         end = (step + 1) * parameters.timestep_s
-        values = _m4_basin_runoff_exchange_np.concatenate((values[:count], _m4_basin_runoff_exchange_np.zeros(2 * faces + boundaries)))
-        solver = _m4_basin_runoff_exchange_Radau(exchange.rhs, start, values, end, jac=exchange.jacobian,
+        values = np.concatenate((values[:count], np.zeros(2 * faces + boundaries)))
+        solver = Radau(exchange.rhs, start, values, end, jac=exchange.jacobian,
                        max_step=min(max_step_s, parameters.timestep_s), rtol=rtol, atol=atol)
         solver.newton_tol = min(solver.newton_tol, 1e-8)
         while solver.status == "running":
@@ -3282,12 +3208,12 @@ def simulate_runoff_exchange(topology, rain_mm_h, *, parameters=None, runoff_par
         arrays["engineering_boundary_outflow_m3"][step] = values[count + 2 * faces:]
     signed, net, boundary = _internal_ledgers(arrays, exchange)
     arrays["face_net_m3"], arrays["basin_net_internal_m3"], arrays["basin_boundary_outflow_m3"] = signed, net, boundary
-    arrays["surface_balance_residual_m3"] = arrays["outflow_volume_m3"] + net - boundary - _m4_basin_runoff_exchange_np.diff(arrays["surface_volume_m3"], axis=0)
+    arrays["surface_balance_residual_m3"] = arrays["outflow_volume_m3"] + net - boundary - np.diff(arrays["surface_volume_m3"], axis=0)
     for store in ("soil", "fast", "slow"):
         arrays[store + "_volume_m3"] = arrays[store + "_mm"] * arrays["area_m2"] / 1000.
     arrays["total_water_m3"] = sum(arrays[store + "_volume_m3"] for store in ("soil", "fast", "slow", "surface"))
-    arrays["total_balance_residual_m3"] = arrays["rain_volume_m3"] - arrays["et_volume_m3"] + net - boundary - _m4_basin_runoff_exchange_np.diff(arrays["total_water_m3"], axis=0)
-    metadata = {"schema": RUNOFF_EXCHANGE_SCHEMA, "algorithm": RUNOFF_EXCHANGE_ALGORITHM, "parameters": _m4_basin_runoff_exchange_asdict(parameters),
+    arrays["total_balance_residual_m3"] = arrays["rain_volume_m3"] - arrays["et_volume_m3"] + net - boundary - np.diff(arrays["total_water_m3"], axis=0)
+    metadata = {"schema": RUNOFF_EXCHANGE_SCHEMA, "algorithm": RUNOFF_EXCHANGE_ALGORITHM, "parameters": asdict(parameters),
                 "runoff_metadata": runoff["metadata"], "topology_identity_sha256": topology["identity_sha256"],
                 "hierarchy_identity_sha256": topology["metadata"]["hierarchy_identity_sha256"],
                 "source_identity_sha256": topology["metadata"]["source_identity_sha256"],
@@ -3300,26 +3226,26 @@ def simulate_runoff_exchange(topology, rain_mm_h, *, parameters=None, runoff_par
                 "balance_semantics": "balance_residual_m3 is the three-store runoff ledger; surface and total ledgers are independent per leaf",
                 "limitations": ["lumped independent-leaf runoff; no surface reinfiltration", "not native-grid v10 four-store hydrology", "no natural outlet or calibrated catchment certification"],
                 **{flag: False for flag in FLAGS}}
-    result = {"arrays": {key: _m4_basin_runoff_exchange_readonly(value) for key, value in arrays.items()}, "metadata": metadata}
-    result["identity_sha256"] = _m4_basin_runoff_exchange_identity(result["arrays"], metadata)
+    result = {"arrays": {key: readonly(value) for key, value in arrays.items()}, "metadata": metadata}
+    result["identity_sha256"] = identity(result["arrays"], metadata)
     validate_runoff_exchange(result, topology)
     return result
 
 # --- terrain_pipeline/td_basin_runoff_exchange.py:204 ---
 def _equal(actual, expected, name):
-    if not _m4_basin_runoff_exchange_np.allclose(actual, expected, rtol=1e-10, atol=1e-8):
+    if not np.allclose(actual, expected, rtol=1e-10, atol=1e-8):
         raise ValueError("runoff exchange ledger mismatch: " + name)
 
 # --- terrain_pipeline/td_basin_runoff_exchange.py:209 ---
 def _balanced(residual, scale, name):
-    if _m4_basin_runoff_exchange_np.any(_m4_basin_runoff_exchange_np.abs(residual) > 1e-8 + 1e-10 * scale):
+    if np.any(np.abs(residual) > 1e-8 + 1e-10 * scale):
         raise ValueError("runoff exchange nonconservative " + name)
 
 # --- terrain_pipeline/td_basin_runoff_exchange.py:214 ---
 def validate_runoff_exchange(result, topology):
-    from terrain_pipeline.common_infra import identity as _m4_basin_runoff_exchange_identity
-    from terrain_pipeline.runoff import RUNOFF_ARRAY_KEYS as _m4_basin_runoff_exchange_RUNOFF_ARRAY_KEYS
-    from terrain_pipeline.runoff import validate_rainfall_runoff_result as _m4_basin_runoff_exchange_validate_rainfall_runoff_result
+    from terrain_pipeline.common_infra import identity
+    from terrain_pipeline.runoff import RUNOFF_ARRAY_KEYS
+    from terrain_pipeline.runoff import validate_rainfall_runoff_result
     if not isinstance(result, dict) or set(result) != {"arrays", "metadata", "identity_sha256"}:
         raise ValueError("invalid runoff exchange bundle")
     arrays, metadata = result["arrays"], result["metadata"]
@@ -3359,51 +3285,51 @@ def validate_runoff_exchange(result, topology):
     shapes = _shapes(steps, exchange.count, exchange.faces, exchange.boundaries)
     for name, shape in shapes.items():
         value = arrays[name]
-        if not isinstance(value, _m4_basin_runoff_exchange_np.ndarray) or value.shape != shape or value.dtype != _m4_basin_runoff_exchange_np.float64 or not _m4_basin_runoff_exchange_np.isfinite(value).all():
+        if not isinstance(value, np.ndarray) or value.shape != shape or value.dtype != np.float64 or not np.isfinite(value).all():
             raise ValueError("invalid runoff exchange array: " + name)
-    runoff = {key: arrays[key] for key in _m4_basin_runoff_exchange_RUNOFF_ARRAY_KEYS}
+    runoff = {key: arrays[key] for key in RUNOFF_ARRAY_KEYS}
     runoff["metadata"] = metadata["runoff_metadata"]
-    _m4_basin_runoff_exchange_validate_rainfall_runoff_result(runoff)
+    validate_rainfall_runoff_result(runoff)
     if runoff["metadata"]["dt_s"] != parameters.timestep_s:
         raise ValueError("runoff and exchange timestep mismatch")
     _equal(arrays["area_m2"], topology["arrays"]["leaf_area_m2"], "runoff leaf areas")
     for name in ("surface_volume_m3", "surface_input_volume_m3", "face_forward_m3", "face_reverse_m3", "engineering_boundary_outflow_m3"):
-        if _m4_basin_runoff_exchange_np.any(arrays[name] < 0):
+        if np.any(arrays[name] < 0):
             raise ValueError("negative runoff exchange inventory/flux: " + name)
     _equal(arrays["surface_input_volume_m3"], arrays["outflow_volume_m3"], "sole surface supply")
     signed, net, boundary = _internal_ledgers(arrays, exchange)
     _equal(arrays["face_net_m3"], signed, "face signed volumes")
     _equal(arrays["basin_net_internal_m3"], net, "paired internal exchange")
     _equal(arrays["basin_boundary_outflow_m3"], boundary, "engineering outflow")
-    surface_change = _m4_basin_runoff_exchange_np.diff(arrays["surface_volume_m3"], axis=0)
+    surface_change = np.diff(arrays["surface_volume_m3"], axis=0)
     surface_residual = arrays["outflow_volume_m3"] + net - boundary - surface_change
     _equal(arrays["surface_balance_residual_m3"], surface_residual, "surface residual")
-    _balanced(surface_residual, arrays["outflow_volume_m3"] + _m4_basin_runoff_exchange_np.abs(net) + boundary + _m4_basin_runoff_exchange_np.abs(surface_change), "surface")
+    _balanced(surface_residual, arrays["outflow_volume_m3"] + np.abs(net) + boundary + np.abs(surface_change), "surface")
     for store in ("soil", "fast", "slow"):
         _equal(arrays[store + "_volume_m3"], arrays[store + "_mm"] * arrays["area_m2"] / 1000., store + " volume")
     total = sum(arrays[store + "_volume_m3"] for store in ("soil", "fast", "slow", "surface"))
     _equal(arrays["total_water_m3"], total, "four-store total water")
-    total_change = _m4_basin_runoff_exchange_np.diff(total, axis=0)
+    total_change = np.diff(total, axis=0)
     residual = arrays["rain_volume_m3"] - arrays["et_volume_m3"] + net - boundary - total_change
     _equal(arrays["total_balance_residual_m3"], residual, "total residual")
-    _balanced(residual, arrays["rain_volume_m3"] + arrays["et_volume_m3"] + _m4_basin_runoff_exchange_np.abs(net) + boundary + _m4_basin_runoff_exchange_np.abs(total_change), "four-store total")
+    _balanced(residual, arrays["rain_volume_m3"] + arrays["et_volume_m3"] + np.abs(net) + boundary + np.abs(total_change), "four-store total")
     global_residual = arrays["rain_volume_m3"].sum(axis=1) - arrays["et_volume_m3"].sum(axis=1) - boundary.sum(axis=1) - total_change.sum(axis=1)
-    _balanced(global_residual, arrays["rain_volume_m3"].sum(axis=1) + arrays["et_volume_m3"].sum(axis=1) + boundary.sum(axis=1) + _m4_basin_runoff_exchange_np.abs(total_change).sum(axis=1), "global total")
+    _balanced(global_residual, arrays["rain_volume_m3"].sum(axis=1) + arrays["et_volume_m3"].sum(axis=1) + boundary.sum(axis=1) + np.abs(total_change).sum(axis=1), "global total")
     for step, volumes in enumerate(arrays["surface_volume_m3"]):
-        depth, *_ = exchange.fields(_m4_basin_runoff_exchange_np.concatenate((volumes, _m4_basin_runoff_exchange_np.zeros(exchange.size - exchange.count))))
+        depth, *_ = exchange.fields(np.concatenate((volumes, np.zeros(exchange.size - exchange.count))))
         _equal(arrays["stage_m"][step], exchange.system.bottom + depth, "surface stage/volume")
-    if result["identity_sha256"] != _m4_basin_runoff_exchange_identity(arrays, metadata):
+    if result["identity_sha256"] != identity(arrays, metadata):
         raise ValueError("runoff exchange identity mismatch")
     return True
 
 # --- terrain_pipeline/td_basin_runoff_exchange.py:292 ---
 def save_runoff_exchange(result, path, topology):
-    from terrain_pipeline.common_infra import save_bundle as _m4_basin_runoff_exchange_save_bundle
-    _m4_basin_runoff_exchange_save_bundle(path, result, validator=lambda event: validate_runoff_exchange(event, topology))
+    from terrain_pipeline.common_infra import save_bundle
+    save_bundle(path, result, validator=lambda event: validate_runoff_exchange(event, topology))
 
 # --- terrain_pipeline/td_basin_runoff_exchange.py:296 ---
 def load_runoff_exchange(path, *, expected_sha256, expected_identity, topology):
-    from terrain_pipeline.common_infra import load_bundle as _m4_basin_runoff_exchange_load_bundle
+    from terrain_pipeline.common_infra import load_bundle
     parameters = RunoffExchangeParameters()
     exchange = _exchange(topology, parameters)
 
@@ -3414,10 +3340,10 @@ def load_runoff_exchange(path, *, expected_sha256, expected_identity, topology):
         if len(shape) != 2 or not 1 <= shape[0] <= EXCHANGE_MAX_STEPS or shape[1] != exchange.count:
             raise ValueError("invalid runoff exchange archive rain shape")
         expected = _shapes(shape[0], exchange.count, exchange.faces, exchange.boundaries)
-        if any(values[key] != (wanted, _m4_basin_runoff_exchange_np.dtype("float64")) for key, wanted in expected.items()):
+        if any(values[key] != (wanted, np.dtype("float64")) for key, wanted in expected.items()):
             raise ValueError("runoff exchange archive array shapes/dtypes mismatch")
 
-    result = _m4_basin_runoff_exchange_load_bundle(path, expected_sha256=expected_sha256, max_bytes=EXCHANGE_MAX_ARRAY_BYTES,
+    result = load_bundle(path, expected_sha256=expected_sha256, max_bytes=EXCHANGE_MAX_ARRAY_BYTES,
                          header_validator=headers, validator=lambda event: validate_runoff_exchange(event, topology))
     if result["identity_sha256"] != expected_identity:
         raise ValueError("runoff exchange external identity mismatch")
@@ -3448,19 +3374,19 @@ def _configuration(metadata):
     if set(config) != set(coefficients) | {"max_substeps", "max_work_face_steps"}:
         raise ValueError("unexpected saved storage parameters")
     for name in coefficients:
-        if type(config[name]) not in (int, float) or not _m4_basin_storage_dispatch_io_math.isfinite(config[name]) or config[name] < 0:
+        if type(config[name]) not in (int, float) or not math.isfinite(config[name]) or config[name] < 0:
             raise ValueError("invalid saved coefficient")
     if config["substep_s"] <= 0 or config["wet_threshold_m"] <= 0:
         raise ValueError("invalid saved step/threshold")
     for name, limit in zip(("max_substeps", "max_work_face_steps"), limits):
         if type(config[name]) is not int or not 1 <= config[name] <= limit:
             raise ValueError("invalid saved work budget")
-    if type(metadata["spacing_m"]) not in (int, float) or not _m4_basin_storage_dispatch_io_math.isfinite(metadata["spacing_m"]) or metadata["spacing_m"] <= 0:
+    if type(metadata["spacing_m"]) not in (int, float) or not math.isfinite(metadata["spacing_m"]) or metadata["spacing_m"] <= 0:
         raise ValueError("invalid saved spacing")
     origin = metadata["origin_m_xz"]
-    if len(origin) != 2 or any(type(value) not in (int, float) or not _m4_basin_storage_dispatch_io_math.isfinite(value) for value in origin):
+    if len(origin) != 2 or any(type(value) not in (int, float) or not math.isfinite(value) for value in origin):
         raise ValueError("invalid saved origin")
-    if any(type(metadata[name]) not in (int, float) or not _m4_basin_storage_dispatch_io_math.isfinite(metadata[name]) or metadata[name] <= 0 for name in ("dt_s", "substep_s")) or metadata["substep_s"] > metadata["dt_s"]:
+    if any(type(metadata[name]) not in (int, float) or not math.isfinite(metadata[name]) or metadata[name] <= 0 for name in ("dt_s", "substep_s")) or metadata["substep_s"] > metadata["dt_s"]:
         raise ValueError("invalid saved physical time")
     if type(metadata["substeps"]) is not int or metadata["substeps"] < 1:
         raise ValueError("invalid saved substep count")
@@ -3482,19 +3408,19 @@ def _configuration(metadata):
 
 # --- terrain_pipeline/td_basin_storage_dispatch_io.py:64 ---
 def dispatch_validate_saved_storage(result):
-    from terrain_pipeline.common_infra import identity as _m4_basin_storage_dispatch_io_identity
-    from terrain_pipeline.runoff import RunoffParameters as _m4_basin_storage_dispatch_io_RunoffParameters
+    from terrain_pipeline.common_infra import identity
+    from terrain_pipeline.runoff import RunoffParameters
     arrays, metadata = result["arrays"], result["metadata"]
-    if metadata.get("schema") != "td-basin-storage-v1" or _m4_basin_storage_dispatch_io_identity(arrays, metadata) != result["identity_sha256"]:
+    if metadata.get("schema") != "td-basin-storage-v1" or identity(arrays, metadata) != result["identity_sha256"]:
         raise ValueError("saved storage schema/identity mismatch")
     config = _configuration(metadata)
-    _m4_basin_storage_dispatch_io_RunoffParameters(**metadata["runoff_parameters"])
+    RunoffParameters(**metadata["runoff_parameters"])
     bed, valid = arrays["height_m"], arrays["valid_mask"]
     cells = bed.size
     rain = arrays["rain_mm_h"]
     if rain.ndim != 2 or rain.shape[1] != cells or not 1 <= len(rain) <= 1000:
         raise ValueError("invalid forcing shape")
-    subdivisions = _m4_basin_storage_dispatch_io_math.ceil(metadata["dt_s"] / config["substep_s"])
+    subdivisions = math.ceil(metadata["dt_s"] / config["substep_s"])
     if metadata["substeps"] != len(rain) * subdivisions or metadata["substep_s"] != metadata["dt_s"] / subdivisions:
         raise ValueError("saved actual substep count/duration mismatch")
     states = ("depth_m", "soil_mm", "fast_mm", "slow_mm")
@@ -3506,80 +3432,80 @@ def dispatch_validate_saved_storage(result):
     diagnostic_keys = {"limiter_active_count", "proposed_active_count", "donor_limited_count"}
     if set(arrays) not in (required, required | diagnostic_keys) or bed.ndim != 2 or valid.shape != bed.shape or valid.dtype != bool:
         raise ValueError("unexpected storage arrays/coverage")
-    if bed.dtype != _m4_basin_storage_dispatch_io_np.float64 or not 1 <= cells <= 250000 or len(rain) * cells > 4000000 or not valid.any():
+    if bed.dtype != np.float64 or not 1 <= cells <= 250000 or len(rain) * cells > 4000000 or not valid.any():
         raise ValueError("invalid saved grid/allocation")
     boundary = arrays["boundary_cells"]
     widths = arrays["boundary_width_m"]
-    if boundary.dtype != _m4_basin_storage_dispatch_io_np.int64 or boundary.ndim != 1 or _m4_basin_storage_dispatch_io_np.any((boundary < 0) | (boundary >= cells)) or len(_m4_basin_storage_dispatch_io_np.unique(boundary)) != len(boundary):
+    if boundary.dtype != np.int64 or boundary.ndim != 1 or np.any((boundary < 0) | (boundary >= cells)) or len(np.unique(boundary)) != len(boundary):
         raise ValueError("invalid unique boundary cells")
-    boundary_rows, boundary_columns = _m4_basin_storage_dispatch_io_np.divmod(boundary, bed.shape[1])
+    boundary_rows, boundary_columns = np.divmod(boundary, bed.shape[1])
     side_count = ((boundary_rows == 0).astype(int) + (boundary_rows == bed.shape[0] - 1)
                   + (boundary_columns == 0) + (boundary_columns == bed.shape[1] - 1))
-    if not valid.ravel()[boundary].all() or _m4_basin_storage_dispatch_io_np.any(side_count == 0) or widths.dtype != _m4_basin_storage_dispatch_io_np.float64 or widths.shape != boundary.shape or not _m4_basin_storage_dispatch_io_np.array_equal(widths, side_count * metadata["spacing_m"]):
+    if not valid.ravel()[boundary].all() or np.any(side_count == 0) or widths.dtype != np.float64 or widths.shape != boundary.shape or not np.array_equal(widths, side_count * metadata["spacing_m"]):
         raise ValueError("boundary cells/widths must match valid exterior sides")
-    declared_boundary = _m4_basin_storage_dispatch_io_np.zeros(cells, bool)
+    declared_boundary = np.zeros(cells, bool)
     declared_boundary[boundary] = True
-    if _m4_basin_storage_dispatch_io_np.any(arrays["boundary_outflow_m3"][:, ~declared_boundary] != 0):
+    if np.any(arrays["boundary_outflow_m3"][:, ~declared_boundary] != 0):
         raise ValueError("outflow on undeclared boundary cell")
     pools = arrays["wet_pool_count"]
-    if pools.dtype != _m4_basin_storage_dispatch_io_np.int64 or pools.shape != (len(rain) + 1,) or _m4_basin_storage_dispatch_io_np.any((pools < 0) | (pools > valid.sum())):
+    if pools.dtype != np.int64 or pools.shape != (len(rain) + 1,) or np.any((pools < 0) | (pools > valid.sum())):
         raise ValueError("invalid saved wet pool count")
     for key in states + ledgers:
         shape = (len(rain) + 1, cells) if key in states else rain.shape
-        if arrays[key].shape != shape or arrays[key].dtype != _m4_basin_storage_dispatch_io_np.float64:
+        if arrays[key].shape != shape or arrays[key].dtype != np.float64:
             raise ValueError("invalid state/ledger shape or dtype")
     for key, value in arrays.items():
-        if not _m4_basin_storage_dispatch_io_np.isfinite(value).all():
+        if not np.isfinite(value).all():
             raise ValueError("nonfinite storage array")
-        if key not in ("height_m", "receiver", "internal_net_m3", "storage_change_m3", "balance_residual_m3") and _m4_basin_storage_dispatch_io_np.any(value < 0):
+        if key not in ("height_m", "receiver", "internal_net_m3", "storage_change_m3", "balance_residual_m3") and np.any(value < 0):
             raise ValueError("negative water account")
     for key in states + ledgers + ("rain_mm_h",):
-        if _m4_basin_storage_dispatch_io_np.any(arrays[key][:, ~valid.ravel()] != 0):
+        if np.any(arrays[key][:, ~valid.ravel()] != 0):
             raise ValueError("water state/forcing on unknown cells")
     area = metadata["spacing_m"] ** 2
     volume = area * (arrays["depth_m"] + sum(arrays[key] for key in ("soil_mm", "fast_mm", "slow_mm")) / 1000)
 
     def near(actual, expected):
-        if _m4_basin_storage_dispatch_io_np.any(abs(actual - expected) > 1e-6 + 1e-10 * (abs(actual) + abs(expected))):
+        if np.any(abs(actual - expected) > 1e-6 + 1e-10 * (abs(actual) + abs(expected))):
             raise ValueError("nonconservative saved water ledger")
 
-    near(arrays["storage_change_m3"], _m4_basin_storage_dispatch_io_np.diff(volume, axis=0))
+    near(arrays["storage_change_m3"], np.diff(volume, axis=0))
     near(arrays["rain_volume_m3"], rain * metadata["dt_s"] / 3600 * area / 1000)
     near(arrays["rain_volume_m3"], arrays["lake_rain_m3"] + arrays["land_rain_m3"])
     residual = (arrays["rain_volume_m3"] + arrays["internal_net_m3"] - arrays["soil_et_m3"]
-                - arrays["surface_et_m3"] - arrays["boundary_outflow_m3"] - _m4_basin_storage_dispatch_io_np.diff(volume, axis=0))
+                - arrays["surface_et_m3"] - arrays["boundary_outflow_m3"] - np.diff(volume, axis=0))
     near(arrays["balance_residual_m3"], residual)
-    near(residual, _m4_basin_storage_dispatch_io_np.zeros_like(residual))
-    near(arrays["internal_net_m3"].sum(axis=1), _m4_basin_storage_dispatch_io_np.zeros(len(rain)))
+    near(residual, np.zeros_like(residual))
+    near(arrays["internal_net_m3"].sum(axis=1), np.zeros(len(rain)))
     faces = arrays["face_cells"]
-    if faces.dtype != _m4_basin_storage_dispatch_io_np.int64 or faces.ndim != 2 or faces.shape[1] != 2 or _m4_basin_storage_dispatch_io_np.any((faces < 0) | (faces >= cells)):
+    if faces.dtype != np.int64 or faces.ndim != 2 or faces.shape[1] != 2 or np.any((faces < 0) | (faces >= cells)):
         raise ValueError("invalid saved D4 face")
     first, second = faces[:, 0], faces[:, 1]
     columns = bed.shape[1]
-    if _m4_basin_storage_dispatch_io_np.any(abs(first // columns - second // columns) + abs(first % columns - second % columns) != 1) or not valid.ravel()[faces].all():
+    if np.any(abs(first // columns - second // columns) + abs(first % columns - second % columns) != 1) or not valid.ravel()[faces].all():
         raise ValueError("unknown/non-D4 exchange")
-    face_keys = _m4_basin_storage_dispatch_io_np.minimum(first, second) * cells + _m4_basin_storage_dispatch_io_np.maximum(first, second)
-    if len(_m4_basin_storage_dispatch_io_np.unique(face_keys)) != len(faces):
+    face_keys = np.minimum(first, second) * cells + np.maximum(first, second)
+    if len(np.unique(face_keys)) != len(faces):
         raise ValueError("duplicate physical face including reversed pair")
     for key in ("face_forward_m3", "face_reverse_m3", "active_forward_s", "active_reverse_s"):
-        if arrays[key].shape != (len(faces),) or arrays[key].dtype != _m4_basin_storage_dispatch_io_np.float64:
+        if arrays[key].shape != (len(faces),) or arrays[key].dtype != np.float64:
             raise ValueError("invalid face ledger")
     for flow, duration_key in (("face_forward_m3", "active_forward_s"), ("face_reverse_m3", "active_reverse_s")):
-        if _m4_basin_storage_dispatch_io_np.any(arrays[duration_key] > len(rain) * metadata["dt_s"] + 1e-8) or _m4_basin_storage_dispatch_io_np.any(
+        if np.any(arrays[duration_key] > len(rain) * metadata["dt_s"] + 1e-8) or np.any(
                 (arrays[flow] == 0) & (arrays[duration_key] != 0)):
             raise ValueError("invalid directional face activity duration")
     net = arrays["face_forward_m3"] - arrays["face_reverse_m3"]
-    net_cells = _m4_basin_storage_dispatch_io_np.bincount(second, weights=net, minlength=cells) - _m4_basin_storage_dispatch_io_np.bincount(first, weights=net, minlength=cells)
+    net_cells = np.bincount(second, weights=net, minlength=cells) - np.bincount(first, weights=net, minlength=cells)
     near(arrays["internal_net_m3"].sum(axis=0), net_cells)
     receiver = arrays["receiver"]
-    if receiver.dtype != _m4_basin_storage_dispatch_io_np.int64 or receiver.shape != (cells,) or _m4_basin_storage_dispatch_io_np.any((receiver < -1) | (receiver >= cells)):
+    if receiver.dtype != np.int64 or receiver.shape != (cells,) or np.any((receiver < -1) | (receiver >= cells)):
         raise ValueError("invalid receiver")
-    donor = _m4_basin_storage_dispatch_io_np.flatnonzero(receiver >= 0)
+    donor = np.flatnonzero(receiver >= 0)
     targets = receiver[donor]
-    receiver_keys = _m4_basin_storage_dispatch_io_np.minimum(donor, targets) * cells + _m4_basin_storage_dispatch_io_np.maximum(donor, targets)
-    if _m4_basin_storage_dispatch_io_np.any(receiver[~valid.ravel()] != -1) or not valid.ravel()[donor].all() or not valid.ravel()[targets].all() or not _m4_basin_storage_dispatch_io_np.isin(receiver_keys, face_keys).all() or _m4_basin_storage_dispatch_io_np.any(bed.ravel()[targets] > bed.ravel()[donor]):
+    receiver_keys = np.minimum(donor, targets) * cells + np.maximum(donor, targets)
+    if np.any(receiver[~valid.ravel()] != -1) or not valid.ravel()[donor].all() or not valid.ravel()[targets].all() or not np.isin(receiver_keys, face_keys).all() or np.any(bed.ravel()[targets] > bed.ravel()[donor]):
         raise ValueError("receiver must follow valid nonascending saved D4 face")
-    complete = _m4_basin_storage_dispatch_io_np.zeros(cells, bool)
+    complete = np.zeros(cells, bool)
     for start in donor:
         cursor = int(start)
         pending = set()
@@ -3590,38 +3516,38 @@ def dispatch_validate_saved_storage(result):
             cursor = int(receiver[cursor])
         if pending:
             complete[list(pending)] = True
-    expected_routed = _m4_basin_storage_dispatch_io_np.zeros(cells)
-    _m4_basin_storage_dispatch_io_np.add.at(expected_routed, first, _m4_basin_storage_dispatch_io_np.where(receiver[first] == second, arrays["face_forward_m3"], 0))
-    _m4_basin_storage_dispatch_io_np.add.at(expected_routed, second, _m4_basin_storage_dispatch_io_np.where(receiver[second] == first, arrays["face_reverse_m3"], 0))
+    expected_routed = np.zeros(cells)
+    np.add.at(expected_routed, first, np.where(receiver[first] == second, arrays["face_forward_m3"], 0))
+    np.add.at(expected_routed, second, np.where(receiver[second] == first, arrays["face_reverse_m3"], 0))
     near(arrays["routed_volume_m3"], expected_routed)
-    if arrays["routed_volume_m3"].dtype != _m4_basin_storage_dispatch_io_np.float64 or arrays["routed_volume_m3"].shape != (cells,) or arrays["wet_duration_s"].dtype != _m4_basin_storage_dispatch_io_np.float64 or arrays["wet_duration_s"].shape != (cells,) or _m4_basin_storage_dispatch_io_np.any(arrays["wet_duration_s"] > len(rain) * metadata["dt_s"] + 1e-8):
+    if arrays["routed_volume_m3"].dtype != np.float64 or arrays["routed_volume_m3"].shape != (cells,) or arrays["wet_duration_s"].dtype != np.float64 or arrays["wet_duration_s"].shape != (cells,) or np.any(arrays["wet_duration_s"] > len(rain) * metadata["dt_s"] + 1e-8):
         raise ValueError("invalid positive receiver flow duration")
-    if _m4_basin_storage_dispatch_io_np.any((arrays["routed_volume_m3"] == 0) & (arrays["wet_duration_s"] != 0)):
+    if np.any((arrays["routed_volume_m3"] == 0) & (arrays["wet_duration_s"] != 0)):
         raise ValueError("duration without actual routed flux")
     if metadata["substeps"] > config["max_substeps"] or metadata["substeps"] * len(faces) > config["max_work_face_steps"]:
         raise ValueError("saved work budget exceeded")
     if diagnostic_keys <= set(arrays):
         for key in diagnostic_keys:
-            if arrays[key].shape != (len(rain),) or arrays[key].dtype != _m4_basin_storage_dispatch_io_np.int64:
+            if arrays[key].shape != (len(rain),) or arrays[key].dtype != np.int64:
                 raise ValueError("invalid limiter diagnostic")
-        if _m4_basin_storage_dispatch_io_np.any(arrays["limiter_active_count"] > arrays["proposed_active_count"]):
+        if np.any(arrays["limiter_active_count"] > arrays["proposed_active_count"]):
             raise ValueError("invalid limiter count")
 
 
-    if _m4_basin_storage_dispatch_io_np.any(arrays["active_forward_s"] + arrays["active_reverse_s"] > len(rain) * metadata["dt_s"] + 1e-8):
+    if np.any(arrays["active_forward_s"] + arrays["active_reverse_s"] > len(rain) * metadata["dt_s"] + 1e-8):
         raise ValueError("combined directional activity exceeds elapsed time")
     if metadata["algorithm"] == "D4-threshold-symmetric-forcing-SSPRK2-v6":
-        degree = _m4_basin_storage_dispatch_io_np.bincount(faces.reshape(-1), minlength=cells).astype(float)
-        _m4_basin_storage_dispatch_io_np.add.at(degree, arrays["boundary_cells"], arrays["boundary_width_m"] / metadata["spacing_m"])
+        degree = np.bincount(faces.reshape(-1), minlength=cells).astype(float)
+        np.add.at(degree, arrays["boundary_cells"], arrays["boundary_width_m"] / metadata["spacing_m"])
         cfl = float(degree.max(initial=0)) * config["face_conductance_m_s"] * metadata["substep_s"] / metadata["spacing_m"]
-        if not _m4_basin_storage_dispatch_io_math.isfinite(cfl) or cfl > 1 or metadata.get("positivity_cfl") != cfl:
+        if not math.isfinite(cfl) or cfl > 1 or metadata.get("positivity_cfl") != cfl:
             raise ValueError("saved v6 positivity CFL mismatch")
     return True
 
 # --- terrain_pipeline/td_basin_storage_dispatch_io.py:200 ---
 def dispatch_load_storage(path, *, expected_sha256, expected_identity):
-    from terrain_pipeline.common_infra import load_bundle as _m4_basin_storage_dispatch_io_load_bundle
-    result = _m4_basin_storage_dispatch_io_load_bundle(path, expected_sha256=expected_sha256, validator=dispatch_validate_saved_storage,
+    from terrain_pipeline.common_infra import load_bundle
+    result = load_bundle(path, expected_sha256=expected_sha256, validator=dispatch_validate_saved_storage,
                          max_bytes=DISPATCH_MAX_STORAGE_BYTES, header_validator=_storage_headers)
     if result["identity_sha256"] != expected_identity:
         raise ValueError("external storage identity mismatch")
@@ -3629,42 +3555,42 @@ def dispatch_load_storage(path, *, expected_sha256, expected_identity):
 
 # --- terrain_pipeline/td_basin_storage_dispatch_io.py:208 ---
 def dispatch_save_storage(path, result):
-    from terrain_pipeline.common_infra import save_bundle as _m4_basin_storage_dispatch_io_save_bundle
-    _m4_basin_storage_dispatch_io_save_bundle(path, result, validator=dispatch_validate_saved_storage)
+    from terrain_pipeline.common_infra import save_bundle
+    save_bundle(path, result, validator=dispatch_validate_saved_storage)
 
 # --- terrain_pipeline/td_basin_storage_dispatch_io.py:212 ---
 def _storage_headers(headers):
-    height_shape, height_dtype = headers.get("height_m", ((), _m4_basin_storage_dispatch_io_np.dtype("O")))
-    rain_shape, rain_dtype = headers.get("rain_mm_h", ((), _m4_basin_storage_dispatch_io_np.dtype("O")))
-    if (len(height_shape) != 2 or not 1 <= _m4_basin_storage_dispatch_io_math.prod(height_shape) <= 250000 or height_dtype != _m4_basin_storage_dispatch_io_np.float64 or
-            len(rain_shape) != 2 or rain_shape[1] != _m4_basin_storage_dispatch_io_math.prod(height_shape) or not 1 <= rain_shape[0] <= 1000 or
-            _m4_basin_storage_dispatch_io_math.prod(rain_shape) > 4_000_000 or rain_dtype != _m4_basin_storage_dispatch_io_np.float64):
+    height_shape, height_dtype = headers.get("height_m", ((), np.dtype("O")))
+    rain_shape, rain_dtype = headers.get("rain_mm_h", ((), np.dtype("O")))
+    if (len(height_shape) != 2 or not 1 <= math.prod(height_shape) <= 250000 or height_dtype != np.float64 or
+            len(rain_shape) != 2 or rain_shape[1] != math.prod(height_shape) or not 1 <= rain_shape[0] <= 1000 or
+            math.prod(rain_shape) > 4_000_000 or rain_dtype != np.float64):
         raise ValueError("storage header grid/time allocation rejection")
     states = {"depth_m", "soil_mm", "fast_mm", "slow_mm"}
     ledgers = {"rain_volume_m3", "lake_rain_m3", "land_rain_m3", "soil_et_m3", "surface_et_m3",
         "boundary_outflow_m3", "internal_net_m3", "local_release_m3", "storage_change_m3", "balance_residual_m3", "rain_mm_h"}
     for key in states | ledgers:
         expected_shape = (rain_shape[0] + 1, rain_shape[1]) if key in states else rain_shape
-        if headers.get(key) != (expected_shape, _m4_basin_storage_dispatch_io_np.dtype("float64")):
+        if headers.get(key) != (expected_shape, np.dtype("float64")):
             raise ValueError("storage state/ledger header mismatch")
-    if headers.get("valid_mask") != (height_shape, _m4_basin_storage_dispatch_io_np.dtype(bool)):
+    if headers.get("valid_mask") != (height_shape, np.dtype(bool)):
         raise ValueError("storage mask header mismatch")
-    face_shape, face_dtype = headers.get("face_cells", ((), _m4_basin_storage_dispatch_io_np.dtype("O")))
-    if len(face_shape) != 2 or face_shape[1] != 2 or face_shape[0] > 2 * rain_shape[1] or face_dtype != _m4_basin_storage_dispatch_io_np.int64:
+    face_shape, face_dtype = headers.get("face_cells", ((), np.dtype("O")))
+    if len(face_shape) != 2 or face_shape[1] != 2 or face_shape[0] > 2 * rain_shape[1] or face_dtype != np.int64:
         raise ValueError("storage face allocation rejection")
     for key in ("face_forward_m3", "face_reverse_m3", "active_forward_s", "active_reverse_s"):
-        if headers.get(key) != ((face_shape[0],), _m4_basin_storage_dispatch_io_np.dtype("float64")):
+        if headers.get(key) != ((face_shape[0],), np.dtype("float64")):
             raise ValueError("storage directional header mismatch")
-    for key, dtype in (("receiver", _m4_basin_storage_dispatch_io_np.int64), ("routed_volume_m3", _m4_basin_storage_dispatch_io_np.float64), ("wet_duration_s", _m4_basin_storage_dispatch_io_np.float64)):
-        if headers.get(key) != ((rain_shape[1],), _m4_basin_storage_dispatch_io_np.dtype(dtype)):
+    for key, dtype in (("receiver", np.int64), ("routed_volume_m3", np.float64), ("wet_duration_s", np.float64)):
+        if headers.get(key) != ((rain_shape[1],), np.dtype(dtype)):
             raise ValueError("storage receiver output header mismatch")
-    if headers.get("wet_pool_count") != ((rain_shape[0] + 1,), _m4_basin_storage_dispatch_io_np.dtype("int64")):
+    if headers.get("wet_pool_count") != ((rain_shape[0] + 1,), np.dtype("int64")):
         raise ValueError("storage pool count header mismatch")
-    boundary_shape, boundary_dtype = headers.get("boundary_cells", ((), _m4_basin_storage_dispatch_io_np.dtype("O")))
-    if len(boundary_shape) != 1 or boundary_shape[0] > rain_shape[1] or boundary_dtype != _m4_basin_storage_dispatch_io_np.int64 or headers.get("boundary_width_m") != (boundary_shape, _m4_basin_storage_dispatch_io_np.dtype("float64")):
+    boundary_shape, boundary_dtype = headers.get("boundary_cells", ((), np.dtype("O")))
+    if len(boundary_shape) != 1 or boundary_shape[0] > rain_shape[1] or boundary_dtype != np.int64 or headers.get("boundary_width_m") != (boundary_shape, np.dtype("float64")):
         raise ValueError("storage boundary header mismatch")
-    manifest_shape, manifest_dtype = headers.get("manifest", ((), _m4_basin_storage_dispatch_io_np.dtype("O")))
-    if len(manifest_shape) != 1 or not 1 <= manifest_shape[0] <= 1048576 or manifest_dtype != _m4_basin_storage_dispatch_io_np.uint8:
+    manifest_shape, manifest_dtype = headers.get("manifest", ((), np.dtype("O")))
+    if len(manifest_shape) != 1 or not 1 <= manifest_shape[0] <= 1048576 or manifest_dtype != np.uint8:
         raise ValueError("storage manifest header mismatch")
     required = states | ledgers | {"height_m", "valid_mask", "face_cells", "face_forward_m3", "face_reverse_m3",
         "active_forward_s", "active_reverse_s", "receiver", "routed_volume_m3", "wet_duration_s", "wet_pool_count",
@@ -3674,7 +3600,7 @@ def _storage_headers(headers):
         raise ValueError("unexpected storage archive headers")
     if diagnostic_keys <= set(headers):
         for key in diagnostic_keys:
-            if headers[key] != ((rain_shape[0],), _m4_basin_storage_dispatch_io_np.dtype("int64")):
+            if headers[key] != ((rain_shape[0],), np.dtype("int64")):
                 raise ValueError("invalid limiter diagnostic header")
 
 # --- terrain_pipeline/td_basin_storage_v5_io.py:7 ---
@@ -3682,10 +3608,10 @@ STORAGEV5_PROFILE = "v5-symmetric-forcing-6e9-v1"
 
 # --- terrain_pipeline/td_basin_storage_v5_io.py:10 ---
 def storagev5_validate_saved_storage(result):
-    from terrain_pipeline.common_infra import identity as _m4_basin_storage_v5_io_identity
+    from terrain_pipeline.common_infra import identity
     arrays, metadata = result["arrays"], result["metadata"]
     if (metadata["algorithm"] != "D4-threshold-symmetric-forcing-Strang-v5" or metadata.get("work_profile") != STORAGEV5_PROFILE or
-            result["identity_sha256"] != _m4_basin_storage_v5_io_identity(arrays, metadata)):
+            result["identity_sha256"] != identity(arrays, metadata)):
         raise ValueError("v5 storage identity/profile mismatch")
     for name in ("hydraulic_ready", "transient_converged", "morphology_flux_ready", "natural_outlet_verified"):
         if metadata.get(name) is not False:
@@ -3697,23 +3623,23 @@ def storagev5_validate_saved_storage(result):
         raise ValueError("v5 saved time/forcing semantics mismatch")
     checked_metadata = {**metadata, "algorithm": "D4-threshold-exact-Strang-v4", "work_profile": "v4-threshold-pair-compiled-6e9-v1"}
     validate_basin_storage({"arrays": arrays, "metadata": checked_metadata,
-                            "identity_sha256": _m4_basin_storage_v5_io_identity(arrays, checked_metadata)})
-    if not _m4_basin_storage_v5_io_np.isfinite([metadata["dt_s"], metadata["substep_s"]]).all() or not 0 < metadata["substep_s"] <= metadata["dt_s"]:
+                            "identity_sha256": identity(arrays, checked_metadata)})
+    if not np.isfinite([metadata["dt_s"], metadata["substep_s"]]).all() or not 0 < metadata["substep_s"] <= metadata["dt_s"]:
         raise ValueError("v5 invalid physical time")
     total_time = len(arrays["rain_mm_h"]) * metadata["dt_s"]
-    if _m4_basin_storage_v5_io_np.any(arrays["active_forward_s"] + arrays["active_reverse_s"] > total_time + 1e-8):
+    if np.any(arrays["active_forward_s"] + arrays["active_reverse_s"] > total_time + 1e-8):
         raise ValueError("v5 combined face activity exceeds physical time")
     return True
 
 # --- terrain_pipeline/td_basin_storage_v5_io.py:34 ---
 def storagev5_save_storage(path, result):
-    from terrain_pipeline.common_infra import save_bundle as _m4_basin_storage_v5_io_save_bundle
-    _m4_basin_storage_v5_io_save_bundle(path, result, validator=storagev5_validate_saved_storage)
+    from terrain_pipeline.common_infra import save_bundle
+    save_bundle(path, result, validator=storagev5_validate_saved_storage)
 
 # --- terrain_pipeline/td_basin_storage_v5_io.py:38 ---
 def storagev5_load_storage(path, *, expected_sha256, expected_identity):
-    from terrain_pipeline.common_infra import load_bundle as _m4_basin_storage_v5_io_load_bundle
-    result = _m4_basin_storage_v5_io_load_bundle(path, expected_sha256=expected_sha256, validator=storagev5_validate_saved_storage,
+    from terrain_pipeline.common_infra import load_bundle
+    result = load_bundle(path, expected_sha256=expected_sha256, validator=storagev5_validate_saved_storage,
                          max_bytes=STORAGE_MAX_STORAGE_BYTES, header_validator=storage_storage_headers)
     if result["identity_sha256"] != expected_identity:
         raise ValueError("external v5 identity mismatch")
@@ -3724,10 +3650,10 @@ STORAGEV6_PROFILE = "v6-simultaneous-SSPRK2-6e9-v1"
 
 # --- terrain_pipeline/td_basin_storage_v6_io.py:10 ---
 def storagev6_validate_saved_storage(result):
-    from terrain_pipeline.common_infra import identity as _m4_basin_storage_v6_io_identity
+    from terrain_pipeline.common_infra import identity
     arrays, metadata = result["arrays"], result["metadata"]
     if (metadata["algorithm"] != "D4-threshold-symmetric-forcing-SSPRK2-v6" or metadata.get("work_profile") != STORAGEV6_PROFILE or
-            result["identity_sha256"] != _m4_basin_storage_v6_io_identity(arrays, metadata)):
+            result["identity_sha256"] != identity(arrays, metadata)):
         raise ValueError("v6 storage identity/profile mismatch")
     for name in ("hydraulic_ready", "transient_converged", "morphology_flux_ready", "natural_outlet_verified"):
         if metadata.get(name) is not False:
@@ -3738,30 +3664,30 @@ def storagev6_validate_saved_storage(result):
     if any(metadata.get(name) != expected for name, expected in semantics.items()):
         raise ValueError("v6 saved time/forcing semantics mismatch")
     spacing = metadata["spacing_m"]
-    degree = _m4_basin_storage_v6_io_np.bincount(arrays["face_cells"].reshape(-1), minlength=arrays["height_m"].size).astype(float)
-    _m4_basin_storage_v6_io_np.add.at(degree, arrays["boundary_cells"], arrays["boundary_width_m"] / spacing)
+    degree = np.bincount(arrays["face_cells"].reshape(-1), minlength=arrays["height_m"].size).astype(float)
+    np.add.at(degree, arrays["boundary_cells"], arrays["boundary_width_m"] / spacing)
     cfl = float(degree.max(initial=0)) * metadata["parameters"]["face_conductance_m_s"] * metadata["substep_s"] / spacing
-    if not _m4_basin_storage_v6_io_np.isfinite(cfl) or not _m4_basin_storage_v6_io_np.isfinite(metadata.get("positivity_cfl", _m4_basin_storage_v6_io_np.nan)) or cfl > 1 or metadata["positivity_cfl"] != cfl:
+    if not np.isfinite(cfl) or not np.isfinite(metadata.get("positivity_cfl", np.nan)) or cfl > 1 or metadata["positivity_cfl"] != cfl:
         raise ValueError("v6 saved positivity CFL mismatch/exceeded")
     checked_metadata = {**metadata, "algorithm": "D4-threshold-exact-Strang-v4", "work_profile": "v4-threshold-pair-compiled-6e9-v1"}
     validate_basin_storage({"arrays": arrays, "metadata": checked_metadata,
-                            "identity_sha256": _m4_basin_storage_v6_io_identity(arrays, checked_metadata)})
-    if not _m4_basin_storage_v6_io_np.isfinite([metadata["dt_s"], metadata["substep_s"]]).all() or not 0 < metadata["substep_s"] <= metadata["dt_s"]:
+                            "identity_sha256": identity(arrays, checked_metadata)})
+    if not np.isfinite([metadata["dt_s"], metadata["substep_s"]]).all() or not 0 < metadata["substep_s"] <= metadata["dt_s"]:
         raise ValueError("v6 invalid physical time")
     total_time = len(arrays["rain_mm_h"]) * metadata["dt_s"]
-    if _m4_basin_storage_v6_io_np.any(arrays["active_forward_s"] + arrays["active_reverse_s"] > total_time + 1e-8):
+    if np.any(arrays["active_forward_s"] + arrays["active_reverse_s"] > total_time + 1e-8):
         raise ValueError("v6 combined face activity exceeds physical time")
     return True
 
 # --- terrain_pipeline/td_basin_storage_v6_io.py:40 ---
 def storagev6_save_storage(path, result):
-    from terrain_pipeline.common_infra import save_bundle as _m4_basin_storage_v6_io_save_bundle
-    _m4_basin_storage_v6_io_save_bundle(path, result, validator=storagev6_validate_saved_storage)
+    from terrain_pipeline.common_infra import save_bundle
+    save_bundle(path, result, validator=storagev6_validate_saved_storage)
 
 # --- terrain_pipeline/td_basin_storage_v6_io.py:44 ---
 def storagev6_load_storage(path, *, expected_sha256, expected_identity):
-    from terrain_pipeline.common_infra import load_bundle as _m4_basin_storage_v6_io_load_bundle
-    result = _m4_basin_storage_v6_io_load_bundle(path, expected_sha256=expected_sha256, validator=storagev6_validate_saved_storage,
+    from terrain_pipeline.common_infra import load_bundle
+    result = load_bundle(path, expected_sha256=expected_sha256, validator=storagev6_validate_saved_storage,
                          max_bytes=STORAGE_MAX_STORAGE_BYTES, header_validator=storage_storage_headers)
     if result["identity_sha256"] != expected_identity:
         raise ValueError("external v6 identity mismatch")
@@ -3772,10 +3698,10 @@ STORAGEV7_PROFILE = "v7-compensated-forcing-SSPRK2-6e9-v1"
 
 # --- terrain_pipeline/td_basin_storage_v7_io.py:10 ---
 def storagev7_validate_saved_storage(result):
-    from terrain_pipeline.common_infra import identity as _m4_basin_storage_v7_io_identity
+    from terrain_pipeline.common_infra import identity
     arrays, metadata = result["arrays"], result["metadata"]
     if (metadata["algorithm"] != "D4-threshold-compensated-forcing-SSPRK2-v7" or metadata.get("work_profile") != STORAGEV7_PROFILE or
-            result["identity_sha256"] != _m4_basin_storage_v7_io_identity(arrays, metadata)):
+            result["identity_sha256"] != identity(arrays, metadata)):
         raise ValueError("v7 storage identity/profile mismatch")
     for name in ("hydraulic_ready", "transient_converged", "morphology_flux_ready", "natural_outlet_verified"):
         if metadata.get(name) is not False:
@@ -3788,30 +3714,30 @@ def storagev7_validate_saved_storage(result):
     if metadata.get("compensation_semantics") != "soil/fast/slow increments and forcing ledgers compensated; ledger errors reset hourly; depth error reset after transport replacement; exact full-inventory removal retires compensation":
         raise ValueError("v7 compensation semantics mismatch")
     spacing = metadata["spacing_m"]
-    degree = _m4_basin_storage_v7_io_np.bincount(arrays["face_cells"].reshape(-1), minlength=arrays["height_m"].size).astype(float)
-    _m4_basin_storage_v7_io_np.add.at(degree, arrays["boundary_cells"], arrays["boundary_width_m"] / spacing)
+    degree = np.bincount(arrays["face_cells"].reshape(-1), minlength=arrays["height_m"].size).astype(float)
+    np.add.at(degree, arrays["boundary_cells"], arrays["boundary_width_m"] / spacing)
     cfl = float(degree.max(initial=0)) * metadata["parameters"]["face_conductance_m_s"] * metadata["substep_s"] / spacing
-    if not _m4_basin_storage_v7_io_np.isfinite(cfl) or not _m4_basin_storage_v7_io_np.isfinite(metadata.get("positivity_cfl", _m4_basin_storage_v7_io_np.nan)) or cfl > 1 or metadata["positivity_cfl"] != cfl:
+    if not np.isfinite(cfl) or not np.isfinite(metadata.get("positivity_cfl", np.nan)) or cfl > 1 or metadata["positivity_cfl"] != cfl:
         raise ValueError("v7 saved positivity CFL mismatch/exceeded")
     checked_metadata = {**metadata, "algorithm": "D4-threshold-exact-Strang-v4", "work_profile": "v4-threshold-pair-compiled-6e9-v1"}
     validate_basin_storage({"arrays": arrays, "metadata": checked_metadata,
-                            "identity_sha256": _m4_basin_storage_v7_io_identity(arrays, checked_metadata)})
-    if not _m4_basin_storage_v7_io_np.isfinite([metadata["dt_s"], metadata["substep_s"]]).all() or not 0 < metadata["substep_s"] <= metadata["dt_s"]:
+                            "identity_sha256": identity(arrays, checked_metadata)})
+    if not np.isfinite([metadata["dt_s"], metadata["substep_s"]]).all() or not 0 < metadata["substep_s"] <= metadata["dt_s"]:
         raise ValueError("v7 invalid physical time")
     total_time = len(arrays["rain_mm_h"]) * metadata["dt_s"]
-    if _m4_basin_storage_v7_io_np.any(arrays["active_forward_s"] + arrays["active_reverse_s"] > total_time + 1e-8):
+    if np.any(arrays["active_forward_s"] + arrays["active_reverse_s"] > total_time + 1e-8):
         raise ValueError("v7 combined face activity exceeds physical time")
     return True
 
 # --- terrain_pipeline/td_basin_storage_v7_io.py:42 ---
 def storagev7_save_storage(path, result):
-    from terrain_pipeline.common_infra import save_bundle as _m4_basin_storage_v7_io_save_bundle
-    _m4_basin_storage_v7_io_save_bundle(path, result, validator=storagev7_validate_saved_storage)
+    from terrain_pipeline.common_infra import save_bundle
+    save_bundle(path, result, validator=storagev7_validate_saved_storage)
 
 # --- terrain_pipeline/td_basin_storage_v7_io.py:46 ---
 def storagev7_load_storage(path, *, expected_sha256, expected_identity):
-    from terrain_pipeline.common_infra import load_bundle as _m4_basin_storage_v7_io_load_bundle
-    result = _m4_basin_storage_v7_io_load_bundle(path, expected_sha256=expected_sha256, validator=storagev7_validate_saved_storage,
+    from terrain_pipeline.common_infra import load_bundle
+    result = load_bundle(path, expected_sha256=expected_sha256, validator=storagev7_validate_saved_storage,
                          max_bytes=STORAGE_MAX_STORAGE_BYTES, header_validator=storage_storage_headers)
     if result["identity_sha256"] != expected_identity:
         raise ValueError("external v7 identity mismatch")
@@ -3819,28 +3745,28 @@ def storagev7_load_storage(path, *, expected_sha256, expected_identity):
 
 # --- terrain_pipeline/td_basin_storage_continuation_io.py:9 ---
 def continuation_validate_saved_storage(result):
-    from terrain_pipeline.common_infra import identity as _m4_basin_storage_continuation_io_identity
+    from terrain_pipeline.common_infra import identity
     arrays, metadata = result["arrays"], result["metadata"]
-    if result["identity_sha256"] != _m4_basin_storage_continuation_io_identity(arrays,metadata) or metadata["algorithm"] != "D4-threshold-checkpoint-SSPRK2-v8" or metadata["work_profile"] != "v8-hour-pages-v7-SSPRK2":
+    if result["identity_sha256"] != identity(arrays,metadata) or metadata["algorithm"] != "D4-threshold-checkpoint-SSPRK2-v8" or metadata["work_profile"] != "v8-hour-pages-v7-SSPRK2":
         raise ValueError("v8 page identity/profile mismatch")
     if metadata["saved_time_semantics"] != "state0 is checkpoint time; state[k] at chunk_start_s+k*dt_s; ledger[k] covers local hour k" or metadata["chunk_start_s"] < 0 or metadata["chunk_end_s"] != metadata["chunk_start_s"]+len(arrays["rain_mm_h"])*metadata["dt_s"]:
         raise ValueError("v8 page global time mismatch")
-    if not _m4_basin_storage_continuation_io_np.isfinite([metadata["chunk_start_s"],metadata["chunk_end_s"]]).all() or metadata["forcing_hour_offset"]*metadata["dt_s"] != metadata["chunk_start_s"] or _m4_basin_storage_continuation_io_re.fullmatch("[0-9a-f]{64}",metadata.get("forcing_identity","")) is None:
+    if not np.isfinite([metadata["chunk_start_s"],metadata["chunk_end_s"]]).all() or metadata["forcing_hour_offset"]*metadata["dt_s"] != metadata["chunk_start_s"] or re.fullmatch("[0-9a-f]{64}",metadata.get("forcing_identity","")) is None:
         raise ValueError("v8 page forcing/time identity invalid")
     checked = {**metadata,"algorithm":"D4-threshold-compensated-forcing-SSPRK2-v7","work_profile":"v7-compensated-forcing-SSPRK2-6e9-v1",
                "saved_time_semantics":"state0 is t0; state[k] at k*dt_s; ledger[k] covers [k*dt_s,(k+1)*dt_s]"}
-    storagev7_validate_saved_storage({"arrays":arrays,"metadata":checked,"identity_sha256":_m4_basin_storage_continuation_io_identity(arrays,checked)})
+    storagev7_validate_saved_storage({"arrays":arrays,"metadata":checked,"identity_sha256":identity(arrays,checked)})
     return True
 
 # --- terrain_pipeline/td_basin_storage_continuation_io.py:23 ---
 def continuation_save_storage(path,result):
-    from terrain_pipeline.common_infra import save_bundle as _m4_basin_storage_continuation_io_save_bundle
-    _m4_basin_storage_continuation_io_save_bundle(path,result,validator=continuation_validate_saved_storage)
+    from terrain_pipeline.common_infra import save_bundle
+    save_bundle(path,result,validator=continuation_validate_saved_storage)
 
 # --- terrain_pipeline/td_basin_storage_continuation_io.py:27 ---
 def continuation_load_storage(path,*,expected_sha256,expected_identity):
-    from terrain_pipeline.common_infra import load_bundle as _m4_basin_storage_continuation_io_load_bundle
-    result=_m4_basin_storage_continuation_io_load_bundle(path,expected_sha256=expected_sha256,validator=continuation_validate_saved_storage,max_bytes=STORAGE_MAX_STORAGE_BYTES,header_validator=storage_storage_headers)
+    from terrain_pipeline.common_infra import load_bundle
+    result=load_bundle(path,expected_sha256=expected_sha256,validator=continuation_validate_saved_storage,max_bytes=STORAGE_MAX_STORAGE_BYTES,header_validator=storage_storage_headers)
     if result["identity_sha256"] != expected_identity:
         raise ValueError("external v8 page identity mismatch")
     return result
@@ -3850,56 +3776,56 @@ COMPILED_IO_PROFILE="v9-compiled-hour-loop-v8-equivalent-v1"
 
 # --- terrain_pipeline/td_basin_storage_compiled_io.py:12 ---
 def compiled_validate_saved_storage(result):
-    from terrain_pipeline.common_infra import identity as _m4_basin_storage_compiled_io_identity
+    from terrain_pipeline.common_infra import identity
     arrays,metadata=result["arrays"],result["metadata"]
-    if result["identity_sha256"]!=_m4_basin_storage_compiled_io_identity(arrays,metadata) or metadata["algorithm"]!="D4-threshold-compiled-hour-SSPRK2-v9" or metadata["work_profile"]!=COMPILED_IO_PROFILE:
+    if result["identity_sha256"]!=identity(arrays,metadata) or metadata["algorithm"]!="D4-threshold-compiled-hour-SSPRK2-v9" or metadata["work_profile"]!=COMPILED_IO_PROFILE:
         raise ValueError("v9 execution identity/profile mismatch")
     if type(metadata.get("substeps")) is not int or type(metadata.get("forcing_hour_offset")) is not int or metadata["substeps"]<1 or metadata["forcing_hour_offset"]<0:
         raise ValueError("v9 page integer time counts required")
     if metadata["substeps"]*metadata["substep_s"] != len(arrays["rain_mm_h"])*metadata["dt_s"]:
         raise ValueError("v9 page actual substep count mismatch")
-    subdivisions=_m4_basin_storage_compiled_io_math.ceil(metadata["dt_s"]/metadata["parameters"]["substep_s"])
+    subdivisions=math.ceil(metadata["dt_s"]/metadata["parameters"]["substep_s"])
     if metadata["substeps"]!=len(arrays["rain_mm_h"])*subdivisions or metadata["substep_s"]!=metadata["dt_s"]/subdivisions:
         raise ValueError("v9 configured versus actual substeps mismatch")
     checked={**metadata,"algorithm":"D4-threshold-checkpoint-SSPRK2-v8","work_profile":"v8-hour-pages-v7-SSPRK2"}
-    return continuation_validate_saved_storage({"arrays":arrays,"metadata":checked,"identity_sha256":_m4_basin_storage_compiled_io_identity(arrays,checked)})
+    return continuation_validate_saved_storage({"arrays":arrays,"metadata":checked,"identity_sha256":identity(arrays,checked)})
 
 # --- terrain_pipeline/td_basin_storage_compiled_io.py:27 ---
 def compiled_validate_checkpoint(result):
-    from terrain_pipeline.common_infra import identity as _m4_basin_storage_compiled_io_identity
+    from terrain_pipeline.common_infra import identity
     arrays,metadata=result["arrays"],result["metadata"]
-    if result["identity_sha256"]!=_m4_basin_storage_compiled_io_identity(arrays,metadata) or metadata["execution_profile"]!=COMPILED_IO_PROFILE:
+    if result["identity_sha256"]!=identity(arrays,metadata) or metadata["execution_profile"]!=COMPILED_IO_PROFILE:
         raise ValueError("v9 checkpoint profile/identity mismatch")
-    subdivisions=_m4_basin_storage_compiled_io_math.ceil(metadata["dt_s"]/metadata["parameters"]["substep_s"])
+    subdivisions=math.ceil(metadata["dt_s"]/metadata["parameters"]["substep_s"])
     if metadata["substeps"] != metadata["elapsed_s"]/metadata["dt_s"]*subdivisions or metadata["substep_s"] != metadata["dt_s"]/subdivisions:
         raise ValueError("v9 checkpoint configured count mismatch")
-    if _m4_basin_storage_compiled_io_np.any(arrays["cumulative_wet_duration_s"]>metadata["elapsed_s"]+1e-8):
+    if np.any(arrays["cumulative_wet_duration_s"]>metadata["elapsed_s"]+1e-8):
         raise ValueError("v9 cumulative receiver activity exceeds elapsed")
     checked={**metadata,"execution_profile":"v8-hour-pages-v7-SSPRK2"}
-    return checkpoint_validate_checkpoint({"arrays":arrays,"metadata":checked,"identity_sha256":_m4_basin_storage_compiled_io_identity(arrays,checked)})
+    return checkpoint_validate_checkpoint({"arrays":arrays,"metadata":checked,"identity_sha256":identity(arrays,checked)})
 
 # --- terrain_pipeline/td_basin_storage_compiled_io.py:40 ---
 def compiled_save_storage(path,result):
-    from terrain_pipeline.common_infra import save_bundle as _m4_basin_storage_compiled_io_save_bundle
-    _m4_basin_storage_compiled_io_save_bundle(path,result,validator=compiled_validate_saved_storage)
+    from terrain_pipeline.common_infra import save_bundle
+    save_bundle(path,result,validator=compiled_validate_saved_storage)
 
 # --- terrain_pipeline/td_basin_storage_compiled_io.py:44 ---
 def compiledio_save_checkpoint(path,result):
-    from terrain_pipeline.common_infra import save_bundle as _m4_basin_storage_compiled_io_save_bundle
-    _m4_basin_storage_compiled_io_save_bundle(path,result,validator=compiled_validate_checkpoint)
+    from terrain_pipeline.common_infra import save_bundle
+    save_bundle(path,result,validator=compiled_validate_checkpoint)
 
 # --- terrain_pipeline/td_basin_storage_compiled_io.py:48 ---
 def compiled_load_storage(path,*,expected_sha256,expected_identity):
-    from terrain_pipeline.common_infra import load_bundle as _m4_basin_storage_compiled_io_load_bundle
-    result=_m4_basin_storage_compiled_io_load_bundle(path,expected_sha256=expected_sha256,validator=compiled_validate_saved_storage,max_bytes=STORAGE_MAX_STORAGE_BYTES,header_validator=storage_storage_headers)
+    from terrain_pipeline.common_infra import load_bundle
+    result=load_bundle(path,expected_sha256=expected_sha256,validator=compiled_validate_saved_storage,max_bytes=STORAGE_MAX_STORAGE_BYTES,header_validator=storage_storage_headers)
     if result["identity_sha256"]!=expected_identity:
         raise ValueError("external v9 storage identity mismatch")
     return result
 
 # --- terrain_pipeline/td_basin_storage_compiled_io.py:55 ---
 def compiled_load_checkpoint(path,*,expected_sha256,expected_identity):
-    from terrain_pipeline.common_infra import load_bundle as _m4_basin_storage_compiled_io_load_bundle
-    result=_m4_basin_storage_compiled_io_load_bundle(path,expected_sha256=expected_sha256,validator=compiled_validate_checkpoint,max_bytes=128*1024*1024,header_validator=checkpoint_headers)
+    from terrain_pipeline.common_infra import load_bundle
+    result=load_bundle(path,expected_sha256=expected_sha256,validator=compiled_validate_checkpoint,max_bytes=128*1024*1024,header_validator=checkpoint_headers)
     if result["identity_sha256"]!=expected_identity:
         raise ValueError("external v9 checkpoint identity mismatch")
     return result
@@ -3928,35 +3854,35 @@ STATIC = ('height_m', 'valid_mask', 'face_cells', 'receiver', 'boundary_cells', 
 
 # --- terrain_pipeline/td_basin_storage_v10_io.py:20 ---
 def _metadata(result):
-    from terrain_pipeline.common_infra import identity as _m4_basin_storage_v10_io_identity
+    from terrain_pipeline.common_infra import identity
     arrays, metadata = result['arrays'], result['metadata']
-    if result['identity_sha256'] != _m4_basin_storage_v10_io_identity(arrays, metadata) or metadata.get('profile') != STORAGEV10_PROFILE:
+    if result['identity_sha256'] != identity(arrays, metadata) or metadata.get('profile') != STORAGEV10_PROFILE:
         raise ValueError('v10 profile/identity mismatch')
     physical = metadata.get('parameters', {})
     if physical.get('runoff') != [15.,150.,.15,1.,3600.,259200.] or physical.get('face_conductance_m_s') != .6 or physical.get('surface_evaporation_mm_h') != .15 or physical.get('forcing_profile') != 'v10-unified-rain-surface-infiltration-experimental-v1':
         raise ValueError('v10 complete physical parameters mismatch')
     origin = metadata.get('origin_m_xz')
-    if not isinstance(origin,list) or len(origin)!=2 or any(type(value) not in (int,float) or not _m4_basin_storage_v10_io_math.isfinite(value) for value in origin):
+    if not isinstance(origin,list) or len(origin)!=2 or any(type(value) not in (int,float) or not math.isfinite(value) for value in origin):
         raise ValueError('v10 native origin invalid')
     for key in ('forcing_identity', 'hierarchy_identity'):
-        if _m4_basin_storage_v10_io_re.fullmatch('[0-9a-f]{64}', metadata.get(key, '')) is None:
+        if re.fullmatch('[0-9a-f]{64}', metadata.get(key, '')) is None:
             raise ValueError('v10 external identity syntax invalid')
     for key in ('cells', 'faces', 'substeps', 'forcing_hour_offset'):
         if type(metadata.get(key)) is not int or metadata[key] < 0:
             raise ValueError('v10 integer counts required')
     for key in ('dt_s', 'substep_s', 'spacing_m', 'start_s', 'end_s', 'positivity_cfl'):
-        if type(metadata.get(key)) not in (int, float) or not _m4_basin_storage_v10_io_math.isfinite(metadata[key]):
+        if type(metadata.get(key)) not in (int, float) or not math.isfinite(metadata[key]):
             raise ValueError('v10 finite time/CFL required')
     if (metadata['dt_s'] != 3600 or metadata['substep_s'] <= 0 or metadata['spacing_m'] <= 0
             or metadata['start_s'] != metadata['forcing_hour_offset'] * 3600
             or metadata['end_s'] != metadata['start_s'] + 3600):
         raise ValueError('v10 hourly time alignment invalid')
-    count = _m4_basin_storage_v10_io_math.ceil(3600 / metadata['parameters']['substep_s'])
+    count = math.ceil(3600 / metadata['parameters']['substep_s'])
     if metadata['substeps'] != count or metadata['substep_s'] != 3600 / count:
         raise ValueError('v10 derived step count mismatch')
     if not 1 <= metadata['cells'] <= 250000 or count * metadata['faces'] > 6000000000:
         raise ValueError('v10 chunk work budget exceeded')
-    if any(not _m4_basin_storage_v10_io_np.isfinite(value).all() for value in arrays.values()):
+    if any(not np.isfinite(value).all() for value in arrays.values()):
         raise ValueError('v10 nonfinite arrays')
     return arrays, metadata
 
@@ -3967,48 +3893,48 @@ def validate_storage(result):
         raise ValueError('v10 page schema/arrays mismatch')
     cells, faces = metadata['cells'], metadata['faces']
     height = arrays['height_m']
-    if height.ndim != 2 or height.size != cells or height.dtype != _m4_basin_storage_v10_io_np.float64 or arrays['valid_mask'].shape != height.shape or arrays['valid_mask'].dtype != bool:
+    if height.ndim != 2 or height.size != cells or height.dtype != np.float64 or arrays['valid_mask'].shape != height.shape or arrays['valid_mask'].dtype != bool:
         raise ValueError('v10 grid/mask mismatch')
     valid = arrays['valid_mask'].ravel()
     links = arrays['face_cells']
-    if links.shape != (faces, 2) or links.dtype != _m4_basin_storage_v10_io_np.int64 or _m4_basin_storage_v10_io_np.any((links < 0) | (links >= cells)):
+    if links.shape != (faces, 2) or links.dtype != np.int64 or np.any((links < 0) | (links >= cells)):
         raise ValueError('v10 face indices invalid')
-    rows, columns = _m4_basin_storage_v10_io_np.divmod(links, height.shape[1])
-    if _m4_basin_storage_v10_io_np.any(abs(rows[:, 0]-rows[:, 1])+abs(columns[:, 0]-columns[:, 1]) != 1) or not valid[links].all():
+    rows, columns = np.divmod(links, height.shape[1])
+    if np.any(abs(rows[:, 0]-rows[:, 1])+abs(columns[:, 0]-columns[:, 1]) != 1) or not valid[links].all():
         raise ValueError('v10 faces must be valid D4')
     boundary = arrays['boundary_cells']
     widths = arrays['boundary_width_m']
-    if boundary.dtype != _m4_basin_storage_v10_io_np.int64 or boundary.ndim != 1 or _m4_basin_storage_v10_io_np.any((boundary < 0) | (boundary >= cells)) or widths.shape != boundary.shape or _m4_basin_storage_v10_io_np.any(widths <= 0):
+    if boundary.dtype != np.int64 or boundary.ndim != 1 or np.any((boundary < 0) | (boundary >= cells)) or widths.shape != boundary.shape or np.any(widths <= 0):
         raise ValueError('v10 boundary invalid')
-    degree = _m4_basin_storage_v10_io_np.bincount(links.ravel(), minlength=cells).astype(float)
-    _m4_basin_storage_v10_io_np.add.at(degree, boundary, widths/metadata['spacing_m'])
+    degree = np.bincount(links.ravel(), minlength=cells).astype(float)
+    np.add.at(degree, boundary, widths/metadata['spacing_m'])
     cfl = float(degree.max(initial=0)) * .6 * metadata['substep_s'] / metadata['spacing_m']
     if cfl > 1 or cfl != metadata['positivity_cfl']:
         raise ValueError('v10 actual geometry CFL mismatch')
     for key in STATES:
-        if arrays[key].shape != (2, cells) or _m4_basin_storage_v10_io_np.any(arrays[key] < 0) or _m4_basin_storage_v10_io_np.any(arrays[key][:, ~valid] != 0):
+        if arrays[key].shape != (2, cells) or np.any(arrays[key] < 0) or np.any(arrays[key][:, ~valid] != 0):
             raise ValueError('v10 state positivity/unknown invalid')
     for key in LEDGERS + ('rain_mm_h',):
-        if arrays[key].shape != (1, cells) or _m4_basin_storage_v10_io_np.any(arrays[key][:, ~valid] != 0):
+        if arrays[key].shape != (1, cells) or np.any(arrays[key][:, ~valid] != 0):
             raise ValueError('v10 ledger/rain shape/unknown invalid')
-        if key not in ('internal_net_m3', 'storage_change_m3', 'balance_residual_m3') and _m4_basin_storage_v10_io_np.any(arrays[key] < 0):
+        if key not in ('internal_net_m3', 'storage_change_m3', 'balance_residual_m3') and np.any(arrays[key] < 0):
             raise ValueError('v10 negative gross ledger')
     for key in FLUX:
         size = faces if key.startswith(('face_', 'active_')) else cells
-        if arrays[key].shape != (size,) or _m4_basin_storage_v10_io_np.any(arrays[key] < 0):
+        if arrays[key].shape != (size,) or np.any(arrays[key] < 0):
             raise ValueError('v10 flux shape/positivity invalid')
-        if ('duration' in key or key.startswith('active_')) and _m4_basin_storage_v10_io_np.any(arrays[key] > 3600 + 1e-8):
+        if ('duration' in key or key.startswith('active_')) and np.any(arrays[key] > 3600 + 1e-8):
             raise ValueError('v10 activity exceeds page time')
-    if arrays['receiver'].shape != (cells,) or arrays['receiver'].dtype != _m4_basin_storage_v10_io_np.int64 or _m4_basin_storage_v10_io_np.any((arrays['receiver'] < -1) | (arrays['receiver'] >= cells)):
+    if arrays['receiver'].shape != (cells,) or arrays['receiver'].dtype != np.int64 or np.any((arrays['receiver'] < -1) | (arrays['receiver'] >= cells)):
         raise ValueError('v10 receiver invalid')
     rain = arrays['rain_volume_m3']
-    if not _m4_basin_storage_v10_io_np.allclose(rain, arrays['rain_infiltration_m3'] + arrays['rain_excess_m3'], rtol=1e-12, atol=1e-9):
+    if not np.allclose(rain, arrays['rain_infiltration_m3'] + arrays['rain_excess_m3'], rtol=1e-12, atol=1e-9):
         raise ValueError('v10 unique rain allocation failed')
-    if _m4_basin_storage_v10_io_np.any(arrays['rain_infiltration_m3'] + arrays['surface_infiltration_m3'] > arrays['infiltration_capacity_m3'] + 1e-8):
+    if np.any(arrays['rain_infiltration_m3'] + arrays['surface_infiltration_m3'] > arrays['infiltration_capacity_m3'] + 1e-8):
         raise ValueError('v10 infiltration capacity violated')
     signed = arrays['face_forward_m3'] - arrays['face_reverse_m3']
-    net = _m4_basin_storage_v10_io_np.bincount(links[:, 1], weights=signed, minlength=cells) - _m4_basin_storage_v10_io_np.bincount(links[:, 0], weights=signed, minlength=cells)
-    if not _m4_basin_storage_v10_io_np.allclose(net, arrays['internal_net_m3'][0], rtol=1e-10, atol=1e-7):
+    net = np.bincount(links[:, 1], weights=signed, minlength=cells) - np.bincount(links[:, 0], weights=signed, minlength=cells)
+    if not np.allclose(net, arrays['internal_net_m3'][0], rtol=1e-10, atol=1e-7):
         raise ValueError('v10 face divergence ledger mismatch')
     area = metadata['spacing_m']**2
     before = area*(arrays['depth_m'][0] + sum(arrays[key][0] for key in STATES[1:])/1000)
@@ -4016,9 +3942,9 @@ def validate_storage(result):
     change = after-before
     residual = rain[0]+net-arrays['soil_et_m3'][0]-arrays['surface_et_m3'][0]-arrays['boundary_outflow_m3'][0]-change
     tolerance = 1e-6+1e-10*(abs(before)+abs(after)+rain[0])
-    if _m4_basin_storage_v10_io_np.any(abs(residual)>tolerance) or abs(float(residual.sum())) > 1e-6+1e-10*float(abs(change).sum()+rain.sum()):
+    if np.any(abs(residual)>tolerance) or abs(float(residual.sum())) > 1e-6+1e-10*float(abs(change).sum()+rain.sum()):
         raise ValueError('v10 water ledger failed')
-    if not _m4_basin_storage_v10_io_np.allclose(change, arrays['storage_change_m3'][0], rtol=0, atol=1e-9) or not _m4_basin_storage_v10_io_np.allclose(residual, arrays['balance_residual_m3'][0], rtol=0, atol=1e-7):
+    if not np.allclose(change, arrays['storage_change_m3'][0], rtol=0, atol=1e-9) or not np.allclose(residual, arrays['balance_residual_m3'][0], rtol=0, atol=1e-7):
         raise ValueError('v10 saved balance mismatch')
     return True
 
@@ -4031,18 +3957,18 @@ def storagev10_validate_checkpoint(result):
     for key in STATES + ERRORS:
         if arrays[key].shape != (metadata['cells'],):
             raise ValueError('v10 checkpoint state shape mismatch')
-        if key in STATES and _m4_basin_storage_v10_io_np.any(arrays[key] < 0):
+        if key in STATES and np.any(arrays[key] < 0):
             raise ValueError('v10 checkpoint negative state')
-    if _m4_basin_storage_v10_io_np.any(arrays['soil_mm'] > 150):
+    if np.any(arrays['soil_mm'] > 150):
         raise ValueError('v10 checkpoint soil capacity exceeded')
     for key in FLUX:
         values = arrays['cumulative_'+key]
         size = metadata['faces'] if key.startswith(('face_', 'active_')) else metadata['cells']
-        if values.shape != (size,) or _m4_basin_storage_v10_io_np.any(values < 0):
+        if values.shape != (size,) or np.any(values < 0):
             raise ValueError('v10 checkpoint evidence invalid')
-        if ('duration' in key or key.startswith('active_')) and _m4_basin_storage_v10_io_np.any(values > metadata['end_s']+1e-8):
+        if ('duration' in key or key.startswith('active_')) and np.any(values > metadata['end_s']+1e-8):
             raise ValueError('v10 cumulative duration invalid')
-    if _m4_basin_storage_v10_io_re.fullmatch('[0-9a-f]{64}', metadata.get('last_page_identity', '')) is None:
+    if re.fullmatch('[0-9a-f]{64}', metadata.get('last_page_identity', '')) is None:
         raise ValueError('v10 checkpoint last-page identity invalid')
     return True
 
@@ -4052,25 +3978,25 @@ def _headers(headers):
         raise ValueError('v10 archive headers invalid')
     for key, (shape, dtype) in headers.items():
         if key == 'manifest':
-            if dtype != _m4_basin_storage_v10_io_np.uint8 or len(shape) != 1 or _m4_basin_storage_v10_io_math.prod(shape) > 1048576:
+            if dtype != np.uint8 or len(shape) != 1 or math.prod(shape) > 1048576:
                 raise ValueError('v10 manifest allocation invalid')
-        elif dtype not in (_m4_basin_storage_v10_io_np.dtype('float64'), _m4_basin_storage_v10_io_np.dtype('int64'), _m4_basin_storage_v10_io_np.dtype('bool')) or _m4_basin_storage_v10_io_math.prod(shape) > 1000000:
+        elif dtype not in (np.dtype('float64'), np.dtype('int64'), np.dtype('bool')) or math.prod(shape) > 1000000:
             raise ValueError('v10 array allocation/type invalid')
 
 # --- terrain_pipeline/td_basin_storage_v10_io.py:150 ---
 def storagev10_save_storage(path, result):
-    from terrain_pipeline.common_infra import save_bundle as _m4_basin_storage_v10_io_save_bundle
-    _m4_basin_storage_v10_io_save_bundle(path, result, validator=validate_storage)
+    from terrain_pipeline.common_infra import save_bundle
+    save_bundle(path, result, validator=validate_storage)
 
 # --- terrain_pipeline/td_basin_storage_v10_io.py:154 ---
 def save_checkpoint(path, result):
-    from terrain_pipeline.common_infra import save_bundle as _m4_basin_storage_v10_io_save_bundle
-    _m4_basin_storage_v10_io_save_bundle(path, result, validator=storagev10_validate_checkpoint)
+    from terrain_pipeline.common_infra import save_bundle
+    save_bundle(path, result, validator=storagev10_validate_checkpoint)
 
 # --- terrain_pipeline/td_basin_storage_v10_io.py:158 ---
 def _load(path, expected_sha256, expected_identity, validator):
-    from terrain_pipeline.common_infra import load_bundle as _m4_basin_storage_v10_io_load_bundle
-    result = _m4_basin_storage_v10_io_load_bundle(path, expected_sha256=expected_sha256, validator=validator,
+    from terrain_pipeline.common_infra import load_bundle
+    result = load_bundle(path, expected_sha256=expected_sha256, validator=validator,
                          max_bytes=128*1024*1024, header_validator=_headers)
     if result['identity_sha256'] != expected_identity:
         raise ValueError('v10 external identity mismatch')
@@ -4086,16 +4012,16 @@ def storagev10_load_checkpoint(path, *, expected_sha256, expected_identity):
 
 # --- terrain_pipeline/td_basin_storage_checkpoint_io.py:8 ---
 def checkpoint_validate_checkpoint(result):
-    from terrain_pipeline.common_infra import identity as _m4_basin_storage_checkpoint_io_identity
+    from terrain_pipeline.common_infra import identity
     arrays, metadata = result["arrays"], result["metadata"]
-    if metadata.get("schema") != "td-storage-continuation-v1" or metadata.get("execution_profile") != "v8-hour-pages-v7-SSPRK2" or result["identity_sha256"] != _m4_basin_storage_checkpoint_io_identity(arrays, metadata):
+    if metadata.get("schema") != "td-storage-continuation-v1" or metadata.get("execution_profile") != "v8-hour-pages-v7-SSPRK2" or result["identity_sha256"] != identity(arrays, metadata):
         raise ValueError("checkpoint identity/profile mismatch")
     cells, faces = metadata["cells"], metadata["faces"]
     if type(metadata.get("substeps")) is not int or type(metadata.get("work_face_steps")) is not int or metadata["substeps"]<1 or metadata["work_face_steps"]<0:
         raise ValueError("checkpoint integer count required")
-    if not isinstance(metadata.get("forcing_identity"),str) or _m4_basin_storage_checkpoint_io_re.fullmatch("[0-9a-f]{64}",metadata["forcing_identity"]) is None:
+    if not isinstance(metadata.get("forcing_identity"),str) or re.fullmatch("[0-9a-f]{64}",metadata["forcing_identity"]) is None:
         raise ValueError("checkpoint forcing identity invalid")
-    if not _m4_basin_storage_checkpoint_io_np.isfinite([metadata["substep_s"],metadata["dt_s"],metadata["elapsed_s"]]).all() or metadata["substep_s"] <= 0 or metadata["dt_s"] <= 0 or metadata["substeps"] * metadata["substep_s"] != metadata["elapsed_s"] or metadata["elapsed_s"] % metadata["dt_s"] != 0:
+    if not np.isfinite([metadata["substep_s"],metadata["dt_s"],metadata["elapsed_s"]]).all() or metadata["substep_s"] <= 0 or metadata["dt_s"] <= 0 or metadata["substeps"] * metadata["substep_s"] != metadata["elapsed_s"] or metadata["elapsed_s"] % metadata["dt_s"] != 0:
         raise ValueError("checkpoint time/count mismatch")
     states = {"depth_m", "soil_mm", "fast_mm", "slow_mm", "error_depth", "error_soil", "error_fast", "error_slow"}
     cumulative = {"cumulative_" + key for key in ("face_forward_m3", "face_reverse_m3", "active_forward_s", "active_reverse_s", "routed_volume_m3", "wet_duration_s")}
@@ -4103,13 +4029,13 @@ def checkpoint_validate_checkpoint(result):
         raise ValueError("checkpoint arrays/budget invalid")
     for key, values in arrays.items():
         expected = faces if key.startswith("cumulative_") and key not in ("cumulative_routed_volume_m3", "cumulative_wet_duration_s") else cells
-        if values.shape != (expected,) or values.dtype != _m4_basin_storage_checkpoint_io_np.float64 or not _m4_basin_storage_checkpoint_io_np.isfinite(values).all():
+        if values.shape != (expected,) or values.dtype != np.float64 or not np.isfinite(values).all():
             raise ValueError("checkpoint shape/nonfinite state")
-        if not key.startswith("error_") and _m4_basin_storage_checkpoint_io_np.any(values < 0):
+        if not key.startswith("error_") and np.any(values < 0):
             raise ValueError("checkpoint negative state")
-    if not _m4_basin_storage_checkpoint_io_np.isfinite(metadata["elapsed_s"]) or metadata["elapsed_s"] <= 0 or metadata["substeps"] < 1 or metadata["work_face_steps"] != metadata["substeps"] * faces:
+    if not np.isfinite(metadata["elapsed_s"]) or metadata["elapsed_s"] <= 0 or metadata["substeps"] < 1 or metadata["work_face_steps"] != metadata["substeps"] * faces:
         raise ValueError("checkpoint elapsed/work mismatch")
-    if _m4_basin_storage_checkpoint_io_np.any(arrays["cumulative_active_forward_s"] + arrays["cumulative_active_reverse_s"] > metadata["elapsed_s"] + 1e-8):
+    if np.any(arrays["cumulative_active_forward_s"] + arrays["cumulative_active_reverse_s"] > metadata["elapsed_s"] + 1e-8):
         raise ValueError("checkpoint duplicated activity")
     if metadata["hydraulic_ready"] is not False or metadata["transient_converged"] is not False:
         raise ValueError("checkpoint certification forbidden")
@@ -4117,34 +4043,34 @@ def checkpoint_validate_checkpoint(result):
 
 # --- terrain_pipeline/td_basin_storage_checkpoint_io.py:38 ---
 def checkpointio_save_checkpoint(path, result):
-    from terrain_pipeline.common_infra import save_bundle as _m4_basin_storage_checkpoint_io_save_bundle
-    _m4_basin_storage_checkpoint_io_save_bundle(path, result, validator=checkpoint_validate_checkpoint)
+    from terrain_pipeline.common_infra import save_bundle
+    save_bundle(path, result, validator=checkpoint_validate_checkpoint)
 
 # --- terrain_pipeline/td_basin_storage_checkpoint_io.py:42 ---
 def checkpoint_load_checkpoint(path, *, expected_sha256, expected_identity):
-    from terrain_pipeline.common_infra import load_bundle as _m4_basin_storage_checkpoint_io_load_bundle
-    result = _m4_basin_storage_checkpoint_io_load_bundle(path, expected_sha256=expected_sha256, validator=checkpoint_validate_checkpoint, max_bytes=128*1024*1024,header_validator=checkpoint_headers)
+    from terrain_pipeline.common_infra import load_bundle
+    result = load_bundle(path, expected_sha256=expected_sha256, validator=checkpoint_validate_checkpoint, max_bytes=128*1024*1024,header_validator=checkpoint_headers)
     if result["identity_sha256"] != expected_identity:
         raise ValueError("external checkpoint identity mismatch")
     return result
 
 # --- terrain_pipeline/td_basin_storage_checkpoint_io.py:49 ---
 def checkpoint_headers(headers):
-    shape,dtype=headers.get("depth_m",((),_m4_basin_storage_checkpoint_io_np.dtype("O")))
-    if len(shape)!=1 or not 1<=shape[0]<=250000 or dtype!=_m4_basin_storage_checkpoint_io_np.float64:
+    shape,dtype=headers.get("depth_m",((),np.dtype("O")))
+    if len(shape)!=1 or not 1<=shape[0]<=250000 or dtype!=np.float64:
         raise ValueError("checkpoint allocation rejection")
     for key in ("soil_mm","fast_mm","slow_mm","error_depth","error_soil","error_fast","error_slow","cumulative_routed_volume_m3","cumulative_wet_duration_s"):
-        if headers.get(key)!=(shape,_m4_basin_storage_checkpoint_io_np.dtype("float64")):
+        if headers.get(key)!=(shape,np.dtype("float64")):
             raise ValueError("checkpoint state header mismatch")
-    faces,face_dtype=headers.get("cumulative_face_forward_m3",((),_m4_basin_storage_checkpoint_io_np.dtype("O")))
-    if len(faces)!=1 or faces[0]>2*shape[0] or face_dtype!=_m4_basin_storage_checkpoint_io_np.float64:
+    faces,face_dtype=headers.get("cumulative_face_forward_m3",((),np.dtype("O")))
+    if len(faces)!=1 or faces[0]>2*shape[0] or face_dtype!=np.float64:
         raise ValueError("checkpoint face allocation rejection")
     for key in ("cumulative_face_reverse_m3","cumulative_active_forward_s","cumulative_active_reverse_s"):
-        if headers.get(key)!=(faces,_m4_basin_storage_checkpoint_io_np.dtype("float64")):
+        if headers.get(key)!=(faces,np.dtype("float64")):
             raise ValueError("checkpoint directional header mismatch")
 
 # --- terrain_pipeline/td_basin_source.py:10 ---
-PRIMARY_PATH = _m4_basin_source_Path(__file__).resolve().parents[1] / "verification/mountain-real-td/mountain-run-20261001T080705728662Z/primary-source.npz"
+PRIMARY_PATH = Path(__file__).resolve().parents[1] / "verification/mountain-real-td/mountain-run-20261001T080705728662Z/primary-source.npz"
 
 # --- terrain_pipeline/td_basin_source.py:11 ---
 PRIMARY_SHA256 = "6e7fdf63dc02e9f14e7d83550d0c5f806b42aa7f13367ea96012787bcf069382"
@@ -4155,24 +4081,24 @@ MAX_CELLS = 250_000
 # --- terrain_pipeline/td_basin_source.py:15 ---
 def make_td_source(height_m, *, spacing_m, origin_m_xz=(0, 0), valid_mask=None,
                    protected_mask=None, open_boundary_mask=None, source_sha256=None):
-    from terrain_pipeline.common_infra import identity as _m4_basin_source_identity
-    from terrain_pipeline.common_infra import readonly as _m4_basin_source_readonly
-    height = _m4_basin_source_np.asarray(height_m)
+    from terrain_pipeline.common_infra import identity
+    from terrain_pipeline.common_infra import readonly
+    height = np.asarray(height_m)
     if height.ndim != 2 or height.dtype.kind not in "fiu" or not 1 <= height.size <= MAX_CELLS:
         raise ValueError("bounded numeric [z,x] height required")
-    if type(spacing_m) not in (float, int) or not _m4_basin_source_math.isfinite(spacing_m) or spacing_m <= 0:
+    if type(spacing_m) not in (float, int) or not math.isfinite(spacing_m) or spacing_m <= 0:
         raise ValueError("positive finite metre spacing required")
-    if len(origin_m_xz) != 2 or not all(type(value) in (float, int) and _m4_basin_source_math.isfinite(value) for value in origin_m_xz):
+    if len(origin_m_xz) != 2 or not all(type(value) in (float, int) and math.isfinite(value) for value in origin_m_xz):
         raise ValueError("finite origin x,z required")
-    valid = _m4_basin_source_np.ones(height.shape, bool) if valid_mask is None else _m4_basin_source_np.asarray(valid_mask)
-    protected = _m4_basin_source_np.zeros(height.shape, bool) if protected_mask is None else _m4_basin_source_np.asarray(protected_mask)
-    opened = _m4_basin_source_np.zeros(height.shape, bool) if open_boundary_mask is None else _m4_basin_source_np.asarray(open_boundary_mask)
+    valid = np.ones(height.shape, bool) if valid_mask is None else np.asarray(valid_mask)
+    protected = np.zeros(height.shape, bool) if protected_mask is None else np.asarray(protected_mask)
+    opened = np.zeros(height.shape, bool) if open_boundary_mask is None else np.asarray(open_boundary_mask)
     for mask in (valid, protected, opened):
         if mask.shape != height.shape or mask.dtype != bool:
             raise ValueError("boolean mask shape mismatch")
-    if not valid.any() or not _m4_basin_source_np.isfinite(height).all():
+    if not valid.any() or not np.isfinite(height).all():
         raise ValueError("finite bed and nonempty coverage required")
-    perimeter = _m4_basin_source_np.zeros(height.shape, bool)
+    perimeter = np.zeros(height.shape, bool)
     perimeter[[0, -1], :] = True
     perimeter[:, [0, -1]] = True
     if (opened & (~valid | ~perimeter)).any() or (protected & ~valid).any():
@@ -4180,24 +4106,24 @@ def make_td_source(height_m, *, spacing_m, origin_m_xz=(0, 0), valid_mask=None,
     if source_sha256 is not None and (not isinstance(source_sha256, str) or len(source_sha256) != 64 or
                                      any(character not in "0123456789abcdef" for character in source_sha256)):
         raise ValueError("invalid external source SHA256")
-    arrays = {"height_m": _m4_basin_source_readonly(height.astype(_m4_basin_source_np.float64)), "valid_mask": _m4_basin_source_readonly(valid),
-              "protected_mask": _m4_basin_source_readonly(protected), "open_boundary_mask": _m4_basin_source_readonly(opened)}
+    arrays = {"height_m": readonly(height.astype(np.float64)), "valid_mask": readonly(valid),
+              "protected_mask": readonly(protected), "open_boundary_mask": readonly(opened)}
     metadata = {"schema": "td-basin-source-v1", "spacing_m": float(spacing_m),
                 "origin_m_xz": list(origin_m_xz), "source_sha256": source_sha256,
                 "coordinates": "x east, z south; arrays [z,x]; cell_id=z*nx+x",
                 "boundary": "explicit_engineering_open_faces_else_closed", "natural_outlet_verified": False}
-    return {"arrays": arrays, "metadata": metadata, "identity_sha256": _m4_basin_source_identity(arrays, metadata)}
+    return {"arrays": arrays, "metadata": metadata, "identity_sha256": identity(arrays, metadata)}
 
 # --- terrain_pipeline/td_basin_source.py:49 ---
 def load_td_source(path=None):
-    from terrain_pipeline.common_infra import load_bundle as _m4_basin_source_load_bundle
-    from terrain_pipeline.common_infra import validate_source as _m4_basin_source_validate_source
-    original = _m4_basin_source_load_bundle(PRIMARY_PATH if path is None else path, expected_sha256=PRIMARY_SHA256,
-                           validator=_m4_basin_source_validate_source)
+    from terrain_pipeline.common_infra import load_bundle
+    from terrain_pipeline.common_infra import validate_source
+    original = load_bundle(PRIMARY_PATH if path is None else path, expected_sha256=PRIMARY_SHA256,
+                           validator=validate_source)
     arrays, metadata = original["arrays"], original["metadata"]
     if metadata["boundary"]["policy"] != "all_edges_open":
         raise ValueError("pinned primary boundary mismatch")
-    opened = _m4_basin_source_np.zeros(arrays["height_m"].shape, bool)
+    opened = np.zeros(arrays["height_m"].shape, bool)
     opened[[0, -1], :] = True
     opened[:, [0, -1]] = True
     opened &= arrays["hydrology_mask"]
@@ -4220,13 +4146,13 @@ def validate_td_source(result):
 
 # --- terrain_pipeline/td_basin_source.py:77 ---
 def save_td_source(path, result):
-    from terrain_pipeline.common_infra import save_bundle as _m4_basin_source_save_bundle
-    _m4_basin_source_save_bundle(path, result, validator=validate_td_source)
+    from terrain_pipeline.common_infra import save_bundle
+    save_bundle(path, result, validator=validate_td_source)
 
 # --- terrain_pipeline/td_basin_source.py:81 ---
 def load_td_source_bundle(path, *, expected_sha256, expected_identity):
-    from terrain_pipeline.common_infra import load_bundle as _m4_basin_source_load_bundle
-    result = _m4_basin_source_load_bundle(path, expected_sha256=expected_sha256, validator=validate_td_source)
+    from terrain_pipeline.common_infra import load_bundle
+    result = load_bundle(path, expected_sha256=expected_sha256, validator=validate_td_source)
     if result["identity_sha256"] != expected_identity:
         raise ValueError("external source identity mismatch")
     return result
@@ -4238,9 +4164,9 @@ BASIN_REVIEW_SCHEMA = "td-basin-review-v1"
 BASIN_REVIEW_ALGORITHM = "td-pinned-native-data-continuous-terrain-native-water-lod-v3"
 
 # --- terrain_pipeline/td_basin_review.py:24 ---
-LOADERS = {"source": load_td_source_bundle, "hierarchy": _m4_basin_review_load_basin_hierarchy,
-           "storage": dispatch_load_storage, "material": _m4_basin_review_load_material_field,
-           "morphology": _m4_basin_review_load_morphology, "breach": _m4_basin_review_load_saddle_breach}
+LOADERS = {"source": load_td_source_bundle, "hierarchy": load_basin_hierarchy,
+           "storage": dispatch_load_storage, "material": load_material_field,
+           "morphology": load_morphology, "breach": load_saddle_breach}
 
 # --- terrain_pipeline/td_basin_review.py:27 ---
 MAX_REVIEW_BYTES = 256 * 1024 ** 2
@@ -4276,15 +4202,15 @@ def _validate_links(inputs):
             raise ValueError("review coordinate mismatch: " + role)
         arrays = bundle["arrays"]
         if role == "material":
-            if arrays["erodibility"].shape != shape or not _m4_basin_review_np.array_equal(arrays["protected_mask"], source["arrays"]["protected_mask"]):
+            if arrays["erodibility"].shape != shape or not np.array_equal(arrays["protected_mask"], source["arrays"]["protected_mask"]):
                 raise ValueError("review material coverage/protection mismatch")
         else:
             bed = arrays["original_height_m"] if role in ("morphology", "breach") else arrays["height_m"]
-            if not _m4_basin_review_np.array_equal(bed, height, equal_nan=True) or not _m4_basin_review_np.array_equal(arrays["valid_mask"], source["arrays"]["valid_mask"]):
+            if not np.array_equal(bed, height, equal_nan=True) or not np.array_equal(arrays["valid_mask"], source["arrays"]["valid_mask"]):
                 raise ValueError("review original bed/coverage mismatch: " + role)
     if "storage" in inputs:
         storage = inputs["storage"]
-        if storage["metadata"]["hierarchy_identity_sha256"] != hierarchy["identity_sha256"] or not _m4_basin_review_np.array_equal(storage["arrays"]["face_cells"], hierarchy["arrays"]["face_cells"]):
+        if storage["metadata"]["hierarchy_identity_sha256"] != hierarchy["identity_sha256"] or not np.array_equal(storage["arrays"]["face_cells"], hierarchy["arrays"]["face_cells"]):
             raise ValueError("review hydro/topology identity chain mismatch")
     if "morphology" in inputs and inputs["morphology"]["metadata"]["material_identity_sha256"] != inputs["material"]["identity_sha256"]:
         raise ValueError("review morphology material identity mismatch")
@@ -4297,16 +4223,16 @@ def _validate_links(inputs):
 
 # --- terrain_pipeline/td_basin_review.py:80 ---
 def review_plain(value):
-    if isinstance(value, _m4_basin_review_np.ndarray):
+    if isinstance(value, np.ndarray):
         return review_plain(value.tolist())
     if isinstance(value, dict):
         return {str(key): review_plain(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
         return [review_plain(item) for item in value]
-    if isinstance(value, (_m4_basin_review_np.integer, _m4_basin_review_np.bool_)):
+    if isinstance(value, (np.integer, np.bool_)):
         return value.item()
-    if isinstance(value, (float, _m4_basin_review_np.floating)):
-        return float(value) if _m4_basin_review_np.isfinite(value) else None
+    if isinstance(value, (float, np.floating)):
+        return float(value) if np.isfinite(value) else None
     return value
 
 # --- terrain_pipeline/td_basin_review.py:94 ---
@@ -4322,7 +4248,7 @@ def make_basin_review(inputs):
               "contribution_owner": topology["contribution_owner"],
               "erodibility": material["erodibility"], "erodible_thickness_m": material["erodible_thickness_m"],
               "weak_path_preference": material["weak_path_preference"]}
-    candidates = {"baseline": {"height_m": height, "height_delta_m": _m4_basin_review_np.zeros(height.shape),
+    candidates = {"baseline": {"height_m": height, "height_delta_m": np.zeros(height.shape),
                                "flags": {"status": "baseline", "hydrology_coupled_verified": False,
                                          "transient_converged": False, "morphology_flux_ready": False}}}
     for role in ("morphology", "breach"):
@@ -4342,20 +4268,20 @@ def make_basin_review(inputs):
         if depth.ndim == 2:
             depth = depth.reshape((-1,) + height.shape)
         threshold = storage["metadata"]["parameters"]["wet_threshold_m"]
-        water = {"time_s": _m4_basin_review_np.arange(depth.shape[0]) * storage["metadata"]["dt_s"],
+        water = {"time_s": np.arange(depth.shape[0]) * storage["metadata"]["dt_s"],
                  "cell_stores_mm": {name: storage["arrays"][name].reshape((-1,) + height.shape) for name in ("soil_mm", "fast_mm", "slow_mm")},
                  "depth_m": depth, "surface_formula": "H0_m + depth_m where valid and depth > wet_threshold_m; otherwise no water surface",
                  "bed_identity_sha256": source["identity_sha256"], "hydro_identity_sha256": storage["identity_sha256"],
                  "semantics": "solved cell water on original storage bed; never coupled to unverified candidate",
-                 "ledger": {name: _m4_basin_review_np.sum(values, axis=1) for name, values in storage["arrays"].items() if name.endswith("_m3") and values.ndim == 2 and values.shape[1] == height.size},
+                 "ledger": {name: np.sum(values, axis=1) for name, values in storage["arrays"].items() if name.endswith("_m3") and values.ndim == 2 and values.shape[1] == height.size},
                  "flags": {**storage["metadata"], "transient_converged": storage["metadata"].get("transient_converged", False),
                            "morphology_flux_ready": storage["metadata"].get("morphology_flux_ready", False)}}
-    stride = max(1, int(_m4_basin_review_np.ceil(max(height.shape) / 64)))
-    displayed = int(_m4_basin_review_np.count_nonzero(source["arrays"]["valid_mask"][::stride, ::stride]))
-    displayed_mask = _m4_basin_review_np.zeros(height.shape, bool)
+    stride = max(1, int(np.ceil(max(height.shape) / 64)))
+    displayed = int(np.count_nonzero(source["arrays"]["valid_mask"][::stride, ::stride]))
+    displayed_mask = np.zeros(height.shape, bool)
     displayed_mask[::stride, ::stride] = True
     omitted = source["arrays"]["valid_mask"] & ~displayed_mask
-    omitted_ids = _m4_basin_review_np.flatnonzero(omitted.ravel())
+    omitted_ids = np.flatnonzero(omitted.ravel())
     review = {"schema": BASIN_REVIEW_SCHEMA, "algorithm": BASIN_REVIEW_ALGORITHM, "shape": list(height.shape), "spacing_m": source["metadata"]["spacing_m"],
               "origin_m_xz": source["metadata"]["origin_m_xz"], "coordinates": "X east; Z south; [z,x]; cell_id=z*nx+x; metres",
               "inputs": {role: bundle["identity_sha256"] for role, bundle in inputs.items()},
@@ -4364,11 +4290,11 @@ def make_basin_review(inputs):
               "water": water, "sampling": {"stride": 1, "omitted_cells": 0, "omitted_water_volume_m3": 0},
               "render_lod": {"stride": stride, "displayed_points": displayed,
                              "terrain_interpolation": True, "water_interpolation": False,
-                             "omitted_points": int(_m4_basin_review_np.count_nonzero(omitted)),
+                             "omitted_points": int(np.count_nonzero(omitted)),
                              "omitted_cell_ids": omitted_ids,
-                             "omitted_footprint_area_m2": int(_m4_basin_review_np.count_nonzero(omitted)) * source["metadata"]["spacing_m"] ** 2,
+                             "omitted_footprint_area_m2": int(np.count_nonzero(omitted)) * source["metadata"]["spacing_m"] ** 2,
                              "footprint_policy": "terrain triangles interpolate sampled native centre heights for display only; water covers only sampled native footprints; no wetness interpolation",
-                             "omitted_water_volume_m3_by_frame": None if water is None else _m4_basin_review_np.sum(depth[:, omitted], axis=1) * source["metadata"]["spacing_m"] ** 2},
+                             "omitted_water_volume_m3_by_frame": None if water is None else np.sum(depth[:, omitted], axis=1) * source["metadata"]["spacing_m"] ** 2},
               "flags": {"readonly": True, "hydraulic_ready": False, "natural_outlet_verified": False,
                         "transient_converged": False, "morphology_flux_ready": False,
                         "water_available": water is not None, "water_on_candidate_verified": False},
@@ -4403,38 +4329,38 @@ for(const control of document.querySelectorAll('select,input'))control.addEventL
 
 # --- terrain_pipeline/td_basin_review.py:186 ---
 def export_basin_review(records, output_dir):
-    from terrain_pipeline.common_infra import file_sha256 as _m4_basin_review_file_sha256
-    output = _m4_basin_review_Path(output_dir)
+    from terrain_pipeline.common_infra import file_sha256
+    output = Path(output_dir)
     if output.exists():
         raise FileExistsError(output)
     inputs = load_review_inputs(records)
     review = make_basin_review(inputs)
-    review["raw_input_records"] = {role: {**record, "path": str(_m4_basin_review_Path(record["path"]).resolve())} for role, record in records.items()}
-    payload = _m4_basin_review_json.dumps(review, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+    review["raw_input_records"] = {role: {**record, "path": str(Path(record["path"]).resolve())} for role, record in records.items()}
+    payload = json.dumps(review, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     if len(payload.encode("utf-8")) > MAX_REVIEW_BYTES:
         raise ValueError("review byte budget exceeded")
     output.parent.mkdir(parents=True, exist_ok=True)
-    temporary = _m4_basin_review_Path(_m4_basin_review_tempfile.mkdtemp(prefix=".td-review-stage-", dir=output.parent))
+    temporary = Path(tempfile.mkdtemp(prefix=".td-review-stage-", dir=output.parent))
     try:
         (temporary / "review.json").write_text(payload, encoding="utf-8")
         browser_review = dict(review)
-        browser_review["fields"] = {name: _m4_basin_review_np.asarray(values)[::review["render_lod"]["stride"], ::review["render_lod"]["stride"]].tolist() for name, values in review["fields"].items()}
+        browser_review["fields"] = {name: np.asarray(values)[::review["render_lod"]["stride"], ::review["render_lod"]["stride"]].tolist() for name, values in review["fields"].items()}
         browser_review["candidates"] = {}
         for name, candidate in review["candidates"].items():
             browser_review["candidates"][name] = {key: value for key, value in candidate.items() if key not in ("height_m", "height_delta_m", "stored_solid_m3")}
             for key in ("height_m", "height_delta_m"):
-                browser_review["candidates"][name][key] = _m4_basin_review_np.asarray(candidate[key])[::review["render_lod"]["stride"], ::review["render_lod"]["stride"]].tolist()
+                browser_review["candidates"][name][key] = np.asarray(candidate[key])[::review["render_lod"]["stride"], ::review["render_lod"]["stride"]].tolist()
         if review["water"] is not None:
             browser_review["water"] = {key: value for key, value in review["water"].items() if key not in ("depth_m", "surface_m", "cell_stores_mm")}
-            browser_review["water"]["cell_stores_mm"] = {name: _m4_basin_review_np.asarray(values)[:, ::review["render_lod"]["stride"], ::review["render_lod"]["stride"]].tolist() for name, values in review["water"]["cell_stores_mm"].items()}
-            browser_review["water"]["depth_m"] = _m4_basin_review_np.asarray(review["water"]["depth_m"])[:, ::review["render_lod"]["stride"], ::review["render_lod"]["stride"]].tolist()
+            browser_review["water"]["cell_stores_mm"] = {name: np.asarray(values)[:, ::review["render_lod"]["stride"], ::review["render_lod"]["stride"]].tolist() for name, values in review["water"]["cell_stores_mm"].items()}
+            browser_review["water"]["depth_m"] = np.asarray(review["water"]["depth_m"])[:, ::review["render_lod"]["stride"], ::review["render_lod"]["stride"]].tolist()
         browser_review["native_shape"] = review["shape"]
-        browser_review["shape"] = list(_m4_basin_review_np.asarray(browser_review["fields"]["H0_m"]).shape)
+        browser_review["shape"] = list(np.asarray(browser_review["fields"]["H0_m"]).shape)
         browser_review["spacing_m"] = review["spacing_m"] * review["render_lod"]["stride"]
         browser_review["topology"] = {"face_cells": [], "face_level_m": [], "face_merge_node": []}
         saddle_overlay = []
         native_cols = review["shape"][1]
-        owners = _m4_basin_review_np.asarray(review["fields"]["basin_owner"]).ravel()
+        owners = np.asarray(review["fields"]["basin_owner"]).ravel()
         stride = review["render_lod"]["stride"]
         for face, level in zip(review["topology"]["face_cells"], review["topology"]["face_level_m"]):
             first, second = face
@@ -4446,35 +4372,35 @@ def export_basin_review(records, output_dir):
             saddle_overlay.append([coordinate / stride for coordinate in endpoints] + [level])
         browser_review["saddle_overlay"] = saddle_overlay
         browser_review["render_lod"] = {key: value for key, value in review["render_lod"].items() if key != "omitted_cell_ids"}
-        safe_payload = _m4_basin_review_json.dumps(browser_review, ensure_ascii=False, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+        safe_payload = json.dumps(browser_review, ensure_ascii=False, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
         (temporary / "review.html").write_text(HTML.replace("__DATA__", safe_payload), encoding="utf-8")
         manifest = {"schema": BASIN_REVIEW_SCHEMA, "algorithm": BASIN_REVIEW_ALGORITHM,
                     "input_algorithms": {role: bundle["metadata"].get("algorithm", bundle["metadata"].get("schema")) for role, bundle in inputs.items()},
                     "flags": review["flags"],
-                    "inputs": {role: {**record, "path": str(_m4_basin_review_Path(record["path"]).resolve())} for role, record in records.items()},
-                    "files": {name: _m4_basin_review_file_sha256(temporary / name) for name in ("review.json", "review.html")},
-                    "review_identity_sha256": _m4_basin_review_hashlib.sha256(payload.encode("utf-8")).hexdigest(),
+                    "inputs": {role: {**record, "path": str(Path(record["path"]).resolve())} for role, record in records.items()},
+                    "files": {name: file_sha256(temporary / name) for name in ("review.json", "review.html")},
+                    "review_identity_sha256": hashlib.sha256(payload.encode("utf-8")).hexdigest(),
                     "renderer": "offline canvas projected cell surfaces; no external dependencies", "source_unchanged": True}
         for record in records.values():
-            if _m4_basin_review_file_sha256(record["path"]) != record["expected_sha256"]:
+            if file_sha256(record["path"]) != record["expected_sha256"]:
                 raise ValueError("review input changed during export")
-        (temporary / "manifest.json").write_text(_m4_basin_review_json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-        _m4_basin_review_os.rename(temporary, output)
+        (temporary / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.rename(temporary, output)
     finally:
         if temporary.exists():
-            _m4_basin_review_shutil.rmtree(temporary)
+            shutil.rmtree(temporary)
     return manifest
 
 # --- terrain_pipeline/td_basin_review.py:249 ---
 def load_selection_proof(record, *, expected_candidate_records_sha256=None):
     """Load separately pinned evidence; never promote bundle flags from a scope claim."""
-    from terrain_pipeline.common_infra import file_sha256 as _m4_basin_review_file_sha256
+    from terrain_pipeline.common_infra import file_sha256
     if not isinstance(record, dict) or set(record) != {"path", "expected_sha256"}:
         raise ValueError("selection proof requires external path/SHA256")
-    path = _m4_basin_review_Path(record["path"])
-    if path.stat().st_size > 4 * 1024 ** 2 or _m4_basin_review_file_sha256(path) != record["expected_sha256"]:
+    path = Path(record["path"])
+    if path.stat().st_size > 4 * 1024 ** 2 or file_sha256(path) != record["expected_sha256"]:
         raise ValueError("selection proof hash/size mismatch")
-    proof = _m4_basin_review_json.loads(path.read_text(encoding="utf-8"))
+    proof = json.loads(path.read_text(encoding="utf-8"))
     if proof.get("schema") != "td-basin-selection-proof-v1" or not isinstance(proof.get("scopes"), list):
         raise ValueError("unsupported selection proof schema")
     if expected_candidate_records_sha256 is not None and proof.get("candidate_records_sha256") != expected_candidate_records_sha256:
@@ -4488,7 +4414,7 @@ def load_selection_proof(record, *, expected_candidate_records_sha256=None):
         if type(scope.get("passed")) is not bool or not isinstance(scope.get("artifacts"), list) or not scope["artifacts"]:
             raise ValueError("proof scope requires a boolean verdict and external artifacts")
         for artifact in scope["artifacts"]:
-            if set(artifact) != {"path", "expected_sha256"} or _m4_basin_review_file_sha256(artifact["path"]) != artifact["expected_sha256"]:
+            if set(artifact) != {"path", "expected_sha256"} or file_sha256(artifact["path"]) != artifact["expected_sha256"]:
                 raise ValueError("proof scope artifact external hash mismatch")
         if scope["scope"] in ("candidate_full_domain", "candidate_selection") and not isinstance(scope.get("candidate_id"), str):
             raise ValueError("candidate proof needs candidate_id")
@@ -4498,30 +4424,30 @@ def load_selection_proof(record, *, expected_candidate_records_sha256=None):
 
 # --- terrain_pipeline/td_basin_review.py:279 ---
 def load_basin_review(directory, *, expected_manifest_sha256):
-    from terrain_pipeline.common_infra import file_sha256 as _m4_basin_review_file_sha256
-    directory = _m4_basin_review_Path(directory)
-    if _m4_basin_review_file_sha256(directory / "manifest.json") != expected_manifest_sha256:
+    from terrain_pipeline.common_infra import file_sha256
+    directory = Path(directory)
+    if file_sha256(directory / "manifest.json") != expected_manifest_sha256:
         raise ValueError("external review manifest hash mismatch")
-    manifest = _m4_basin_review_json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
     if manifest["schema"] != BASIN_REVIEW_SCHEMA or set(manifest["files"]) != {"review.json", "review.html"}:
         raise ValueError("unsupported review manifest")
     for name, expected in manifest["files"].items():
-        if (directory / name).stat().st_size > MAX_REVIEW_BYTES * 2 or _m4_basin_review_file_sha256(directory / name) != expected:
+        if (directory / name).stat().st_size > MAX_REVIEW_BYTES * 2 or file_sha256(directory / name) != expected:
             raise ValueError("review file hash or size mismatch")
     payload = (directory / "review.json").read_bytes()
-    if _m4_basin_review_hashlib.sha256(payload).hexdigest() != manifest["review_identity_sha256"]:
+    if hashlib.sha256(payload).hexdigest() != manifest["review_identity_sha256"]:
         raise ValueError("review identity mismatch")
-    return _m4_basin_review_json.loads(payload)
+    return json.loads(payload)
 
 # --- terrain_pipeline/td_basin_review.py:295 ---
 def load_candidate_comparison(records_path, *, expected_sha256, baseline_records,
                               selection_proof=None):
     """Cold-load 55's fixed index, then check each candidate without retaining all water arrays."""
-    from terrain_pipeline.common_infra import file_sha256 as _m4_basin_review_file_sha256
-    records_path = _m4_basin_review_Path(records_path).resolve()
-    if records_path.stat().st_size > 4 * 1024 ** 2 or _m4_basin_review_file_sha256(records_path) != expected_sha256:
+    from terrain_pipeline.common_infra import file_sha256
+    records_path = Path(records_path).resolve()
+    if records_path.stat().st_size > 4 * 1024 ** 2 or file_sha256(records_path) != expected_sha256:
         raise ValueError("external candidate records hash/size mismatch")
-    index = _m4_basin_review_json.loads(records_path.read_text(encoding="utf-8"))
+    index = json.loads(records_path.read_text(encoding="utf-8"))
     if index.get("schema") != "td-basin-candidate-records-v1":
         raise ValueError("unsupported candidate comparison schema")
     candidate_proof = None
@@ -4567,7 +4493,7 @@ def load_candidate_comparison(records_path, *, expected_sha256, baseline_records
         if record.get("material_ledger") != ledger:
             raise ValueError("candidate summary ledger differs from pinned geometry")
         delta = derived - original
-        if record.get("changed_cells") != int(_m4_basin_review_np.count_nonzero(delta)) or not _m4_basin_review_np.isclose(record.get("max_abs_delta_m"), float(_m4_basin_review_np.max(_m4_basin_review_np.abs(delta))), rtol=0, atol=1e-9):
+        if record.get("changed_cells") != int(np.count_nonzero(delta)) or not np.isclose(record.get("max_abs_delta_m"), float(np.max(np.abs(delta))), rtol=0, atol=1e-9):
             raise ValueError("candidate summary geometry differs from pinned geometry")
         del geometry_inputs, geometry
         coupled = {}
@@ -4580,7 +4506,7 @@ def load_candidate_comparison(records_path, *, expected_sha256, baseline_records
                 selected_records = {"source": record["source"], "hierarchy": record["hierarchy"],
                                     "material": base["material"], "storage": record[scenario]}
                 inputs = load_review_inputs(selected_records)
-                if not _m4_basin_review_np.array_equal(inputs["source"]["arrays"]["height_m"], derived, equal_nan=True):
+                if not np.array_equal(inputs["source"]["arrays"]["height_m"], derived, equal_nan=True):
                     raise ValueError("candidate rebuilt source differs from pinned geometry")
                 if inputs["storage"]["metadata"]["algorithm"] != algorithms[scenario]:
                     raise ValueError("candidate/baseline water algorithm differs")
@@ -4592,7 +4518,7 @@ def load_candidate_comparison(records_path, *, expected_sha256, baseline_records
                           "original_source_record": base["source"], "flags": record,
                           "coupled_scenarios": coupled, "water_available": bool(coupled),
                           "material_ledger": ledger})
-    if _m4_basin_review_file_sha256(records_path) != expected_sha256:
+    if file_sha256(records_path) != expected_sha256:
         raise ValueError("candidate index changed during cold adaptation")
     return {"schema": "td-basin-candidate-review-v1", "algorithm": BASIN_REVIEW_ALGORITHM,
             "records_path": str(records_path), "expected_sha256": expected_sha256,
@@ -4605,7 +4531,7 @@ def load_candidate_comparison(records_path, *, expected_sha256, baseline_records
 def _candidate_artifact(record, directory):
     if not isinstance(record, dict) or set(record) != {"path", "expected_sha256", "expected_identity"}:
         raise ValueError("candidate artifact requires both external pins")
-    path = _m4_basin_review_Path(record["path"]).resolve()
+    path = Path(record["path"]).resolve()
     if not path.is_relative_to(directory.resolve()):
         raise ValueError("candidate artifact escapes fixed candidate directory")
 
@@ -4624,29 +4550,29 @@ def export_comparison_navigation(comparison, page_links, output_path):
         anchors = []
         for scenario in ("ordinary", "strong"):
             if scenario in links:
-                target = _m4_basin_review_Path(links[scenario]).resolve(strict=True)
-                relative = _m4_basin_review_os.path.relpath(target, _m4_basin_review_Path(output_path).resolve().parent).replace("\\", "/")
-                anchors.append('<a href="' + _m4_basin_review_html.escape(relative, quote=True) + '">' + scenario + '</a>')
+                target = Path(links[scenario]).resolve(strict=True)
+                relative = os.path.relpath(target, Path(output_path).resolve().parent).replace("\\", "/")
+                anchors.append('<a href="' + html.escape(relative, quote=True) + '">' + scenario + '</a>')
             else:
                 anchors.append(scenario + '：无冻结审查页面')
         flags = candidate.get("flags", {})
         reasons = flags.get("rejection_reasons", [])
-        rows.append('<tr><td>' + _m4_basin_review_html.escape(candidate_id) + '</td><td>' + ' · '.join(anchors) + '</td><td>' + _m4_basin_review_html.escape('; '.join(reasons) or '未记录拒绝') + '</td><td>' + _m4_basin_review_html.escape(str(flags.get("selected", False))) + '</td></tr>')
-    page = '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>TD 候选对照</title><h1>TD 候选只读对照</h1><p>选择范围：固定记录中的有限候选。数值敏感性、形态通量及发布门槛未认证；冷读成功不构成候选接受。没有匹配新床水文时不提供新水面。</p><p>记录选择：' + _m4_basin_review_html.escape(comparison["selected_candidate_id"]) + '</p><table border="1"><tr><th>候选</th><th>两雨页面</th><th>拒绝原因</th><th>记录选中</th></tr>' + ''.join(rows) + '</table><pre>' + _m4_basin_review_html.escape(_m4_basin_review_json.dumps(comparison["flags"], ensure_ascii=False, indent=2)) + '</pre></html>'
+        rows.append('<tr><td>' + html.escape(candidate_id) + '</td><td>' + ' · '.join(anchors) + '</td><td>' + html.escape('; '.join(reasons) or '未记录拒绝') + '</td><td>' + html.escape(str(flags.get("selected", False))) + '</td></tr>')
+    page = '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>TD 候选对照</title><h1>TD 候选只读对照</h1><p>选择范围：固定记录中的有限候选。数值敏感性、形态通量及发布门槛未认证；冷读成功不构成候选接受。没有匹配新床水文时不提供新水面。</p><p>记录选择：' + html.escape(comparison["selected_candidate_id"]) + '</p><table border="1"><tr><th>候选</th><th>两雨页面</th><th>拒绝原因</th><th>记录选中</th></tr>' + ''.join(rows) + '</table><pre>' + html.escape(json.dumps(comparison["flags"], ensure_ascii=False, indent=2)) + '</pre></html>'
     publish_bytes(output_path, page.encode("utf-8"))
-    return _m4_basin_review_Path(output_path)
+    return Path(output_path)
 
 # --- terrain_pipeline/world_acceptance_processes.py:206 ---
 class PoolStorage:
     """Use existing exact prism kernels in bounded support chunks, at actual area."""
     def __init__(self, ids, bed, stage, area):
-        from terrain_pipeline.lake import LakeStorage as _m4_world_acceptance_processes_LakeStorage
+        from terrain_pipeline.lake import LakeStorage
         self.parts = []
         for start in range(0, ids.size, 65536):
-            chunk = ids[start:start + 65536].astype(_m4_world_acceptance_processes_np.int64)
-            levels = bed[chunk].astype(_m4_world_acceptance_processes_np.float64)
-            self.parts.append(_m4_world_acceptance_processes_LakeStorage(chunk, levels, _m4_world_acceptance_processes_np.full(chunk.size, area),
-                int(chunk[_m4_world_acceptance_processes_np.argmin(levels)]), float(stage), "0" * 64,
+            chunk = ids[start:start + 65536].astype(np.int64)
+            levels = bed[chunk].astype(np.float64)
+            self.parts.append(LakeStorage(chunk, levels, np.full(chunk.size, area),
+                int(chunk[np.argmin(levels)]), float(stage), "0" * 64,
                 "equal-spill positive-fill connected Delaunay cells; input identity in report"))
         self.capacity_m3 = sum(part.capacity_m3 for part in self.parts)
         self.minimum = min(part.min_stage_m for part in self.parts)

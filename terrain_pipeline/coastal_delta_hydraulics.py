@@ -18,9 +18,13 @@ class HydraulicConfig:
     gravity_m_s2: float = 9.81
 
 
-def solve(state, progress, sea_level_m, config):
+def solve(state, progress, sea_level_m, config, *, terminal_cut=None):
     if 'hydraulic_sections' in progress:
+        if terminal_cut is not None:
+            return solve_sections(state, progress, sea_level_m, config, terminal_cut=terminal_cut)
         return solve_sections(state, progress, sea_level_m, config)
+    if terminal_cut is not None:
+        raise ValueError('terminal cut requires physical-edge graph sections')
     if progress.get('hydraulics_backend') == 'physical_edge_graph':
         raise ValueError('physical_edge_graph requires explicit hydraulic sections')
     from .coastal_delta_branching import mouth_exterior_faces, _allocate_route_shares
@@ -119,7 +123,7 @@ def solve(state, progress, sea_level_m, config):
                       for cell in order if cell in stages], 'exterior_faces': faces}
 
 
-def solve_sections(state, progress, sea_level_m, config):
+def solve_sections(state, progress, sea_level_m, config, *, terminal_cut=None):
     """Solve effective-width rectangular conveyance and report historical bank status.
 
     The bank remains the original floodplain elevation when a bed aggrades above
@@ -156,7 +160,11 @@ def solve_sections(state, progress, sea_level_m, config):
     faces = mouth_exterior_faces(state, progress, sea_level_m=sea_level_m)
     if progress.get('hydraulics_backend') == 'physical_edge_graph':
         from .coastal_delta_graph_hydraulics import solve_graph
+        if terminal_cut is not None:
+            return solve_graph(state, progress, sea_level_m, config, sections, faces, terminal_cut=terminal_cut)
         return solve_graph(state, progress, sea_level_m, config, sections, faces)
+    if terminal_cut is not None:
+        raise ValueError('terminal cut requires physical_edge_graph backend')
     eligible = [bool(face) and all(c in sections and sections[c][0] < config.upstream_stage_limit_m
                                    for c in route) for route, face in zip(routes, faces)]
     graph = nx.DiGraph()

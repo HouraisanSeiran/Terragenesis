@@ -3,197 +3,52 @@ from __future__ import annotations
 from terrain_pipeline.surface_identity import _plain, _freeze, geometry_identity
 from terrain_pipeline.surface_identity import _plain, _freeze, geometry_identity
 from terrain_pipeline.surface_identity import _plain, _freeze, geometry_identity
-from dataclasses import dataclass as _i96_dataclass
-import math as _i96_math
-import numpy as _i96_np
-from dataclasses import asdict as _i110_asdict
-from dataclasses import dataclass as _i110_dataclass
-import json as _i110_json
-import math as _i110_math
-import os as _i110_os
-from pathlib import Path as _i110_Path
-import tempfile as _i110_tempfile
-from collections import deque as _i110_deque
-import numpy as _i110_np
-from collections import deque as _i97_deque
-from dataclasses import asdict as _i97_asdict
-import json as _i97_json
-import math as _i97_math
-import os as _i97_os
-from pathlib import Path as _i97_Path
-import tempfile as _i97_tempfile
-import zipfile as _i97_zipfile
-import numpy as _i97_np
+from dataclasses import dataclass
+import math
+import numpy as np
+from dataclasses import asdict
+import json
+import os
+from pathlib import Path
+import tempfile
+from collections import deque
+import zipfile
 from numpy.lib import format as _i97_npy_format
-from dataclasses import asdict as _i111_asdict
-from dataclasses import dataclass as _i111_dataclass
-import json as _i111_json
-import math as _i111_math
-import os as _i111_os
-from pathlib import Path as _i111_Path
-import tempfile as _i111_tempfile
-import zipfile as _i111_zipfile
-import numpy as _i111_np
-from collections import deque as _i108_deque
-import hashlib as _i108_hashlib
-import json as _i108_json
-import math as _i108_math
-import os as _i108_os
-from pathlib import Path as _i108_Path
-import shutil as _i108_shutil
-import stat as _i108_stat
-import tempfile as _i108_tempfile
-from types import MappingProxyType as _i108_MappingProxyType
-import zipfile as _i108_zipfile
-import numpy as _i108_np
-from collections import deque as _i102_deque
-from collections.abc import Mapping as _i102_Mapping
-from dataclasses import asdict as _i102_asdict
-from dataclasses import dataclass as _i102_dataclass
-from dataclasses import replace as _i102_replace
-import heapq as _i102_heapq
-import json as _i102_json
-import math as _i102_math
-import os as _i102_os
-from pathlib import Path as _i102_Path
-import tempfile as _i102_tempfile
-from types import MappingProxyType as _i102_MappingProxyType
-import zipfile as _i102_zipfile
-import numpy as _i102_np
-from collections.abc import Mapping as _i105_Mapping
-from dataclasses import dataclass as _i105_dataclass
-import hashlib as _i105_hashlib
-import io as _i105_io
-import json as _i105_json
-import math as _i105_math
-import os as _i105_os
-from pathlib import Path as _i105_Path
-import struct as _i105_struct
-import tempfile as _i105_tempfile
-from types import MappingProxyType as _i105_MappingProxyType
-import zipfile as _i105_zipfile
-import numpy as _i105_np
-from collections.abc import Mapping as _i98_Mapping
-from dataclasses import asdict as _i98_asdict
-from dataclasses import dataclass as _i98_dataclass
-import hashlib as _i98_hashlib
-import io as _i98_io
-import json as _i98_json
-import math as _i98_math
-import os as _i98_os
-from pathlib import Path as _i98_Path
-import tempfile as _i98_tempfile
-from types import MappingProxyType as _i98_MappingProxyType
-import zipfile as _i98_zipfile
-import numpy as _i98_np
-from collections import defaultdict as _i99_defaultdict
-from collections.abc import Mapping as _i99_Mapping
-from decimal import Decimal as _i99_Decimal
-from decimal import InvalidOperation as _i99_InvalidOperation
-import hashlib as _i99_hashlib
-import json as _i99_json
-from collections.abc import Mapping as _i103_Mapping
-from dataclasses import asdict as _i103_asdict
-from dataclasses import dataclass as _i103_dataclass
-from dataclasses import fields as _i103_fields
-import io as _i103_io
-import json as _i103_json
-import math as _i103_math
-import os as _i103_os
-from pathlib import Path as _i103_Path
-import tempfile as _i103_tempfile
-import zipfile as _i103_zipfile
-import numpy as _i103_np
-import hashlib as _i100_hashlib
-import json as _i100_json
-import os as _i100_os
-import stat as _i100_stat
-import tempfile as _i100_tempfile
-from pathlib import Path as _i100_Path
-import numpy as _i100_np
-from terrain_pipeline import td_source as _i100_dem_domain
-import io as _i101_io
-import json as _i101_json
-import math as _i101_math
-import os as _i101_os
-from pathlib import Path as _i101_Path
-import tempfile as _i101_tempfile
-import zipfile as _i101_zipfile
-import numpy as _i101_np
-from dataclasses import asdict as _i107_asdict
-from dataclasses import dataclass as _i107_dataclass
-from dataclasses import fields as _i107_fields
-import json as _i107_json
-import os as _i107_os
-from pathlib import Path as _i107_Path
-import tempfile as _i107_tempfile
-import zipfile as _i107_zipfile
-import numpy as _i107_np
-from dataclasses import asdict as _i104_asdict
-from dataclasses import dataclass as _i104_dataclass
-import ast as _i104_ast
-import json as _i104_json
-import math as _i104_math
-import os as _i104_os
-from pathlib import Path as _i104_Path
-import tempfile as _i104_tempfile
-import zipfile as _i104_zipfile
-import numpy as _i104_np
-from dataclasses import asdict as _i106_asdict
-from dataclasses import dataclass as _i106_dataclass
-import json as _i106_json
-import math as _i106_math
-import os as _i106_os
-from pathlib import Path as _i106_Path
-import tempfile as _i106_tempfile
-import zipfile as _i106_zipfile
-import numpy as _i106_np
-from dataclasses import dataclass as _i109_dataclass
-import hashlib as _i109_hashlib
-import json as _i109_json
-from pathlib import Path as _i109_Path
-import zipfile as _i109_zipfile
-import numpy as _i109_np
-import hashlib as _i112_hashlib
-import json as _i112_json
-import math as _i112_math
-import os as _i112_os
-from pathlib import Path as _i112_Path
-import shutil as _i112_shutil
-import zipfile as _i112_zipfile
-import uuid as _i112_uuid
-from types import MappingProxyType as _i112_MappingProxyType
-import numpy as _i112_np
-from dataclasses import dataclass as _i113_dataclass
-from collections.abc import Mapping as _i113_Mapping
-import ast as _i113_ast
-import json as _i113_json
-import math as _i113_math
-import os as _i113_os
-from pathlib import Path as _i113_Path
-import tempfile as _i113_tempfile
-import struct as _i113_struct
-import zipfile as _i113_zipfile
-import numpy as _i113_np
+import hashlib
+import shutil
+import stat
+from types import MappingProxyType
+from collections.abc import Mapping
+from dataclasses import replace
+import heapq
+import io
+import struct
+from collections import defaultdict
+from decimal import Decimal
+from decimal import InvalidOperation
+from dataclasses import fields
+from terrain_pipeline import td_source as dem_domain
+import ast
+import uuid
 CATEGORY = 'B'
 
-@_i96_dataclass(frozen=True)
+@dataclass(frozen=True)
 class DomainWindow:
     domain_id: int
     interior_zx: tuple
     halo_zx: tuple
     version: str
-    bed_m: _i96_np.ndarray
-    depth_m: _i96_np.ndarray
+    bed_m: np.ndarray
+    depth_m: np.ndarray
 
 def _immutable(array):
-    return _i96_np.frombuffer(array.tobytes(), dtype=array.dtype).reshape(array.shape)
+    return np.frombuffer(array.tobytes(), dtype=array.dtype).reshape(array.shape)
 
 def partition_saved_window(bed_m, depth_m, leaf_owner, *, row_cuts=(), column_cuts=(), version):
-    bed = _i96_np.asarray(bed_m)
-    depth = _i96_np.asarray(depth_m)
-    leaves = _i96_np.asarray(leaf_owner)
-    if bed.dtype != _i96_np.float64 or bed.ndim != 2 or (not bed.size) or (depth.shape != bed.shape) or (depth.dtype != _i96_np.float64) or (leaves.shape != bed.shape) or (leaves.dtype.kind not in 'iu') or (not _i96_np.isfinite(bed).all()) or (not _i96_np.isfinite(depth).all()) or _i96_np.any(depth < 0) or _i96_np.any(leaves < 0) or (type(version) is not str) or (not version):
+    bed = np.asarray(bed_m)
+    depth = np.asarray(depth_m)
+    leaves = np.asarray(leaf_owner)
+    if bed.dtype != np.float64 or bed.ndim != 2 or (not bed.size) or (depth.shape != bed.shape) or (depth.dtype != np.float64) or (leaves.shape != bed.shape) or (leaves.dtype.kind not in 'iu') or (not np.isfinite(bed).all()) or (not np.isfinite(depth).all()) or np.any(depth < 0) or np.any(leaves < 0) or (type(version) is not str) or (not version):
         raise ValueError('finite canonical bed/depth/leaf ownership and saved version required')
     rows, columns = bed.shape
     boundaries = []
@@ -201,7 +56,7 @@ def partition_saved_window(bed_m, depth_m, leaf_owner, *, row_cuts=(), column_cu
         if any((type(value) is not int or not 0 < value < extent for value in cuts)) or list(cuts) != sorted(set(cuts)):
             raise ValueError('strictly ordered interior domain cuts required')
         boundaries.append((0, *cuts, extent))
-    owner = _i96_np.empty(bed.shape, _i96_np.int64)
+    owner = np.empty(bed.shape, np.int64)
     windows = []
     for row_index in range(len(boundaries[0]) - 1):
         for column_index in range(len(boundaries[1]) - 1):
@@ -211,18 +66,18 @@ def partition_saved_window(bed_m, depth_m, leaf_owner, *, row_cuts=(), column_cu
             owner[row0:row1, col0:col1] = domain
             halo = (max(0, row0 - 1), min(rows, row1 + 1), max(0, col0 - 1), min(columns, col1 + 1))
             windows.append(DomainWindow(domain, (row0, row1, col0, col1), halo, version, _immutable(bed[halo[0]:halo[1], halo[2]:halo[3]]), _immutable(depth[halo[0]:halo[1], halo[2]:halo[3]])))
-    ordered = _i96_np.argsort(leaves.ravel(), kind='stable')
+    ordered = np.argsort(leaves.ravel(), kind='stable')
     sorted_leaves, sorted_domains = (leaves.ravel()[ordered], owner.ravel()[ordered])
-    if _i96_np.any((sorted_leaves[1:] == sorted_leaves[:-1]) & (sorted_domains[1:] != sorted_domains[:-1])):
+    if np.any((sorted_leaves[1:] == sorted_leaves[:-1]) & (sorted_domains[1:] != sorted_domains[:-1])):
         raise ValueError('domain cut splits a saved hydraulic leaf; explicit conservative leaf split required')
     first, second, axis, row, column = ([], [], [], [], [])
     for face_axis in (0, 1):
         if face_axis == 0:
-            rz, cx = _i96_np.nonzero(owner[:, :-1] != owner[:, 1:])
+            rz, cx = np.nonzero(owner[:, :-1] != owner[:, 1:])
             source = rz * columns + cx
             target = source + 1
         else:
-            rz, cx = _i96_np.nonzero(owner[:-1] != owner[1:])
+            rz, cx = np.nonzero(owner[:-1] != owner[1:])
             source = rz * columns + cx
             target = source + columns
         first.extend(source.tolist())
@@ -230,16 +85,16 @@ def partition_saved_window(bed_m, depth_m, leaf_owner, *, row_cuts=(), column_cu
         axis.extend([face_axis] * len(source))
         row.extend(rz.tolist())
         column.extend(cx.tolist())
-    first, second, axis = (_i96_np.asarray(values, _i96_np.int64) for values in (first, second, axis))
+    first, second, axis = (np.asarray(values, np.int64) for values in (first, second, axis))
     face_ids = 2 * first + axis
-    if _i96_np.unique(face_ids).size != face_ids.size:
+    if np.unique(face_ids).size != face_ids.size:
         raise ValueError('duplicate shared canonical face')
-    return dict(windows=tuple(windows), owner=_immutable(owner), version=version, face_ids=_immutable(face_ids), first_cell=_immutable(first), second_cell=_immutable(second), face_axis=_immutable(axis), face_row=_immutable(_i96_np.asarray(row, _i96_np.int64)), face_column=_immutable(_i96_np.asarray(column, _i96_np.int64)), face_owner_domain=_immutable(owner.ravel()[first]), neighbor_domain=_immutable(owner.ravel()[second]))
+    return dict(windows=tuple(windows), owner=_immutable(owner), version=version, face_ids=_immutable(face_ids), first_cell=_immutable(first), second_cell=_immutable(second), face_axis=_immutable(axis), face_row=_immutable(np.asarray(row, np.int64)), face_column=_immutable(np.asarray(column, np.int64)), face_owner_domain=_immutable(owner.ravel()[first]), neighbor_domain=_immutable(owner.ravel()[second]))
 
 def audit_saved_mosaic(mosaic, bed_m, depth_m, *, spacing_m, version):
-    if version != mosaic['version'] or not _i96_math.isfinite(spacing_m) or spacing_m <= 0:
+    if version != mosaic['version'] or not math.isfinite(spacing_m) or spacing_m <= 0:
         raise ValueError('mosaic saved version/metric spacing mismatch')
-    bed, depth = (_i96_np.asarray(bed_m), _i96_np.asarray(depth_m))
+    bed, depth = (np.asarray(bed_m), np.asarray(depth_m))
     owner = mosaic['owner']
     if bed.shape != owner.shape or depth.shape != owner.shape:
         raise ValueError('mosaic source shape mismatch')
@@ -247,34 +102,34 @@ def audit_saved_mosaic(mosaic, bed_m, depth_m, *, spacing_m, version):
     for window in mosaic['windows']:
         row0, row1, col0, col1 = window.interior_zx
         hz0, hz1, hx0, hx1 = window.halo_zx
-        if window.version != version or not _i96_np.array_equal(window.bed_m, bed[hz0:hz1, hx0:hx1]) or (not _i96_np.array_equal(window.depth_m, depth[hz0:hz1, hx0:hx1])):
+        if window.version != version or not np.array_equal(window.bed_m, bed[hz0:hz1, hx0:hx1]) or (not np.array_equal(window.depth_m, depth[hz0:hz1, hx0:hx1])):
             raise ValueError('mosaic stale halo or source seam mismatch')
-        volumes.append(_i96_math.fsum(depth[row0:row1, col0:col1].ravel()) * spacing_m ** 2)
-    total = _i96_math.fsum(depth.ravel()) * spacing_m ** 2
-    residual = _i96_math.fsum(volumes) - total
+        volumes.append(math.fsum(depth[row0:row1, col0:col1].ravel()) * spacing_m ** 2)
+    total = math.fsum(depth.ravel()) * spacing_m ** 2
+    residual = math.fsum(volumes) - total
     if abs(residual) > 1e-09 + abs(total) * 1e-12:
         raise ValueError('domain inventory fails canonical volume conservation')
     first, second = (mosaic['first_cell'], mosaic['second_cell'])
-    return dict(domain_count=len(volumes), shared_face_segments=len(first), domain_volume_m3=volumes, total_volume_m3=total, mosaic_volume_residual_m3=residual, halo_matches_saved_source=True, unique_shared_faces=True, positive_orientation='first_cell -> second_cell', max_cross_cell_stage_jump_m=float(_i96_np.max(_i96_np.abs((bed + depth).ravel()[first] - (bed + depth).ravel()[second]), initial=0)), solver_advanced=False, independent_domain_hydraulics_verified=False)
+    return dict(domain_count=len(volumes), shared_face_segments=len(first), domain_volume_m3=volumes, total_volume_m3=total, mosaic_volume_residual_m3=residual, halo_matches_saved_source=True, unique_shared_faces=True, positive_orientation='first_cell -> second_cell', max_cross_cell_stage_jump_m=float(np.max(np.abs((bed + depth).ravel()[first] - (bed + depth).ravel()[second]), initial=0)), solver_advanced=False, independent_domain_hydraulics_verified=False)
 
 def account_shared_transfers(mosaic, signed_volume_m3):
-    volumes = _i96_np.asarray(signed_volume_m3)
-    if volumes.dtype != _i96_np.float64 or volumes.shape != mosaic['face_ids'].shape or (not _i96_np.isfinite(volumes).all()):
+    volumes = np.asarray(signed_volume_m3)
+    if volumes.dtype != np.float64 or volumes.shape != mosaic['face_ids'].shape or (not np.isfinite(volumes).all()):
         raise ValueError('one finite signed cumulative volume per shared face required')
-    incoming = _i96_np.bincount(mosaic['neighbor_domain'], weights=volumes, minlength=len(mosaic['windows']))
-    outgoing = _i96_np.bincount(mosaic['face_owner_domain'], weights=volumes, minlength=len(mosaic['windows']))
+    incoming = np.bincount(mosaic['neighbor_domain'], weights=volumes, minlength=len(mosaic['windows']))
+    outgoing = np.bincount(mosaic['face_owner_domain'], weights=volumes, minlength=len(mosaic['windows']))
     return incoming - outgoing
 
 def bind_saved_leaf_faces(mosaic, geometry):
     rows = geometry['face_canonical_row'] - (geometry['face_axis'] == 1)
     columns = geometry['face_canonical_column'] - (geometry['face_axis'] == 0)
     ids = 2 * (rows * mosaic['owner'].shape[1] + columns) + geometry['face_axis']
-    selected = _i96_np.flatnonzero(_i96_np.isin(ids, mosaic['face_ids']))
-    order = _i96_np.argsort(ids[selected])
+    selected = np.flatnonzero(np.isin(ids, mosaic['face_ids']))
+    order = np.argsort(ids[selected])
     selected = selected[order]
-    if selected.size != mosaic['face_ids'].size or _i96_np.unique(ids[selected]).size != selected.size or (not _i96_np.array_equal(ids[selected], _i96_np.sort(mosaic['face_ids']))):
+    if selected.size != mosaic['face_ids'].size or np.unique(ids[selected]).size != selected.size or (not np.array_equal(ids[selected], np.sort(mosaic['face_ids']))):
         raise ValueError('saved segmented hydraulic faces do not uniquely cover shared domain cut')
-    return selected[_i96_np.argsort(_i96_np.argsort(mosaic['face_ids']))]
+    return selected[np.argsort(np.argsort(mosaic['face_ids']))]
 
 def audit_saved_epoch_exchange(mosaic, geometry, packet):
     from terrain_pipeline.adaptive_mesh import validate_epoch as validate_epoch
@@ -284,56 +139,56 @@ def audit_saved_epoch_exchange(mosaic, geometry, packet):
     leaf_domains = mosaic['owner'][arrays['leaf_row'], arrays['leaf_column']]
     shared = account_shared_transfers(mosaic, packet['internal_transfer'][selected, 0])
     domain_count = len(mosaic['windows'])
-    change = _i96_np.bincount(leaf_domains, weights=(packet['state_after'][:, 0] - packet['state_before'][:, 0]) * arrays['leaf_area_m2'], minlength=domain_count)
-    supplied = _i96_np.bincount(leaf_domains, weights=packet['forcing_volume_m3'], minlength=domain_count)
-    boundary = _i96_np.bincount(leaf_domains[arrays['boundary_cell']], weights=packet['boundary_transfer'][:, 0], minlength=domain_count)
+    change = np.bincount(leaf_domains, weights=(packet['state_after'][:, 0] - packet['state_before'][:, 0]) * arrays['leaf_area_m2'], minlength=domain_count)
+    supplied = np.bincount(leaf_domains, weights=packet['forcing_volume_m3'], minlength=domain_count)
+    boundary = np.bincount(leaf_domains[arrays['boundary_cell']], weights=packet['boundary_transfer'][:, 0], minlength=domain_count)
     residual = change - shared - supplied + boundary
-    if _i96_np.max(abs(residual), initial=0) > 1e-09 + 1e-10 * float(_i96_np.sum(abs(change))):
+    if np.max(abs(residual), initial=0) > 1e-09 + 1e-10 * float(np.sum(abs(change))):
         raise ValueError('saved epoch per-domain exchange closure failed')
     volume = packet['internal_transfer'][selected, 0]
-    return dict(time_start_s=packet['time_start_s'], time_end_s=packet['time_end_s'], domain_storage_change_m3=change.tolist(), domain_net_shared_input_m3=shared.tolist(), domain_supplied_m3=supplied.tolist(), domain_boundary_net_output_m3=boundary.tolist(), domain_residual_m3=residual.tolist(), forward_shared_m3=float(_i96_np.maximum(volume, 0).sum()), reverse_shared_m3=float(_i96_np.maximum(-volume, 0).sum()), solver_advanced=False, independent_domain_hydraulics_verified=False, scope='accounting of original saved single-domain adaptive epoch; no independent domain evolution')
+    return dict(time_start_s=packet['time_start_s'], time_end_s=packet['time_end_s'], domain_storage_change_m3=change.tolist(), domain_net_shared_input_m3=shared.tolist(), domain_supplied_m3=supplied.tolist(), domain_boundary_net_output_m3=boundary.tolist(), domain_residual_m3=residual.tolist(), forward_shared_m3=float(np.maximum(volume, 0).sum()), reverse_shared_m3=float(np.maximum(-volume, 0).sum()), solver_advanced=False, independent_domain_hydraulics_verified=False, scope='accounting of original saved single-domain adaptive epoch; no independent domain evolution')
 
 def partition_fan_geometry(mosaic, arrays):
     owner = mosaic['owner']
-    corners = _i96_np.asarray(arrays['cell_corner_vertex_ids'])
-    bed = _i96_np.asarray(arrays['bed_vertices_xyz_m'])
-    water = _i96_np.asarray(arrays['water_vertices_xyz_m'])
-    bed_triangles = _i96_np.asarray(arrays['bed_triangles'])
-    wet_ids = _i96_np.asarray(arrays['wet_cell_ids'])
-    water_triangles = _i96_np.asarray(arrays['water_triangles'])
-    if corners.shape != (owner.size, 4) or corners.dtype.kind not in 'iu' or bed.ndim != 2 or (bed.shape[1] != 3) or (water.shape != bed.shape) or (not _i96_np.isfinite(bed).all()) or (not _i96_np.isfinite(water).all()) or (bed_triangles.shape != (owner.size * 4, 3)) or (bed_triangles.dtype.kind not in 'iu') or (wet_ids.ndim != 1) or (wet_ids.dtype.kind not in 'iu') or _i96_np.any(wet_ids < 0) or _i96_np.any(wet_ids >= owner.size) or (_i96_np.unique(wet_ids).size != wet_ids.size) or _i96_np.any(corners < 0) or _i96_np.any(corners >= len(bed)) or _i96_np.any(bed_triangles < 0) or _i96_np.any(bed_triangles >= len(bed)) or (not _i96_np.array_equal(water_triangles, bed_triangles.reshape(-1, 4, 3)[wet_ids].reshape(-1, 3))):
+    corners = np.asarray(arrays['cell_corner_vertex_ids'])
+    bed = np.asarray(arrays['bed_vertices_xyz_m'])
+    water = np.asarray(arrays['water_vertices_xyz_m'])
+    bed_triangles = np.asarray(arrays['bed_triangles'])
+    wet_ids = np.asarray(arrays['wet_cell_ids'])
+    water_triangles = np.asarray(arrays['water_triangles'])
+    if corners.shape != (owner.size, 4) or corners.dtype.kind not in 'iu' or bed.ndim != 2 or (bed.shape[1] != 3) or (water.shape != bed.shape) or (not np.isfinite(bed).all()) or (not np.isfinite(water).all()) or (bed_triangles.shape != (owner.size * 4, 3)) or (bed_triangles.dtype.kind not in 'iu') or (wet_ids.ndim != 1) or (wet_ids.dtype.kind not in 'iu') or np.any(wet_ids < 0) or np.any(wet_ids >= owner.size) or (np.unique(wet_ids).size != wet_ids.size) or np.any(corners < 0) or np.any(corners >= len(bed)) or np.any(bed_triangles < 0) or np.any(bed_triangles >= len(bed)) or (not np.array_equal(water_triangles, bed_triangles.reshape(-1, 4, 3)[wet_ids].reshape(-1, 3))):
         raise ValueError('canonical saved cell fan topology/coordinates required')
     meshes = []
     for window in mosaic['windows']:
-        cells = _i96_np.flatnonzero(owner.ravel() == window.domain_id)
+        cells = np.flatnonzero(owner.ravel() == window.domain_id)
         triangles = bed_triangles.reshape(-1, 4, 3)[cells].reshape(-1, 3)
-        ids, remapped = _i96_np.unique(triangles, return_inverse=True)
+        ids, remapped = np.unique(triangles, return_inverse=True)
         selected_wet = wet_ids[owner.ravel()[wet_ids] == window.domain_id]
         wet_triangles = bed_triangles.reshape(-1, 4, 3)[selected_wet].reshape(-1, 3)
-        meshes.append(dict(domain_id=window.domain_id, global_vertex_ids=_immutable(ids), cell_ids=_immutable(cells), wet_cell_ids=_immutable(selected_wet), bed_vertices_xyz_m=_immutable(bed[ids]), water_vertices_xyz_m=_immutable(water[ids]), bed_triangles=_immutable(remapped.reshape(-1, 3)), water_triangles=_immutable(_i96_np.searchsorted(ids, wet_triangles))))
+        meshes.append(dict(domain_id=window.domain_id, global_vertex_ids=_immutable(ids), cell_ids=_immutable(cells), wet_cell_ids=_immutable(selected_wet), bed_vertices_xyz_m=_immutable(bed[ids]), water_vertices_xyz_m=_immutable(water[ids]), bed_triangles=_immutable(remapped.reshape(-1, 3)), water_triangles=_immutable(np.searchsorted(ids, wet_triangles))))
     maximum_bed, maximum_water = (0.0, 0.0)
     shared_vertices = set()
     for domain in range(len(meshes)):
         for neighbor in range(domain + 1, len(meshes)):
             first, second = (meshes[domain], meshes[neighbor])
-            ids, first_index, second_index = _i96_np.intersect1d(first['global_vertex_ids'], second['global_vertex_ids'], return_indices=True)
+            ids, first_index, second_index = np.intersect1d(first['global_vertex_ids'], second['global_vertex_ids'], return_indices=True)
             shared_vertices.update(ids.tolist())
             for name in ('bed_vertices_xyz_m', 'water_vertices_xyz_m'):
-                difference = float(_i96_np.max(abs(first[name][first_index] - second[name][second_index]), initial=0))
+                difference = float(np.max(abs(first[name][first_index] - second[name][second_index]), initial=0))
                 if name.startswith('bed'):
                     maximum_bed = max(maximum_bed, difference)
                 else:
                     maximum_water = max(maximum_water, difference)
     first_corners = corners[mosaic['first_cell']]
     second_corners = corners[mosaic['second_cell']]
-    matches = _i96_np.any(first_corners[:, :, None] == second_corners[:, None, :], axis=2)
-    if _i96_np.any(matches.sum(axis=1) != 2) or maximum_bed != 0 or maximum_water != 0:
+    matches = np.any(first_corners[:, :, None] == second_corners[:, None, :], axis=2)
+    if np.any(matches.sum(axis=1) != 2) or maximum_bed != 0 or maximum_water != 0:
         raise ValueError('shared domain fan edge/coordinate seam mismatch')
     report = dict(shared_vertex_count=len(shared_vertices), max_bed_seam_error_m=maximum_bed, max_water_seam_error_m=maximum_water, bed_triangle_count=sum((len(mesh['bed_triangles']) for mesh in meshes)), water_triangle_count=sum((len(mesh['water_triangles']) for mesh in meshes)), wet_cells_omitted=0, geometry_reconstructed=False, independent_domain_hydraulics_verified=False)
     return (tuple(meshes), report)
 SURFACE_NETWORK_PREPARE_VERSION = 'surface-network-prepare-v2'
 
-@_i110_dataclass(frozen=True)
+@dataclass(frozen=True)
 class SurfaceNetworkBudget:
     max_bed_cut_m: float
     max_area_m2: float
@@ -341,14 +196,14 @@ class SurfaceNetworkBudget:
     bed_match_tolerance_m: float = 1e-06
 
     def __post_init__(self):
-        if any((isinstance(v, bool) or not _i110_math.isfinite(v) or v < 0 for v in _i110_asdict(self).values())):
+        if any((isinstance(v, bool) or not math.isfinite(v) or v < 0 for v in asdict(self).values())):
             raise ValueError('budget values must be finite and nonnegative')
 
 def prepare_surface_network(plan, fine_origin_x_m, fine_origin_z_m, fine_spacing_x_m, fine_spacing_z_m, fine_shape_zx, domain_mask, protected_mask, legal_outlet_mask, outlet_stage_m, section_recipe, stage_recipe, inundation_recipe, budget: SurfaceNetworkBudget):
     """Cut one fixed route and run all joint diagnostics on the resulting surface."""
-    from terrain_pipeline.artifacts.contracts import ArtifactIdentity as _i110_ArtifactIdentity
-    from terrain_pipeline.artifacts.contracts import array_hash as _i110_array_hash
-    from terrain_pipeline.artifacts.contracts import digest as _i110_digest
+    from terrain_pipeline.artifacts.contracts import ArtifactIdentity
+    from terrain_pipeline.artifacts.contracts import array_hash
+    from terrain_pipeline.artifacts.contracts import digest
     from terrain_pipeline.surface_hydraulics import evaluate_inundation as _x68_evaluate_inundation
     from terrain_pipeline.surface_hydraulics import assess_joint as _x69_assess_joint
     from terrain_pipeline.surface_hydraulics import solve_stage as _x70_solve_stage
@@ -361,20 +216,20 @@ def prepare_surface_network(plan, fine_origin_x_m, fine_origin_z_m, fine_spacing
     final = arrays['bounded_surface_m']
     bed_cut = source - final
     changed = bed_cut > 1e-09
-    weights = _i110_np.ones(final.shape)
+    weights = np.ones(final.shape)
     weights[[0, -1], :] *= 0.5
     weights[:, [0, -1]] *= 0.5
-    area_m2 = float(_i110_np.sum(changed * weights) * fine_spacing_x_m * fine_spacing_z_m)
-    volume_m3 = float(_i110_np.sum(bed_cut * weights) * fine_spacing_x_m * fine_spacing_z_m)
-    budget_failures = {'bed_depth': bool(_i110_np.any(bed_cut > budget.max_bed_cut_m + 1e-09)), 'area': area_m2 > budget.max_area_m2 + 1e-09, 'volume': volume_m3 > budget.max_cut_volume_m3 + 1e-09, 'protected': bool(_i110_np.any(changed & protected_mask)) or section['summary']['protected_conflict_nodes'] > 0, 'section': bool(section['summary']['blocked_by_plan'] or section['summary']['local_budget_conflict_nodes']), 'outside_domain_cut': bool(_i110_np.any(changed & ~_i110_np.asarray(domain_mask)))}
+    area_m2 = float(np.sum(changed * weights) * fine_spacing_x_m * fine_spacing_z_m)
+    volume_m3 = float(np.sum(bed_cut * weights) * fine_spacing_x_m * fine_spacing_z_m)
+    budget_failures = {'bed_depth': bool(np.any(bed_cut > budget.max_bed_cut_m + 1e-09)), 'area': area_m2 > budget.max_area_m2 + 1e-09, 'volume': volume_m3 > budget.max_cut_volume_m3 + 1e-09, 'protected': bool(np.any(changed & protected_mask)) or section['summary']['protected_conflict_nodes'] > 0, 'section': bool(section['summary']['blocked_by_plan'] or section['summary']['local_budget_conflict_nodes']), 'outside_domain_cut': bool(np.any(changed & ~np.asarray(domain_mask)))}
     plan_arrays = plan['arrays']
     params = plan['identity']['parameters']
-    z, x = _i110_np.nonzero(plan_arrays['channel_mask'])
+    z, x = np.nonzero(plan_arrays['channel_mask'])
     fx = (params['origin_x_m'] + x * params['spacing_x_m'] - fine_origin_x_m) / fine_spacing_x_m
     fz = (params['origin_z_m'] + z * params['spacing_z_m'] - fine_origin_z_m) / fine_spacing_z_m
-    ix, iz = (_i110_np.rint(fx).astype(int), _i110_np.rint(fz).astype(int))
-    aligned = _i110_np.allclose(fx, ix, atol=1e-08, rtol=0) and _i110_np.allclose(fz, iz, atol=1e-08, rtol=0) and _i110_np.all((ix >= 0) & (ix < final.shape[1]) & (iz >= 0) & (iz < final.shape[0]))
-    bed_error = float(_i110_np.max(_i110_np.abs(final[iz, ix] - plan_arrays['bounded_bed_m'][z, x]))) if aligned and len(z) else None
+    ix, iz = (np.rint(fx).astype(int), np.rint(fz).astype(int))
+    aligned = np.allclose(fx, ix, atol=1e-08, rtol=0) and np.allclose(fz, iz, atol=1e-08, rtol=0) and np.all((ix >= 0) & (ix < final.shape[1]) & (iz >= 0) & (iz < final.shape[0]))
+    bed_error = float(np.max(np.abs(final[iz, ix] - plan_arrays['bounded_bed_m'][z, x]))) if aligned and len(z) else None
     budget_failures['stage_bed_mismatch'] = bed_error is None or bed_error > budget.bed_match_tolerance_m
     stage = _x70_solve_stage(plan, outlet_stage_m, stage_recipe)
     edge_failure = False
@@ -382,12 +237,12 @@ def prepare_surface_network(plan, fine_origin_x_m, fine_origin_z_m, fine_spacing
     edge_slope_failure = False
     if aligned:
         receiver = plan_arrays['receiver']
-        for donor in _i110_np.flatnonzero(plan_arrays['channel_mask'].ravel() & (receiver >= 0)):
+        for donor in np.flatnonzero(plan_arrays['channel_mask'].ravel() & (receiver >= 0)):
             target = int(receiver[donor])
             if not plan_arrays['channel_mask'].flat[target]:
                 continue
-            a = (int(_i110_np.rint((params['origin_z_m'] + donor // plan_arrays['channel_mask'].shape[1] * params['spacing_z_m'] - fine_origin_z_m) / fine_spacing_z_m)), int(_i110_np.rint((params['origin_x_m'] + donor % plan_arrays['channel_mask'].shape[1] * params['spacing_x_m'] - fine_origin_x_m) / fine_spacing_x_m)))
-            b = (int(_i110_np.rint((params['origin_z_m'] + target // plan_arrays['channel_mask'].shape[1] * params['spacing_z_m'] - fine_origin_z_m) / fine_spacing_z_m)), int(_i110_np.rint((params['origin_x_m'] + target % plan_arrays['channel_mask'].shape[1] * params['spacing_x_m'] - fine_origin_x_m) / fine_spacing_x_m)))
+            a = (int(np.rint((params['origin_z_m'] + donor // plan_arrays['channel_mask'].shape[1] * params['spacing_z_m'] - fine_origin_z_m) / fine_spacing_z_m)), int(np.rint((params['origin_x_m'] + donor % plan_arrays['channel_mask'].shape[1] * params['spacing_x_m'] - fine_origin_x_m) / fine_spacing_x_m)))
+            b = (int(np.rint((params['origin_z_m'] + target // plan_arrays['channel_mask'].shape[1] * params['spacing_z_m'] - fine_origin_z_m) / fine_spacing_z_m)), int(np.rint((params['origin_x_m'] + target % plan_arrays['channel_mask'].shape[1] * params['spacing_x_m'] - fine_origin_x_m) / fine_spacing_x_m)))
             steps = max(abs(b[0] - a[0]), abs(b[1] - a[1]))
             if steps == 0:
                 edge_failure = True
@@ -417,28 +272,28 @@ def prepare_surface_network(plan, fine_origin_x_m, fine_origin_z_m, fine_spacing
     for value in outputs.values():
         value.flags.writeable = False
     summary = {'publishable': publishable, 'area_m2': area_m2, 'cut_volume_m3': volume_m3, 'max_stage_bed_error_m': bed_error, 'valley_cut_m3': 0.0, 'budget_failures': budget_failures, 'joint_blockers': joint['blockers'], 'section': section['summary'], 'stage': stage['summary'], 'inundation': flood['summary'], 'edge_reverse_bed_observed': edge_slope_failure}
-    identity = _i110_ArtifactIdentity('Terragenesis', 'surface-network-prepare', SURFACE_NETWORK_PREPARE_VERSION, 0, {**_i110_asdict(budget), 'plan_sha256': plan['identity_sha256'], 'section_sha256': section['identity_sha256'], 'stage_sha256': stage['identity_sha256'], 'flood_sha256': flood['identity_sha256'], 'joint_sha256': joint['identity_sha256'], 'fine_origin_x_m': float(fine_origin_x_m), 'fine_origin_z_m': float(fine_origin_z_m), 'fine_spacing_x_m': float(fine_spacing_x_m), 'fine_spacing_z_m': float(fine_spacing_z_m), 'sea_level_elevation_m': params['sea_level_elevation_m'], 'fine_shape_zx': list(final.shape), 'output_sha256': _i110_digest({name: _i110_array_hash(value) for name, value in outputs.items()}), 'summary_sha256': _i110_digest(summary)})
+    identity = ArtifactIdentity('Terragenesis', 'surface-network-prepare', SURFACE_NETWORK_PREPARE_VERSION, 0, {**asdict(budget), 'plan_sha256': plan['identity_sha256'], 'section_sha256': section['identity_sha256'], 'stage_sha256': stage['identity_sha256'], 'flood_sha256': flood['identity_sha256'], 'joint_sha256': joint['identity_sha256'], 'fine_origin_x_m': float(fine_origin_x_m), 'fine_origin_z_m': float(fine_origin_z_m), 'fine_spacing_x_m': float(fine_spacing_x_m), 'fine_spacing_z_m': float(fine_spacing_z_m), 'sea_level_elevation_m': params['sea_level_elevation_m'], 'fine_shape_zx': list(final.shape), 'output_sha256': digest({name: array_hash(value) for name, value in outputs.items()}), 'summary_sha256': digest(summary)})
     return {'identity': identity.record(), 'identity_sha256': identity.sha256, 'status': 'prepared' if publishable else 'diagnostic_not_publishable', 'arrays': outputs, 'summary': summary}
 
 def save_surface_network(result, path):
-    from terrain_pipeline.artifacts.contracts import array_hash as _i110_array_hash
+    from terrain_pipeline.artifacts.contracts import array_hash
     if result.get('status') != 'prepared':
         raise ValueError('only jointly accepted surface networks may be published')
-    destination = _i110_Path(path)
+    destination = Path(path)
     if destination.exists():
         raise FileExistsError(destination)
     if not destination.parent.is_dir():
         raise FileNotFoundError(destination.parent)
     manifest = {key: result[key] for key in ('identity', 'identity_sha256', 'status', 'summary')}
     manifest['format_version'] = 2
-    manifest['array_sha256'] = {name: _i110_array_hash(value) for name, value in result['arrays'].items()}
+    manifest['array_sha256'] = {name: array_hash(value) for name, value in result['arrays'].items()}
     temporary = None
     try:
-        with _i110_tempfile.NamedTemporaryFile(mode='wb', dir=destination.parent, delete=False, suffix='.npz') as stream:
-            temporary = _i110_Path(stream.name)
-            _i110_np.savez_compressed(stream, manifest=_i110_json.dumps(manifest, sort_keys=True), **result['arrays'])
+        with tempfile.NamedTemporaryFile(mode='wb', dir=destination.parent, delete=False, suffix='.npz') as stream:
+            temporary = Path(stream.name)
+            np.savez_compressed(stream, manifest=json.dumps(manifest, sort_keys=True), **result['arrays'])
         load_surface_network(temporary)
-        _i110_os.link(temporary, destination)
+        os.link(temporary, destination)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
@@ -446,22 +301,22 @@ def save_surface_network(result, path):
 
 def save_surface_network_diagnostic(result, path):
     """Persist a failed result for inspection, never as a publishable package."""
-    from terrain_pipeline.artifacts.contracts import array_hash as _i110_array_hash
+    from terrain_pipeline.artifacts.contracts import array_hash
     if result.get('status') != 'diagnostic_not_publishable':
         raise ValueError('diagnostic saver requires a failed result')
-    destination = _i110_Path(path)
+    destination = Path(path)
     if destination.exists():
         raise FileExistsError(destination)
     if not destination.parent.is_dir():
         raise FileNotFoundError(destination.parent)
-    record = {'identity': result['identity'], 'identity_sha256': result['identity_sha256'], 'status': result['status'], 'summary': result['summary'], 'format_version': 2, 'array_sha256': {name: _i110_array_hash(value) for name, value in result['arrays'].items()}}
+    record = {'identity': result['identity'], 'identity_sha256': result['identity_sha256'], 'status': result['status'], 'summary': result['summary'], 'format_version': 2, 'array_sha256': {name: array_hash(value) for name, value in result['arrays'].items()}}
     temporary = None
     try:
-        with _i110_tempfile.NamedTemporaryFile(mode='wb', dir=destination.parent, delete=False, suffix='.npz') as stream:
-            temporary = _i110_Path(stream.name)
-            _i110_np.savez_compressed(stream, manifest=_i110_json.dumps(record, sort_keys=True), **result['arrays'])
+        with tempfile.NamedTemporaryFile(mode='wb', dir=destination.parent, delete=False, suffix='.npz') as stream:
+            temporary = Path(stream.name)
+            np.savez_compressed(stream, manifest=json.dumps(record, sort_keys=True), **result['arrays'])
         load_surface_network(temporary, allow_diagnostic=True)
-        _i110_os.link(temporary, destination)
+        os.link(temporary, destination)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
@@ -469,8 +324,8 @@ def save_surface_network_diagnostic(result, path):
 
 def load_surface_network(path, allow_diagnostic=False):
     expected = {'source_surface_m', 'final_surface_m', 'bed_cut_m', 'water_surface_m', 'wet_mask', 'channel_seed_mask', 'disconnected_seed_mask', 'boundary_contact_mask', 'reach_limited_mask', 'domain_mask', 'protected_mask', 'legal_outlet_mask'}
-    with _i110_np.load(path, allow_pickle=False) as archive:
-        manifest = _i110_json.loads(str(archive['manifest'].item()))
+    with np.load(path, allow_pickle=False) as archive:
+        manifest = json.loads(str(archive['manifest'].item()))
         if set(archive.files) != expected | {'manifest'} or set(manifest['array_sha256']) != expected:
             raise ValueError('invalid surface network arrays')
         arrays = {name: archive[name].copy() for name in expected}
@@ -478,44 +333,44 @@ def load_surface_network(path, allow_diagnostic=False):
 
 def validate_surface_network(result, allow_diagnostic=False):
     """Apply the load-time geometry, budget and publication gates in memory."""
-    from terrain_pipeline.artifacts.contracts import array_hash as _i110_array_hash
+    from terrain_pipeline.artifacts.contracts import array_hash
     try:
         manifest = {name: result[name] for name in ('identity', 'identity_sha256', 'status', 'summary')}
         manifest['format_version'] = 2
-        manifest['array_sha256'] = {name: _i110_array_hash(value) for name, value in result['arrays'].items()}
+        manifest['array_sha256'] = {name: array_hash(value) for name, value in result['arrays'].items()}
         return _validate_surface_network_payload(manifest, result['arrays'], allow_diagnostic)
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError('invalid surface network result') from error
 
 def _validate_surface_network_payload(manifest, arrays, allow_diagnostic):
-    from terrain_pipeline.artifacts.contracts import ArtifactIdentity as _i110_ArtifactIdentity
-    from terrain_pipeline.artifacts.contracts import array_hash as _i110_array_hash
-    from terrain_pipeline.artifacts.contracts import digest as _i110_digest
+    from terrain_pipeline.artifacts.contracts import ArtifactIdentity
+    from terrain_pipeline.artifacts.contracts import array_hash
+    from terrain_pipeline.artifacts.contracts import digest
     expected = {'source_surface_m', 'final_surface_m', 'bed_cut_m', 'water_surface_m', 'wet_mask', 'channel_seed_mask', 'disconnected_seed_mask', 'boundary_contact_mask', 'reach_limited_mask', 'domain_mask', 'protected_mask', 'legal_outlet_mask'}
     if set(arrays) != expected or set(manifest['array_sha256']) != expected:
         raise ValueError('invalid surface network arrays')
-    identity = _i110_ArtifactIdentity(**manifest['identity'])
-    if manifest['format_version'] != 2 or identity.algorithm != 'surface-network-prepare' or identity.algorithm_version != SURFACE_NETWORK_PREPARE_VERSION or (identity.sha256 != manifest['identity_sha256']) or any((_i110_array_hash(arrays[name]) != manifest['array_sha256'][name] for name in expected)) or (_i110_digest({name: _i110_array_hash(value) for name, value in arrays.items()}) != identity.record()['parameters']['output_sha256']):
+    identity = ArtifactIdentity(**manifest['identity'])
+    if manifest['format_version'] != 2 or identity.algorithm != 'surface-network-prepare' or identity.algorithm_version != SURFACE_NETWORK_PREPARE_VERSION or (identity.sha256 != manifest['identity_sha256']) or any((array_hash(arrays[name]) != manifest['array_sha256'][name] for name in expected)) or (digest({name: array_hash(value) for name, value in arrays.items()}) != identity.record()['parameters']['output_sha256']):
         raise ValueError('surface network identity mismatch')
     shape = arrays['source_surface_m'].shape
-    if len(shape) != 2 or any((arrays[name].shape != shape for name in expected)) or any((arrays[name].dtype != _i110_np.float64 for name in ('source_surface_m', 'final_surface_m', 'bed_cut_m', 'water_surface_m'))) or any((arrays[name].dtype != bool for name in expected - {'source_surface_m', 'final_surface_m', 'bed_cut_m', 'water_surface_m'})) or any((not _i110_np.isfinite(arrays[name]).all() for name in ('source_surface_m', 'final_surface_m', 'bed_cut_m'))) or (not _i110_np.allclose(arrays['source_surface_m'] - arrays['final_surface_m'], arrays['bed_cut_m'], rtol=0, atol=1e-09)):
+    if len(shape) != 2 or any((arrays[name].shape != shape for name in expected)) or any((arrays[name].dtype != np.float64 for name in ('source_surface_m', 'final_surface_m', 'bed_cut_m', 'water_surface_m'))) or any((arrays[name].dtype != bool for name in expected - {'source_surface_m', 'final_surface_m', 'bed_cut_m', 'water_surface_m'})) or any((not np.isfinite(arrays[name]).all() for name in ('source_surface_m', 'final_surface_m', 'bed_cut_m'))) or (not np.allclose(arrays['source_surface_m'] - arrays['final_surface_m'], arrays['bed_cut_m'], rtol=0, atol=1e-09)):
         raise ValueError('invalid surface network geometry')
     summary = manifest['summary']
-    if _i110_digest(summary) != identity.record()['parameters']['summary_sha256']:
+    if digest(summary) != identity.record()['parameters']['summary_sha256']:
         raise ValueError('surface network summary mismatch')
     params = identity.record()['parameters']
     SurfaceNetworkBudget(**{name: params[name] for name in SurfaceNetworkBudget.__dataclass_fields__})
-    if params['fine_shape_zx'] != list(shape) or any((not _i110_math.isfinite(params[name]) for name in ('fine_origin_x_m', 'fine_origin_z_m', 'fine_spacing_x_m', 'fine_spacing_z_m', 'sea_level_elevation_m'))) or params['fine_spacing_x_m'] <= 0 or (params['fine_spacing_z_m'] <= 0):
+    if params['fine_shape_zx'] != list(shape) or any((not math.isfinite(params[name]) for name in ('fine_origin_x_m', 'fine_origin_z_m', 'fine_spacing_x_m', 'fine_spacing_z_m', 'sea_level_elevation_m'))) or params['fine_spacing_x_m'] <= 0 or (params['fine_spacing_z_m'] <= 0):
         raise ValueError('invalid surface network grid')
     wet = arrays['wet_mask']
     water = arrays['water_surface_m']
-    if not _i110_np.isfinite(water[wet]).all() or not _i110_np.isnan(water[~wet]).all() or _i110_np.any(water[wet] <= arrays['final_surface_m'][wet]) or _i110_np.any(arrays['bed_cut_m'] < -1e-09):
+    if not np.isfinite(water[wet]).all() or not np.isnan(water[~wet]).all() or np.any(water[wet] <= arrays['final_surface_m'][wet]) or np.any(arrays['bed_cut_m'] < -1e-09):
         raise ValueError('invalid surface network water or cut')
     masks = {'wet_nodes': 'wet_mask', 'channel_seed_nodes': 'channel_seed_mask', 'disconnected_seed_nodes': 'disconnected_seed_mask', 'boundary_contact_nodes': 'boundary_contact_mask', 'reach_limited_nodes': 'reach_limited_mask'}
-    if any((summary['inundation'][count] != int(_i110_np.count_nonzero(arrays[name])) for count, name in masks.items())) or not _i110_np.all(~wet | arrays['domain_mask']) or _i110_np.any(wet & arrays['protected_mask']) or _i110_np.any((arrays['bed_cut_m'] > 1e-09) & arrays['protected_mask']) or (not _i110_np.all(~arrays['channel_seed_mask'] | wet)) or (not _i110_np.all(~arrays['disconnected_seed_mask'] | arrays['channel_seed_mask'])) or (summary['inundation']['legal_outlet_wet'] != bool(_i110_np.any(wet & arrays['legal_outlet_mask']))):
+    if any((summary['inundation'][count] != int(np.count_nonzero(arrays[name])) for count, name in masks.items())) or not np.all(~wet | arrays['domain_mask']) or np.any(wet & arrays['protected_mask']) or np.any((arrays['bed_cut_m'] > 1e-09) & arrays['protected_mask']) or (not np.all(~arrays['channel_seed_mask'] | wet)) or (not np.all(~arrays['disconnected_seed_mask'] | arrays['channel_seed_mask'])) or (summary['inundation']['legal_outlet_wet'] != bool(np.any(wet & arrays['legal_outlet_mask']))):
         raise ValueError('surface network wet masks disagree')
-    visited = _i110_np.zeros(shape, bool)
-    queue = _i110_deque(map(tuple, _i110_np.argwhere(wet & arrays['legal_outlet_mask'])))
+    visited = np.zeros(shape, bool)
+    queue = deque(map(tuple, np.argwhere(wet & arrays['legal_outlet_mask'])))
     for cell in queue:
         visited[cell] = True
     while queue:
@@ -524,17 +379,17 @@ def _validate_surface_network_payload(manifest, arrays, allow_diagnostic):
             if 0 <= nz < shape[0] and 0 <= nx < shape[1] and wet[nz, nx] and (not visited[nz, nx]):
                 visited[nz, nx] = True
                 queue.append((nz, nx))
-    if manifest['status'] == 'prepared' and (not _i110_np.array_equal(visited, wet)):
+    if manifest['status'] == 'prepared' and (not np.array_equal(visited, wet)):
         raise ValueError('surface network has wet cells disconnected from outlet')
-    weights = _i110_np.ones(shape)
+    weights = np.ones(shape)
     weights[[0, -1], :] *= 0.5
     weights[:, [0, -1]] *= 0.5
     cell_area = params['fine_spacing_x_m'] * params['fine_spacing_z_m']
-    area = float(_i110_np.sum((arrays['bed_cut_m'] > 1e-09) * weights) * cell_area)
-    volume = float(_i110_np.sum(arrays['bed_cut_m'] * weights) * cell_area)
-    if not _i110_math.isclose(area, summary['area_m2'], abs_tol=1e-07) or not _i110_math.isclose(volume, summary['cut_volume_m3'], abs_tol=1e-07) or summary['budget_failures']['area'] != (area > params['max_area_m2'] + 1e-09) or (summary['budget_failures']['volume'] != (volume > params['max_cut_volume_m3'] + 1e-09)) or (summary['budget_failures']['bed_depth'] != bool(_i110_np.any(arrays['bed_cut_m'] > params['max_bed_cut_m'] + 1e-09))):
+    area = float(np.sum((arrays['bed_cut_m'] > 1e-09) * weights) * cell_area)
+    volume = float(np.sum(arrays['bed_cut_m'] * weights) * cell_area)
+    if not math.isclose(area, summary['area_m2'], abs_tol=1e-07) or not math.isclose(volume, summary['cut_volume_m3'], abs_tol=1e-07) or summary['budget_failures']['area'] != (area > params['max_area_m2'] + 1e-09) or (summary['budget_failures']['volume'] != (volume > params['max_cut_volume_m3'] + 1e-09)) or (summary['budget_failures']['bed_depth'] != bool(np.any(arrays['bed_cut_m'] > params['max_bed_cut_m'] + 1e-09))):
         raise ValueError('surface network budget summary mismatch')
-    if summary['budget_failures']['outside_domain_cut'] != bool(_i110_np.any((arrays['bed_cut_m'] > 1e-09) & ~arrays['domain_mask'])) or summary['publishable'] != (not any(summary['budget_failures'].values()) and (not any(summary['joint_blockers'].values()))):
+    if summary['budget_failures']['outside_domain_cut'] != bool(np.any((arrays['bed_cut_m'] > 1e-09) & ~arrays['domain_mask'])) or summary['publishable'] != (not any(summary['budget_failures'].values()) and (not any(summary['joint_blockers'].values()))):
         raise ValueError('surface network gate mismatch')
     valid_status = manifest['status'] == 'prepared' and summary['publishable'] is True or (allow_diagnostic and manifest['status'] == 'diagnostic_not_publishable' and (summary['publishable'] is False))
     if not valid_status:
@@ -565,12 +420,12 @@ MAX_EDGE_SAMPLES = 2000000
 MAX_MANIFEST_BYTES = 1000000
 
 def _readonly(value):
-    return _i97_np.frombuffer(value.tobytes(order='C'), dtype=value.dtype).reshape(value.shape)
+    return np.frombuffer(value.tobytes(order='C'), dtype=value.dtype).reshape(value.shape)
 
 def _same(left, right):
     if {key: value for key, value in left.items() if key != 'arrays'} != {key: value for key, value in right.items() if key != 'arrays'}:
         return False
-    return set(left['arrays']) == set(right['arrays']) and all((left['arrays'][name].dtype == right['arrays'][name].dtype and _i97_np.array_equal(left['arrays'][name], right['arrays'][name], equal_nan=True) for name in left['arrays']))
+    return set(left['arrays']) == set(right['arrays']) and all((left['arrays'][name].dtype == right['arrays'][name].dtype and np.array_equal(left['arrays'][name], right['arrays'][name], equal_nan=True) for name in left['arrays']))
 
 def _replay_plan(plan):
     from terrain_pipeline.channel_geometry import ChannelRecipe as _x58_ChannelRecipe
@@ -584,13 +439,13 @@ def _replay_plan(plan):
     if not _same(plan, rebuilt):
         raise ValueError('plan replay differs from supplied geometry')
     discharge = arrays['discharge_m3_s'].ravel()
-    incoming = _i97_np.zeros(discharge.size)
+    incoming = np.zeros(discharge.size)
     receiver = arrays['receiver']
     routed = receiver >= 0
-    _i97_np.add.at(incoming, receiver[routed], discharge[routed])
-    donor_count = _i97_np.bincount(receiver[routed], minlength=discharge.size)
-    roundoff = _i97_np.finfo(float).eps * _i97_np.maximum(discharge, incoming) * (donor_count + 1)
-    if not _i97_np.isfinite(incoming).all() or _i97_np.any(incoming - discharge > roundoff):
+    np.add.at(incoming, receiver[routed], discharge[routed])
+    donor_count = np.bincount(receiver[routed], minlength=discharge.size)
+    roundoff = np.finfo(float).eps * np.maximum(discharge, incoming) * (donor_count + 1)
+    if not np.isfinite(incoming).all() or np.any(incoming - discharge > roundoff):
         raise ValueError('discharge conservation requires nonnegative local inflow at every node')
 
 def _replay_centerline(centerline, plan):
@@ -612,14 +467,14 @@ def _sample(field, x, z, origin_x, origin_z, spacing_x, spacing_z, masks=(), dia
         return (None, False)
     fx = min(max(fx, 0.0), field.shape[1] - 1)
     fz = min(max(fz, 0.0), field.shape[0] - 1)
-    x0, z0 = (_i97_math.floor(fx), _i97_math.floor(fz))
+    x0, z0 = (math.floor(fx), math.floor(fz))
     x1, z1 = (min(x0 + 1, field.shape[1] - 1), min(z0 + 1, field.shape[0] - 1))
     tx, tz = (fx - x0, fz - z0)
     corners = ((z0, x0, (1 - tx) * (1 - tz)), (z0, x1, tx * (1 - tz)), (z1, x0, (1 - tx) * tz), (z1, x1, tx * tz))
     corners = [(row, col, weight) for row, col, weight in corners if weight > 0.0]
     invalid = set()
     for row, col, weight in corners:
-        if not _i97_math.isfinite(float(field[row, col])):
+        if not math.isfinite(float(field[row, col])):
             invalid.add('unknown')
         for index, mask in enumerate(masks):
             if not mask[row, col]:
@@ -632,8 +487,8 @@ def _sample(field, x, z, origin_x, origin_z, spacing_x, spacing_z, masks=(), dia
     return (sum((float(field[row, col]) * weight for row, col, weight in corners)), True)
 
 def _outlet_connected(wet, legal):
-    visited = _i97_np.zeros(wet.shape, bool)
-    queue = _i97_deque(map(tuple, _i97_np.argwhere(wet & legal)))
+    visited = np.zeros(wet.shape, bool)
+    queue = deque(map(tuple, np.argwhere(wet & legal)))
     for cell in queue:
         visited[cell] = True
     while queue:
@@ -642,7 +497,7 @@ def _outlet_connected(wet, legal):
             if 0 <= next_row < wet.shape[0] and 0 <= next_col < wet.shape[1] and wet[next_row, next_col] and (not visited[next_row, next_col]):
                 visited[next_row, next_col] = True
                 queue.append((next_row, next_col))
-    return _i97_np.array_equal(visited, wet) and bool(_i97_np.any(wet & legal))
+    return np.array_equal(visited, wet) and bool(np.any(wet & legal))
 
 def _geometry_gate(plan, centerline, section, stage, flood, budget, stage_recipe):
     params = section['identity']['parameters']
@@ -652,11 +507,11 @@ def _geometry_gate(plan, centerline, section, stage, flood, budget, stage_recipe
     final = section['arrays']['bounded_surface_m']
     cut = source - final
     changed = cut > 1e-09
-    weights = _i97_np.ones(final.shape)
+    weights = np.ones(final.shape)
     weights[[0, -1], :] *= 0.5
     weights[:, [0, -1]] *= 0.5
-    area = float(_i97_np.sum(changed * weights) * spacing_x * spacing_z)
-    volume = float(_i97_np.sum(cut * weights) * spacing_x * spacing_z)
+    area = float(np.sum(changed * weights) * spacing_x * spacing_z)
+    volume = float(np.sum(cut * weights) * spacing_x * spacing_z)
     domain = flood['arrays']['domain_mask']
     protected = flood['arrays']['protected_mask']
     wet = flood['arrays']['wet_mask']
@@ -667,7 +522,7 @@ def _geometry_gate(plan, centerline, section, stage, flood, budget, stage_recipe
     lookup = {int(cell): index for index, cell in enumerate(nodes)}
     bed = plan['arrays']['bounded_bed_m'].ravel()
     stages = stage['arrays']['stage_m'].ravel()
-    failures = {'bed_depth': bool(_i97_np.any(cut > budget.max_bed_cut_m + 1e-09)), 'area': area > budget.max_area_m2 + 1e-09, 'volume': volume > budget.max_cut_volume_m3 + 1e-09, 'protected': bool(_i97_np.any(changed & protected)) or section['summary']['protected_conflict_nodes'] > 0, 'outside_domain_cut': bool(_i97_np.any(changed & ~domain)), 'section': bool(section['summary']['blocked_by_plan'] or section['summary']['blocked_by_centerline'] or section['summary']['local_budget_conflict_nodes']), 'stage_bed_mismatch': False, 'edge_support': False, 'edge_clearance': False, 'edge_max_depth': False, 'wet_outlet_connectivity': not _outlet_connected(wet, flood['arrays']['legal_outlet_mask'])}
+    failures = {'bed_depth': bool(np.any(cut > budget.max_bed_cut_m + 1e-09)), 'area': area > budget.max_area_m2 + 1e-09, 'volume': volume > budget.max_cut_volume_m3 + 1e-09, 'protected': bool(np.any(changed & protected)) or section['summary']['protected_conflict_nodes'] > 0, 'outside_domain_cut': bool(np.any(changed & ~domain)), 'section': bool(section['summary']['blocked_by_plan'] or section['summary']['blocked_by_centerline'] or section['summary']['local_budget_conflict_nodes']), 'stage_bed_mismatch': False, 'edge_support': False, 'edge_clearance': False, 'edge_max_depth': False, 'wet_outlet_connectivity': not _outlet_connected(wet, flood['arrays']['legal_outlet_mask'])}
     max_bed_error = 0.0
     max_edge_bed_error = 0.0
     max_reconstruction_error = 0.0
@@ -683,7 +538,7 @@ def _geometry_gate(plan, centerline, section, stage, flood, budget, stage_recipe
     failures['stage_bed_mismatch'] = bool(max_bed_error > budget.bed_match_tolerance_m)
     for donor, target in zip(centerline['arrays']['edge_donor_flat_index'], centerline['arrays']['edge_target_flat_index']):
         start, end = (positions[lookup[int(donor)]], positions[lookup[int(target)]])
-        steps = max(1, int(_i97_math.ceil(2 * max(abs(end[0] - start[0]) / spacing_x, abs(end[1] - start[1]) / spacing_z))))
+        steps = max(1, int(math.ceil(2 * max(abs(end[0] - start[0]) / spacing_x, abs(end[1] - start[1]) / spacing_z))))
         previous_bed = None
         for step in range(steps + 1):
             fraction = step / steps
@@ -708,25 +563,25 @@ def _geometry_gate(plan, centerline, section, stage, flood, budget, stage_recipe
     return (failures, {'area_m2': area, 'cut_volume_m3': volume, 'max_stage_bed_error_m': float(max_bed_error), 'max_edge_bed_error_m': float(max_edge_bed_error), 'support_failures': support_failures, 'max_water_reconstruction_error_m': float(max_reconstruction_error), 'edge_reverse_bed_observed': edge_reverse_bed_observed, 'edge_samples': sample_count})
 
 def prepare_surface_centerline(plan, centerline, fine_origin_x_m, fine_origin_z_m, fine_spacing_x_m, fine_spacing_z_m, fine_shape_zx, domain_mask, protected_mask, legal_outlet_mask, outlet_stage_m, section_recipe, stage_recipe, inundation_recipe, budget: SurfaceNetworkBudget):
-    from terrain_pipeline.artifacts.contracts import ArtifactIdentity as _i97_ArtifactIdentity
-    from terrain_pipeline.artifacts.contracts import array_hash as _i97_array_hash
-    from terrain_pipeline.artifacts.contracts import digest as _i97_digest
+    from terrain_pipeline.artifacts.contracts import ArtifactIdentity
+    from terrain_pipeline.artifacts.contracts import array_hash
+    from terrain_pipeline.artifacts.contracts import digest
     from terrain_pipeline.surface_hydraulics import evaluate_inundation as _x52_evaluate_inundation
     from terrain_pipeline.surface_hydraulics import assess_joint as _x53_assess_joint
     from terrain_pipeline.surface_hydraulics import solve_stage as _x55_solve_stage
     from terrain_pipeline.channel_geometry import evaluate_sections as _x57_evaluate_sections
     if not isinstance(budget, SurfaceNetworkBudget):
         raise ValueError('surface network budget required')
-    if len(fine_shape_zx) != 2 or any((type(size) is not int or size < 2 for size in fine_shape_zx)) or _i97_math.prod(fine_shape_zx) > MAX_FINE_NODES:
+    if len(fine_shape_zx) != 2 or any((type(size) is not int or size < 2 for size in fine_shape_zx)) or math.prod(fine_shape_zx) > MAX_FINE_NODES:
         raise ValueError('fine grid resource limit exceeded')
     if plan['arrays']['source_height_m'].size > MAX_FINE_NODES:
         raise ValueError('plan grid resource limit exceeded')
-    if _i97_np.count_nonzero(plan['arrays']['channel_mask']) > MAX_GRAPH_NODES:
+    if np.count_nonzero(plan['arrays']['channel_mask']) > MAX_GRAPH_NODES:
         raise ValueError('active graph resource limit exceeded')
-    if any((isinstance(value, bool) or not _i97_math.isfinite(value) for value in (fine_origin_x_m, fine_origin_z_m, fine_spacing_x_m, fine_spacing_z_m))) or min(fine_spacing_x_m, fine_spacing_z_m) <= 0:
+    if any((isinstance(value, bool) or not math.isfinite(value) for value in (fine_origin_x_m, fine_origin_z_m, fine_spacing_x_m, fine_spacing_z_m))) or min(fine_spacing_x_m, fine_spacing_z_m) <= 0:
         raise ValueError('fine origin and spacing must be finite; spacing positive')
     for mask in (domain_mask, protected_mask, legal_outlet_mask):
-        if _i97_np.asarray(mask).dtype != bool or _i97_np.asarray(mask).shape != tuple(fine_shape_zx):
+        if np.asarray(mask).dtype != bool or np.asarray(mask).shape != tuple(fine_shape_zx):
             raise ValueError('fine masks must be boolean and match fine grid')
     _replay_plan(plan)
     _replay_centerline(centerline, plan)
@@ -734,11 +589,11 @@ def prepare_surface_centerline(plan, centerline, fine_origin_x_m, fine_origin_z_
     lookup = {int(cell): index for index, cell in enumerate(centerline['arrays']['node_flat_index'])}
     sample_count = 0
     for donor, target in zip(centerline['arrays']['edge_donor_flat_index'], centerline['arrays']['edge_target_flat_index']):
-        delta = _i97_np.abs(positions[lookup[int(donor)]] - positions[lookup[int(target)]])
+        delta = np.abs(positions[lookup[int(donor)]] - positions[lookup[int(target)]])
         span = 2 * max(delta[0] / fine_spacing_x_m, delta[1] / fine_spacing_z_m)
-        if not _i97_math.isfinite(span) or span > MAX_EDGE_SAMPLES:
+        if not math.isfinite(span) or span > MAX_EDGE_SAMPLES:
             raise ValueError('edge sampling resource limit exceeded')
-        sample_count += max(1, _i97_math.ceil(span)) + 1
+        sample_count += max(1, math.ceil(span)) + 1
     if sample_count > MAX_EDGE_SAMPLES:
         raise ValueError('edge sampling resource limit exceeded')
     section = _x57_evaluate_sections(plan, fine_origin_x_m, fine_origin_z_m, fine_spacing_x_m, fine_spacing_z_m, fine_shape_zx, protected_mask, section_recipe, centerline)
@@ -750,27 +605,27 @@ def prepare_surface_centerline(plan, centerline, fine_origin_x_m, fine_origin_z_
     summary = {'publishable': prepared, 'budget_failures': failures, 'joint_blockers': joint['blockers'], 'section': section['summary'], 'stage': stage['summary'], 'inundation': flood['summary'], **metrics, 'moved_nodes': centerline['summary']['moved_nodes']}
     summary['needs_finer_grid'] = bool(failures['stage_bed_mismatch'] or joint['blockers']['resolution'])
     components = {'plan': plan, 'centerline': centerline, 'section': section, 'stage': stage, 'flood': flood}
-    inputs = {'domain_mask': _i97_np.asarray(domain_mask).copy(), 'protected_mask': _i97_np.asarray(protected_mask).copy(), 'legal_outlet_mask': _i97_np.asarray(legal_outlet_mask).copy(), 'outlet_stage_m': _i97_np.asarray(outlet_stage_m, dtype=_i97_np.float64).copy()}
+    inputs = {'domain_mask': np.asarray(domain_mask).copy(), 'protected_mask': np.asarray(protected_mask).copy(), 'legal_outlet_mask': np.asarray(legal_outlet_mask).copy(), 'outlet_stage_m': np.asarray(outlet_stage_m, dtype=np.float64).copy()}
     arrays = {f'{group}__{name}': value.copy() for group, component in components.items() for name, value in component['arrays'].items()}
     arrays.update(inputs)
-    identity = _i97_ArtifactIdentity('Terragenesis', 'surface-centerline-prepare', VERSION, 0, {'budget': _i97_asdict(budget), 'component_sha256': {name: value['identity_sha256'] for name, value in components.items()}, 'joint_sha256': joint['identity_sha256'], 'arrays_sha256': _i97_digest({name: _i97_array_hash(value) for name, value in arrays.items()}), 'summary_sha256': _i97_digest(summary)})
+    identity = ArtifactIdentity('Terragenesis', 'surface-centerline-prepare', VERSION, 0, {'budget': asdict(budget), 'component_sha256': {name: value['identity_sha256'] for name, value in components.items()}, 'joint_sha256': joint['identity_sha256'], 'arrays_sha256': digest({name: array_hash(value) for name, value in arrays.items()}), 'summary_sha256': digest(summary)})
     arrays = {name: _readonly(value) for name, value in arrays.items()}
     return {'identity': identity.record(), 'identity_sha256': identity.sha256, 'status': 'prepared' if prepared else 'diagnostic_not_publishable', 'components': {name: {key: value[key] for key in ('identity', 'identity_sha256', 'status', 'summary') if key in value} for name, value in components.items()}, 'arrays': arrays, 'summary': summary}
 
 def _validate(result, allow_diagnostic):
-    from terrain_pipeline.artifacts.contracts import ArtifactIdentity as _i97_ArtifactIdentity
-    from terrain_pipeline.artifacts.contracts import array_hash as _i97_array_hash
-    from terrain_pipeline.artifacts.contracts import digest as _i97_digest
+    from terrain_pipeline.artifacts.contracts import ArtifactIdentity
+    from terrain_pipeline.artifacts.contracts import array_hash
+    from terrain_pipeline.artifacts.contracts import digest
     from terrain_pipeline.surface_hydraulics import InundationRecipe as _x51_InundationRecipe
     from terrain_pipeline.surface_hydraulics import StageRecipe as _x54_StageRecipe
     from terrain_pipeline.channel_geometry import SectionRecipe as _x56_SectionRecipe
-    if len(result['arrays']) >= MAX_ARCHIVE_MEMBERS or any((not isinstance(value, _i97_np.ndarray) or value.dtype.hasobject or value.size > MAX_FINE_NODES * 20 or (value.nbytes > MAX_PACKAGE_BYTES) for value in result['arrays'].values())) or sum((value.nbytes for value in result['arrays'].values())) > MAX_PACKAGE_BYTES:
+    if len(result['arrays']) >= MAX_ARCHIVE_MEMBERS or any((not isinstance(value, np.ndarray) or value.dtype.hasobject or value.size > MAX_FINE_NODES * 20 or (value.nbytes > MAX_PACKAGE_BYTES) for value in result['arrays'].values())) or sum((value.nbytes for value in result['arrays'].values())) > MAX_PACKAGE_BYTES:
         raise ValueError('package resource limit exceeded')
-    identity = _i97_ArtifactIdentity(**result['identity'])
+    identity = ArtifactIdentity(**result['identity'])
     if identity.sha256 != result['identity_sha256'] or identity.algorithm != 'surface-centerline-prepare' or identity.algorithm_version != VERSION:
         raise ValueError('invalid prepare identity')
     params = identity.record()['parameters']
-    if _i97_digest({name: _i97_array_hash(value) for name, value in result['arrays'].items()}) != params['arrays_sha256'] or _i97_digest(result['summary']) != params['summary_sha256']:
+    if digest({name: array_hash(value) for name, value in result['arrays'].items()}) != params['arrays_sha256'] or digest(result['summary']) != params['summary_sha256']:
         raise ValueError('prepare hashes disagree')
     components = {}
     for group in ('plan', 'centerline', 'section', 'stage', 'flood'):
@@ -793,7 +648,7 @@ def _validate(result, allow_diagnostic):
 
 def save_surface_centerline(result, path, allow_diagnostic=False):
     result = _validate(result, allow_diagnostic)
-    destination = _i97_Path(path)
+    destination = Path(path)
     if destination.exists():
         raise FileExistsError(destination)
     if not destination.parent.is_dir():
@@ -802,11 +657,11 @@ def save_surface_centerline(result, path, allow_diagnostic=False):
     manifest['format_version'] = 1
     temporary = None
     try:
-        with _i97_tempfile.NamedTemporaryFile(mode='wb', dir=destination.parent, delete=False, suffix='.npz') as stream:
-            temporary = _i97_Path(stream.name)
-            _i97_np.savez_compressed(stream, manifest=_i97_json.dumps(manifest, sort_keys=True), **result['arrays'])
+        with tempfile.NamedTemporaryFile(mode='wb', dir=destination.parent, delete=False, suffix='.npz') as stream:
+            temporary = Path(stream.name)
+            np.savez_compressed(stream, manifest=json.dumps(manifest, sort_keys=True), **result['arrays'])
         load_surface_centerline(temporary, allow_diagnostic=allow_diagnostic)
-        _i97_os.link(temporary, destination)
+        os.link(temporary, destination)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
@@ -817,7 +672,7 @@ def load_surface_centerline(path, allow_diagnostic=False):
         return _load_package(package, allow_diagnostic)
 
 def _load_package(package, allow_diagnostic):
-    with _i97_zipfile.ZipFile(package) as archive:
+    with zipfile.ZipFile(package) as archive:
         members = archive.infolist()
         if len(members) > MAX_ARCHIVE_MEMBERS or len({item.filename for item in members}) != len(members) or sum((item.file_size for item in members)) > MAX_PACKAGE_BYTES or any((item.file_size > MAX_PACKAGE_BYTES or not item.filename.endswith('.npy') or '/' in item.filename or ('\\' in item.filename) for item in members)):
             raise ValueError('package resource limit exceeded')
@@ -833,7 +688,7 @@ def _load_package(package, allow_diagnostic):
                     shape, _, dtype = _i97_npy_format.read_array_header_2_0(stream)
                 else:
                     raise ValueError('unsupported NPY version')
-                elements = _i97_math.prod(shape)
+                elements = math.prod(shape)
                 payload_bytes = elements * dtype.itemsize
                 if dtype.hasobject or dtype.itemsize <= 0 or len(shape) > 2 or any((size < 0 for size in shape)) or (elements > MAX_FINE_NODES * 20) or (payload_bytes > MAX_PACKAGE_BYTES):
                     raise ValueError('NPY resource limit exceeded')
@@ -848,10 +703,10 @@ def _load_package(package, allow_diagnostic):
         if declared_bytes > MAX_PACKAGE_BYTES:
             raise ValueError('NPY aggregate resource limit exceeded')
     package.seek(0)
-    with _i97_np.load(package, allow_pickle=False) as archive:
+    with np.load(package, allow_pickle=False) as archive:
         if 'manifest' not in archive.files:
             raise ValueError('missing manifest')
-        manifest = _i97_json.loads(str(archive['manifest'].item()))
+        manifest = json.loads(str(archive['manifest'].item()))
         if manifest.pop('format_version') != 1:
             raise ValueError('unsupported package format')
         arrays = {name: archive[name].copy() for name in archive.files if name != 'manifest'}
@@ -873,7 +728,7 @@ def slice_surface_centerline(result, z_slice, x_slice):
 SURFACE_NETWORK_RECOVERY_VERSION = 'surface-network-recovery-v1'
 SURFACE_NETWORK_RECOVERY_MAX_BUNDLE_BYTES = 256 * 1024 * 1024
 
-@_i111_dataclass(frozen=True)
+@dataclass(frozen=True)
 class FineGrid:
     """Explicit metre coordinates and frozen full-domain fine-grid masks."""
     origin_x_m: float
@@ -881,28 +736,28 @@ class FineGrid:
     spacing_x_m: float
     spacing_z_m: float
     shape_zx: tuple
-    domain_mask: _i111_np.ndarray
-    protected_mask: _i111_np.ndarray
-    legal_outlet_mask: _i111_np.ndarray
+    domain_mask: np.ndarray
+    protected_mask: np.ndarray
+    legal_outlet_mask: np.ndarray
 
     def __post_init__(self):
         from terrain_pipeline.channel_geometry import _immutable as _x80_immutable
         for name in ('origin_x_m', 'origin_z_m', 'spacing_x_m', 'spacing_z_m'):
             value = getattr(self, name)
-            if isinstance(value, bool) or not _i111_math.isfinite(value) or (name.startswith('spacing') and value <= 0):
+            if isinstance(value, bool) or not math.isfinite(value) or (name.startswith('spacing') and value <= 0):
                 raise ValueError('invalid fine grid coordinates')
-        if len(self.shape_zx) != 2 or any((type(size) is not int or size <= 1 for size in self.shape_zx)) or _i111_math.prod(self.shape_zx) > 1000000:
+        if len(self.shape_zx) != 2 or any((type(size) is not int or size <= 1 for size in self.shape_zx)) or math.prod(self.shape_zx) > 1000000:
             raise ValueError('invalid or excessive fine grid shape')
         object.__setattr__(self, 'shape_zx', tuple(self.shape_zx))
         for name in ('domain_mask', 'protected_mask', 'legal_outlet_mask'):
-            mask = _i111_np.asarray(getattr(self, name))
+            mask = np.asarray(getattr(self, name))
             if mask.dtype != bool or mask.shape != self.shape_zx:
                 raise ValueError('fine masks must be matching boolean grids')
             object.__setattr__(self, name, _x80_immutable(mask))
-        if _i111_np.any(self.legal_outlet_mask & (~self.domain_mask | self.protected_mask)):
+        if np.any(self.legal_outlet_mask & (~self.domain_mask | self.protected_mask)):
             raise ValueError('legal outlets conflict with fine domain or protection')
 
-@_i111_dataclass(frozen=True)
+@dataclass(frozen=True)
 class RecoveryRecipe:
     max_attempts: int = 12
     max_sources: int = 8
@@ -914,30 +769,30 @@ class RecoveryRecipe:
 
     def __post_init__(self):
         ceilings = {'max_attempts': 32, 'max_sources': 64, 'anchor_lookahead': 128, 'max_coarse_cells': 250000, 'max_fine_cells': 1000000, 'max_total_fine_cells': 32000000, 'max_working_bytes': 536870912}
-        if any((type(value) is not int or not 0 < value <= ceilings[name] for name, value in _i111_asdict(self).items())):
+        if any((type(value) is not int or not 0 < value <= ceilings[name] for name, value in asdict(self).items())):
             raise ValueError('invalid recovery resource bounds')
 
 def _surface_network_recovery_tree(value, arrays):
-    from terrain_pipeline.artifacts.contracts import array_hash as _i111_array_hash
-    if isinstance(value, _i111_np.ndarray):
+    from terrain_pipeline.artifacts.contracts import array_hash
+    if isinstance(value, np.ndarray):
         key = f'array_{len(arrays):05d}'
         arrays[key] = value
-        return {'$array': key, 'sha256': _i111_array_hash(value), 'shape': list(value.shape), 'dtype': value.dtype.str}
+        return {'$array': key, 'sha256': array_hash(value), 'shape': list(value.shape), 'dtype': value.dtype.str}
     if isinstance(value, dict):
         return {key: _surface_network_recovery_tree(child, arrays) for key, child in sorted(value.items())}
     if isinstance(value, (tuple, list)):
         return [_surface_network_recovery_tree(child, arrays) for child in value]
-    if isinstance(value, _i111_np.generic):
+    if isinstance(value, np.generic):
         return value.item()
     return value
 
 def _fingerprint(value):
-    from terrain_pipeline.artifacts.contracts import digest as _i111_digest
-    return _i111_digest(_surface_network_recovery_tree(value, {}))
+    from terrain_pipeline.artifacts.contracts import digest
+    return digest(_surface_network_recovery_tree(value, {}))
 
 def _surface_network_recovery_freeze(value):
     from terrain_pipeline.channel_geometry import _immutable as _x80_immutable
-    if isinstance(value, _i111_np.ndarray):
+    if isinstance(value, np.ndarray):
         return _x80_immutable(value)
     if isinstance(value, dict):
         return {key: _surface_network_recovery_freeze(child) for key, child in value.items()}
@@ -953,21 +808,21 @@ def _surface(plan, fine, outlet_stage, section, stage, inundation, budget):
 
 def _coarse_gate(plan, domain, protected):
     active = plan['arrays']['channel_mask']
-    return {'coarse_domain': bool(_i111_np.any(active & ~domain)), 'coarse_protection': bool(_i111_np.any(active & protected))}
+    return {'coarse_domain': bool(np.any(active & ~domain)), 'coarse_protection': bool(np.any(active & protected))}
 
 def _consistent_masks(plan, domain, protected, fine):
     params = plan['identity']['parameters']
     shape = plan['arrays']['source_height_m'].shape
     axes = []
     for axis, count, origin, spacing in (('z', shape[0], fine.origin_z_m, fine.spacing_z_m), ('x', shape[1], fine.origin_x_m, fine.spacing_x_m)):
-        positions = (params[f'origin_{axis}_m'] + _i111_np.arange(count) * params[f'spacing_{axis}_m'] - origin) / spacing
-        indices = _i111_np.rint(positions).astype(_i111_np.int64)
+        positions = (params[f'origin_{axis}_m'] + np.arange(count) * params[f'spacing_{axis}_m'] - origin) / spacing
+        indices = np.rint(positions).astype(np.int64)
         limit = fine.shape_zx[len(axes)]
-        if not _i111_np.allclose(positions, indices, rtol=0, atol=1e-08) or indices[0] != 0 or indices[-1] != limit - 1:
+        if not np.allclose(positions, indices, rtol=0, atol=1e-08) or indices[0] != 0 or indices[-1] != limit - 1:
             raise ValueError('fine grid must cover and align the full coarse grid')
         axes.append(indices)
-    sample = _i111_np.ix_(*axes)
-    if not _i111_np.array_equal(domain, fine.domain_mask[sample]) or not _i111_np.array_equal(protected, fine.protected_mask[sample]):
+    sample = np.ix_(*axes)
+    if not np.array_equal(domain, fine.domain_mask[sample]) or not np.array_equal(protected, fine.protected_mask[sample]):
         raise ValueError('coarse and fine domain/protection disagree')
 
 def _failure_nodes(original, surface, domain, protected, fine):
@@ -982,13 +837,13 @@ def _failure_nodes(original, surface, domain, protected, fine):
     if surface is not None:
         surface_arrays = surface['arrays']
         failures = surface['summary']['budget_failures']
-        fine_failure = _i111_np.zeros(fine.shape_zx, bool)
+        fine_failure = np.zeros(fine.shape_zx, bool)
         for name in ('disconnected_seed_mask', 'boundary_contact_mask', 'reach_limited_mask'):
             fine_failure |= surface_arrays[name]
         fine_failure |= (surface_arrays['bed_cut_m'] > 1e-09) & (fine.protected_mask | ~fine.domain_mask)
         if any(failures.values()):
             fine_failure |= surface_arrays['bed_cut_m'] > 1e-09
-        for donor in _i111_np.flatnonzero(active & (receiver >= 0)):
+        for donor in np.flatnonzero(active & (receiver >= 0)):
             target = int(receiver[donor])
             endpoints = []
             for cell in (donor, target):
@@ -1001,7 +856,7 @@ def _failure_nodes(original, surface, domain, protected, fine):
                 if fine_failure[cell]:
                     failed[donor] = True
                     break
-        if any(surface['summary']['joint_blockers'].values()) and (not _i111_np.any(failed)):
+        if any(surface['summary']['joint_blockers'].values()) and (not np.any(failed)):
             failed |= active & (receiver >= 0)
     return failed
 
@@ -1010,11 +865,11 @@ def _failure_sources(original, failed, domain, protected, recipe):
     active = arrays['channel_mask'].ravel()
     receiver = arrays['receiver']
     upstream = [[] for _ in range(receiver.size)]
-    for donor in _i111_np.flatnonzero(active & (receiver >= 0)):
+    for donor in np.flatnonzero(active & (receiver >= 0)):
         upstream[int(receiver[donor])].append(int(donor))
     candidates = []
     seen = set()
-    for failure in _i111_np.flatnonzero(failed):
+    for failure in np.flatnonzero(failed):
         queue = list(upstream[int(failure)])
         if domain.flat[failure] and (not protected.flat[failure]):
             queue.append(int(failure))
@@ -1039,7 +894,7 @@ def recover_surface_network(plan, coarse_domain, coarse_protected, fine, outlet_
     Legal outlets are caller-supplied boundary conditions, not natural-outlet evidence.
     Failed outcomes diagnose a possible lake requirement; they never publish lake water.
     """
-    from terrain_pipeline.artifacts.contracts import array_hash as _i111_array_hash
+    from terrain_pipeline.artifacts.contracts import array_hash
     from terrain_pipeline.surface_hydraulics import reroute_channel as _x72_reroute_channel
     from terrain_pipeline.surface_hydraulics import _local_discharge as _x74_local_discharge
     from terrain_pipeline.surface_hydraulics import InundationRecipe as _x75_InundationRecipe
@@ -1055,35 +910,35 @@ def recover_surface_network(plan, coarse_domain, coarse_protected, fine, outlet_
     expected_types = ((fine, FineGrid), (section_recipe, _x77_SectionRecipe), (stage_recipe, _x76_StageRecipe), (inundation_recipe, _x75_InundationRecipe), (budget, SurfaceNetworkBudget), (network_recipe, _x79_NetworkValleyRecipe), (valley_recipe, _x83_ValleyGeometryRecipe), (reroute_recipe, _x73_RerouteRecipe), (recovery_recipe, RecoveryRecipe))
     if any((not isinstance(value, expected) for value, expected in expected_types)):
         raise ValueError('explicit recovery grids and recipes required')
-    shape = _i111_np.asarray(plan['arrays']['source_height_m']).shape
-    if len(shape) != 2 or _i111_math.prod(shape) > recovery_recipe.max_coarse_cells:
+    shape = np.asarray(plan['arrays']['source_height_m']).shape
+    if len(shape) != 2 or math.prod(shape) > recovery_recipe.max_coarse_cells:
         raise ValueError('recovery exceeds coarse cell bound')
-    if _i111_math.prod(fine.shape_zx) > recovery_recipe.max_fine_cells:
+    if math.prod(fine.shape_zx) > recovery_recipe.max_fine_cells:
         raise ValueError('recovery exceeds fine cell bound')
-    if _i111_math.prod(fine.shape_zx) * 512 + _i111_math.prod(shape) * 1024 > recovery_recipe.max_working_bytes:
+    if math.prod(fine.shape_zx) * 512 + math.prod(shape) * 1024 > recovery_recipe.max_working_bytes:
         raise ValueError('recovery exceeds working memory bound')
     original = _x81_validated_source_plan(plan)
     _x74_local_discharge(original)
-    domain, protected = (_i111_np.asarray(coarse_domain), _i111_np.asarray(coarse_protected))
+    domain, protected = (np.asarray(coarse_domain), np.asarray(coarse_protected))
     if any((mask.shape != shape or mask.dtype != bool for mask in (domain, protected))):
         raise ValueError('coarse masks must be matching boolean grids')
     domain, protected = (_x80_immutable(domain), _x80_immutable(protected))
     _consistent_masks(original, domain, protected, fine)
     original_outlets = original['arrays']['channel_mask'] & original['arrays']['outlet_mask']
     params = original['identity']['parameters']
-    outlet_rows, outlet_columns = _i111_np.nonzero(original_outlets)
-    fine_rows = _i111_np.rint((params['origin_z_m'] + outlet_rows * params['spacing_z_m'] - fine.origin_z_m) / fine.spacing_z_m).astype(int)
-    fine_columns = _i111_np.rint((params['origin_x_m'] + outlet_columns * params['spacing_x_m'] - fine.origin_x_m) / fine.spacing_x_m).astype(int)
-    if not _i111_np.all(fine.legal_outlet_mask[fine_rows, fine_columns]):
+    outlet_rows, outlet_columns = np.nonzero(original_outlets)
+    fine_rows = np.rint((params['origin_z_m'] + outlet_rows * params['spacing_z_m'] - fine.origin_z_m) / fine.spacing_z_m).astype(int)
+    fine_columns = np.rint((params['origin_x_m'] + outlet_columns * params['spacing_x_m'] - fine.origin_x_m) / fine.spacing_x_m).astype(int)
+    if not np.all(fine.legal_outlet_mask[fine_rows, fine_columns]):
         raise ValueError('active plan outlets must map to explicit legal fine outlets')
     channel = _x78_ChannelRecipe(**{name: original['identity']['parameters'][name] for name in _x78_ChannelRecipe.__dataclass_fields__})
     if reroute_recipe.max_extra_cut_m > min(channel.max_cut_m, budget.max_bed_cut_m, section_recipe.max_local_cut_m):
         raise ValueError('reroute extra cut exceeds original allowed bed limit')
-    outlet_stage = _i111_np.asarray(outlet_stage_m)
-    count = int(_i111_np.count_nonzero(original['arrays']['channel_mask'] & original['arrays']['outlet_mask']))
-    if outlet_stage.dtype.kind not in 'fiu' or outlet_stage.shape != (count,) or (not _i111_np.isfinite(outlet_stage).all()):
+    outlet_stage = np.asarray(outlet_stage_m)
+    count = int(np.count_nonzero(original['arrays']['channel_mask'] & original['arrays']['outlet_mask']))
+    if outlet_stage.dtype.kind not in 'fiu' or outlet_stage.shape != (count,) or (not np.isfinite(outlet_stage).all()):
         raise ValueError('outlet stages must match original active outlets')
-    inputs = {'plan': original, 'coarse_domain': domain, 'coarse_protected': protected, 'fine': {'origin_x_m': fine.origin_x_m, 'origin_z_m': fine.origin_z_m, 'spacing_x_m': fine.spacing_x_m, 'spacing_z_m': fine.spacing_z_m, 'shape_zx': list(fine.shape_zx), 'domain_mask': fine.domain_mask, 'protected_mask': fine.protected_mask, 'legal_outlet_mask': fine.legal_outlet_mask}, 'outlet_stage_m': _x80_immutable(outlet_stage), 'section_recipe': _i111_asdict(section_recipe), 'stage_recipe': _i111_asdict(stage_recipe), 'inundation_recipe': _i111_asdict(inundation_recipe), 'budget': _i111_asdict(budget), 'network_recipe': _i111_asdict(network_recipe), 'valley_recipe': _i111_asdict(valley_recipe), 'reroute_recipe': _i111_asdict(reroute_recipe), 'recovery_recipe': _i111_asdict(recovery_recipe)}
+    inputs = {'plan': original, 'coarse_domain': domain, 'coarse_protected': protected, 'fine': {'origin_x_m': fine.origin_x_m, 'origin_z_m': fine.origin_z_m, 'spacing_x_m': fine.spacing_x_m, 'spacing_z_m': fine.spacing_z_m, 'shape_zx': list(fine.shape_zx), 'domain_mask': fine.domain_mask, 'protected_mask': fine.protected_mask, 'legal_outlet_mask': fine.legal_outlet_mask}, 'outlet_stage_m': _x80_immutable(outlet_stage), 'section_recipe': asdict(section_recipe), 'stage_recipe': asdict(stage_recipe), 'inundation_recipe': asdict(inundation_recipe), 'budget': asdict(budget), 'network_recipe': asdict(network_recipe), 'valley_recipe': asdict(valley_recipe), 'reroute_recipe': asdict(reroute_recipe), 'recovery_recipe': asdict(recovery_recipe)}
     attempts = []
     failed_nodes = _failure_nodes(original, None, domain, protected, fine)
     fine_work = 0
@@ -1095,17 +950,17 @@ def recover_surface_network(plan, coarse_domain, coarse_protected, fine, outlet_
         nonlocal last, selected, fine_work, work_exhausted, failed_nodes
         if len(attempts) >= recovery_recipe.max_attempts:
             return False
-        if fine_work + _i111_math.prod(fine.shape_zx) > recovery_recipe.max_total_fine_cells:
+        if fine_work + math.prod(fine.shape_zx) > recovery_recipe.max_total_fine_cells:
             work_exhausted = True
             return False
-        fine_work += _i111_math.prod(fine.shape_zx)
+        fine_work += math.prod(fine.shape_zx)
         attempt = {'index': len(attempts), 'method': method, 'source_grid_zx': source, 'anchor_grid_zx': anchor, 'source_plan_sha256': original['identity_sha256'], 'accepted': False}
         attempts.append(attempt)
         last = {'plan': candidate, 'valley': None, 'surface': None, 'fine_ledger': None}
         outcome = {'plan': candidate, 'valley': None, 'surface': None, 'fine_ledger': None}
         try:
             coarse_failures = _coarse_gate(candidate, domain, protected)
-            coarse_failures['active_outlets_changed'] = not _i111_np.array_equal(candidate['arrays']['channel_mask'] & candidate['arrays']['outlet_mask'], original_outlets)
+            coarse_failures['active_outlets_changed'] = not np.array_equal(candidate['arrays']['channel_mask'] & candidate['arrays']['outlet_mask'], original_outlets)
             if valley:
                 outcome['valley'] = _x82_prepare_network_valley(candidate, domain, protected, network_recipe, valley_recipe, channel)
                 candidate = outcome['valley']['replanned_plan']
@@ -1160,7 +1015,7 @@ def recover_surface_network(plan, coarse_domain, coarse_protected, fine, outlet_
     resource_exhausted = not accepted and (work_exhausted or len(attempts) >= recovery_recipe.max_attempts)
     constraint_failure = any((any((value for key, value in attempt.get('failures', {}).items() if any((word in key for word in ('protection', 'domain', 'volume', 'area', 'depth'))))) for attempt in attempts))
     status = 'accepted' if accepted else 'failed' if resource_exhausted or constraint_failure else 'lake_required'
-    result = {'algorithm_version': SURFACE_NETWORK_RECOVERY_VERSION, 'inputs': inputs, 'status': status, 'accepted': accepted, 'selected_method': selected, 'attempts': attempts, 'final_plan': last['plan'], 'valley': last['valley'], 'surface': last['surface'], 'fine_ledger': last['fine_ledger'], 'summary': {'attempt_count': len(attempts), 'attempt_limit_reached': resource_exhausted, 'total_fine_cells_evaluated': fine_work, 'fine_work_limit_reached': work_exhausted, 'candidate_search_exhausted': not accepted and exhausted_candidates and (not resource_exhausted), 'outlet_evidence': 'caller_supplied_not_naturally_certified', 'lake_published': False, 'original_height_sha256': _i111_array_hash(original['arrays']['source_height_m'])}}
+    result = {'algorithm_version': SURFACE_NETWORK_RECOVERY_VERSION, 'inputs': inputs, 'status': status, 'accepted': accepted, 'selected_method': selected, 'attempts': attempts, 'final_plan': last['plan'], 'valley': last['valley'], 'surface': last['surface'], 'fine_ledger': last['fine_ledger'], 'summary': {'attempt_count': len(attempts), 'attempt_limit_reached': resource_exhausted, 'total_fine_cells_evaluated': fine_work, 'fine_work_limit_reached': work_exhausted, 'candidate_search_exhausted': not accepted and exhausted_candidates and (not resource_exhausted), 'outlet_evidence': 'caller_supplied_not_naturally_certified', 'lake_published': False, 'original_height_sha256': array_hash(original['arrays']['source_height_m'])}}
     result['identity_sha256'] = _fingerprint(result)
     return _surface_network_recovery_freeze(result)
 
@@ -1186,8 +1041,8 @@ def validate_surface_network_recovery(result):
 
 def save_surface_network_recovery(result, path):
     """Atomically create an immutable diagnostic bundle; never replace any file."""
-    from terrain_pipeline.artifacts.contracts import digest as _i111_digest
-    destination = _i111_Path(path)
+    from terrain_pipeline.artifacts.contracts import digest
+    destination = Path(path)
     if destination.exists():
         raise FileExistsError(destination)
     if not destination.parent.is_dir():
@@ -1195,16 +1050,16 @@ def save_surface_network_recovery(result, path):
     validated = validate_surface_network_recovery(result)
     arrays = {}
     tree = _surface_network_recovery_tree(validated, arrays)
-    manifest = {'format_version': 1, 'tree': tree, 'tree_sha256': _i111_digest(tree)}
+    manifest = {'format_version': 1, 'tree': tree, 'tree_sha256': digest(tree)}
     temporary = None
     try:
-        with _i111_tempfile.NamedTemporaryFile(mode='wb', dir=destination.parent, suffix='.npz', delete=False) as stream:
-            temporary = _i111_Path(stream.name)
-            _i111_np.savez_compressed(stream, manifest=_i111_json.dumps(manifest, sort_keys=True), **arrays)
+        with tempfile.NamedTemporaryFile(mode='wb', dir=destination.parent, suffix='.npz', delete=False) as stream:
+            temporary = Path(stream.name)
+            np.savez_compressed(stream, manifest=json.dumps(manifest, sort_keys=True), **arrays)
             stream.flush()
-            _i111_os.fsync(stream.fileno())
+            os.fsync(stream.fileno())
         load_surface_network_recovery(temporary)
-        _i111_os.link(temporary, destination)
+        os.link(temporary, destination)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
@@ -1212,28 +1067,28 @@ def save_surface_network_recovery(result, path):
 
 def load_surface_network_recovery(path):
     """Check bounded payload hashes and replay every chosen or failed computation."""
-    from terrain_pipeline.artifacts.contracts import array_hash as _i111_array_hash
-    from terrain_pipeline.artifacts.contracts import digest as _i111_digest
+    from terrain_pipeline.artifacts.contracts import array_hash
+    from terrain_pipeline.artifacts.contracts import digest
     from terrain_pipeline.channel_geometry import _immutable as _x80_immutable
     try:
-        with _i111_zipfile.ZipFile(path) as archive:
+        with zipfile.ZipFile(path) as archive:
             entries = archive.infolist()
             if len(entries) > 4096 or sum((item.file_size for item in entries)) > SURFACE_NETWORK_RECOVERY_MAX_BUNDLE_BYTES or len({item.filename for item in entries}) != len(entries):
                 raise ValueError('recovery bundle exceeds resource bound')
             for entry in entries:
                 with archive.open(entry) as stream:
-                    version = _i111_np.lib.format.read_magic(stream)
+                    version = np.lib.format.read_magic(stream)
                     if version == (1, 0):
-                        shape, _, dtype = _i111_np.lib.format.read_array_header_1_0(stream)
+                        shape, _, dtype = np.lib.format.read_array_header_1_0(stream)
                     elif version == (2, 0):
-                        shape, _, dtype = _i111_np.lib.format.read_array_header_2_0(stream)
+                        shape, _, dtype = np.lib.format.read_array_header_2_0(stream)
                     else:
                         raise ValueError('unsupported bundle array format')
-                    if dtype.hasobject or _i111_math.prod(shape) * dtype.itemsize > SURFACE_NETWORK_RECOVERY_MAX_BUNDLE_BYTES or _i111_math.prod(shape) * dtype.itemsize != entry.file_size - stream.tell():
+                    if dtype.hasobject or math.prod(shape) * dtype.itemsize > SURFACE_NETWORK_RECOVERY_MAX_BUNDLE_BYTES or math.prod(shape) * dtype.itemsize != entry.file_size - stream.tell():
                         raise ValueError('invalid or excessive bundle array header')
                     if entry.filename == 'manifest.npy' and (shape != () or dtype.kind != 'U' or dtype.itemsize > 4 * 1024 * 1024):
                         raise ValueError('recovery manifest must be a bounded Unicode scalar')
-        with _i111_np.load(path, allow_pickle=False) as archive:
+        with np.load(path, allow_pickle=False) as archive:
 
             def unique_pairs(pairs):
                 result = {}
@@ -1245,8 +1100,8 @@ def load_surface_network_recovery(path):
 
             def reject_constant(value):
                 raise ValueError('nonfinite recovery JSON constant: ' + value)
-            manifest = _i111_json.loads(str(archive['manifest'].item()), object_pairs_hook=unique_pairs, parse_constant=reject_constant)
-            if manifest['format_version'] != 1 or _i111_digest(manifest['tree']) != manifest['tree_sha256']:
+            manifest = json.loads(str(archive['manifest'].item()), object_pairs_hook=unique_pairs, parse_constant=reject_constant)
+            if manifest['format_version'] != 1 or digest(manifest['tree']) != manifest['tree_sha256']:
                 raise ValueError('invalid recovery manifest hash')
             used = {'manifest'}
 
@@ -1257,7 +1112,7 @@ def load_surface_network_recovery(path):
                         raise ValueError('invalid recovery array reference')
                     used.add(key)
                     array = archive[key]
-                    if array.dtype.kind not in 'bifu' or array.dtype.str != value['dtype'] or list(array.shape) != value['shape'] or (_i111_array_hash(array) != value['sha256']):
+                    if array.dtype.kind not in 'bifu' or array.dtype.str != value['dtype'] or list(array.shape) != value['shape'] or (array_hash(array) != value['sha256']):
                         raise ValueError('recovery array hash or shape mismatch')
                     return _x80_immutable(array)
                 if isinstance(value, dict):
@@ -1269,7 +1124,7 @@ def load_surface_network_recovery(path):
             if used != set(archive.files):
                 raise ValueError('unexpected recovery bundle arrays')
         return validate_surface_network_recovery(result)
-    except (KeyError, TypeError, OSError, RecursionError, _i111_zipfile.BadZipFile, _i111_json.JSONDecodeError) as error:
+    except (KeyError, TypeError, OSError, RecursionError, zipfile.BadZipFile, json.JSONDecodeError) as error:
         raise ValueError('invalid recovery bundle') from error
 
 def prepare_with_reroute(plan, source_grid_zx, anchor_grid_zx, coarse_domain, coarse_protected, fine_origin_x_m, fine_origin_z_m, fine_spacing_x_m, fine_spacing_z_m, fine_shape_zx, fine_domain, fine_protected, fine_legal_outlet, outlet_stage_m, section_recipe, stage_recipe, inundation_recipe, budget, reroute_recipe=_x73_RerouteRecipe()):
@@ -1289,14 +1144,14 @@ GRAPH = {'world_xz_m', 'receiver', 'order', 'discharge_m3_s', 'active_mask', 'ou
 HYDROLOGY = {'geometry_unit': 'm', 'discharge_unit': 'm3/s', 'Q_semantics': 'coarse_node_reach_discharge_not_additive_across_nodes', 'dry_stage_placeholder_m': 0.0, 'natural_outlets_certified': False, 'lake_water_published': False}
 
 def _surface_network_consumer_immutable(value):
-    array = _i108_np.ascontiguousarray(value)
-    return _i108_np.frombuffer(array.tobytes(), dtype=array.dtype).reshape(array.shape)
+    array = np.ascontiguousarray(value)
+    return np.frombuffer(array.tobytes(), dtype=array.dtype).reshape(array.shape)
 
 def _surface_network_consumer_freeze(value):
-    if isinstance(value, _i108_np.ndarray):
+    if isinstance(value, np.ndarray):
         return _surface_network_consumer_immutable(value)
     if isinstance(value, dict):
-        return _i108_MappingProxyType({key: _surface_network_consumer_freeze(child) for key, child in value.items()})
+        return MappingProxyType({key: _surface_network_consumer_freeze(child) for key, child in value.items()})
     if isinstance(value, list):
         return tuple((_surface_network_consumer_freeze(child) for child in value))
     return value
@@ -1315,18 +1170,18 @@ def _surface_network_consumer_constant(value):
 def _read_json(path):
     if path.stat().st_size > 4 * 1024 * 1024:
         raise ValueError('delivery manifest exceeds bound')
-    return _i108_json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=_surface_network_consumer_pairs, parse_constant=_surface_network_consumer_constant)
+    return json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=_surface_network_consumer_pairs, parse_constant=_surface_network_consumer_constant)
 
 def _file_hash(path):
-    result = _i108_hashlib.sha256()
+    result = hashlib.sha256()
     with path.open('rb') as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b''):
             result.update(block)
     return result.hexdigest()
 
 def _array_record(arrays):
-    from terrain_pipeline.artifacts.contracts import array_hash as _i108_array_hash
-    return {name: {'sha256': _i108_array_hash(array), 'shape': list(array.shape), 'dtype': array.dtype.str} for name, array in sorted(arrays.items())}
+    from terrain_pipeline.artifacts.contracts import array_hash
+    return {name: {'sha256': array_hash(array), 'shape': list(array.shape), 'dtype': array.dtype.str} for name, array in sorted(arrays.items())}
 
 def _named(value, name):
     if not isinstance(value, str) or not value.strip() or len(value) > 2048 or (value != value.strip()) or any((ord(char) < 32 for char in value)) or (value.lower() in {'unknown', 'none', 'null', 'nan', 'unspecified', '?'}):
@@ -1334,18 +1189,18 @@ def _named(value, name):
     return value
 
 def _reject_link_chain(path):
-    absolute = _i108_Path(_i108_os.path.abspath(path))
+    absolute = Path(os.path.abspath(path))
     for item in (absolute, *absolute.parents):
         try:
             record = item.lstat()
         except FileNotFoundError:
             continue
-        if item.is_symlink() or getattr(record, 'st_file_attributes', 0) & getattr(_i108_stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 1024):
+        if item.is_symlink() or getattr(record, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 1024):
             raise ValueError('delivery paths must not contain symlinks or junctions')
 
 def _surface_network_consumer_identity(result):
-    from terrain_pipeline.artifacts.contracts import ArtifactIdentity as _i108_ArtifactIdentity
-    identity = _i108_ArtifactIdentity(**result['identity'])
+    from terrain_pipeline.artifacts.contracts import ArtifactIdentity
+    identity = ArtifactIdentity(**result['identity'])
     if identity.sha256 != result['identity_sha256']:
         raise ValueError('proof algorithm identity mismatch')
     return result['identity']['parameters']
@@ -1354,113 +1209,113 @@ def _local_q(arrays):
     receiver, order = (arrays['receiver'], arrays['order'])
     height = arrays['source_height_m']
     count = height.size
-    if height.ndim != 2 or count > 250000 or receiver.shape != (count,) or (order.shape != (count,)) or (receiver.dtype.kind not in 'iu') or (order.dtype.kind not in 'iu') or _i108_np.any((receiver < -1) | (receiver >= count)) or (not _i108_np.array_equal(_i108_np.sort(order), _i108_np.arange(count))):
+    if height.ndim != 2 or count > 250000 or receiver.shape != (count,) or (order.shape != (count,)) or (receiver.dtype.kind not in 'iu') or (order.dtype.kind not in 'iu') or np.any((receiver < -1) | (receiver >= count)) or (not np.array_equal(np.sort(order), np.arange(count))):
         raise ValueError('invalid delivered route/order')
-    rank = _i108_np.empty(count, dtype=_i108_np.int64)
-    rank[order] = _i108_np.arange(count)
-    donors = _i108_np.flatnonzero(receiver >= 0)
+    rank = np.empty(count, dtype=np.int64)
+    rank[order] = np.arange(count)
+    donors = np.flatnonzero(receiver >= 0)
     targets = receiver[donors]
-    if _i108_np.any(rank[targets] >= rank[donors]):
+    if np.any(rank[targets] >= rank[donors]):
         raise ValueError('delivered route is cyclic or not receiver-first')
     discharge = arrays['discharge_m3_s'].ravel()
-    if arrays['discharge_m3_s'].shape != height.shape or not _i108_np.isfinite(discharge).all() or _i108_np.any(discharge < 0) or (arrays['channel_mask'].dtype != bool) or (arrays['channel_mask'].shape != height.shape) or (arrays['outlet_mask'].dtype != bool) or (arrays['outlet_mask'].shape != height.shape) or (not _i108_np.array_equal(arrays['outlet_mask'].ravel(), receiver == -1)):
+    if arrays['discharge_m3_s'].shape != height.shape or not np.isfinite(discharge).all() or np.any(discharge < 0) or (arrays['channel_mask'].dtype != bool) or (arrays['channel_mask'].shape != height.shape) or (arrays['outlet_mask'].dtype != bool) or (arrays['outlet_mask'].shape != height.shape) or (not np.array_equal(arrays['outlet_mask'].ravel(), receiver == -1)):
         raise ValueError('invalid delivered Q or outlet masks')
     active = arrays['channel_mask'].ravel()
-    if _i108_np.any(active[donors] & ~active[targets]):
+    if np.any(active[donors] & ~active[targets]):
         raise ValueError('active channel terminates before its outlet')
     local = discharge.copy()
-    _i108_np.subtract.at(local, targets, discharge[donors])
+    np.subtract.at(local, targets, discharge[donors])
     total = float(discharge[receiver < 0].sum())
-    if _i108_np.any(local < -1e-08) or not _i108_math.isclose(float(local.sum()), total, rel_tol=1e-10, abs_tol=1e-08):
+    if np.any(local < -1e-08) or not math.isclose(float(local.sum()), total, rel_tol=1e-10, abs_tol=1e-08):
         raise ValueError('delivered Q is nonconservative')
     return (local, total)
 
 def _plan_proof(plan):
-    from terrain_pipeline.artifacts.contracts import array_hash as _i108_array_hash
+    from terrain_pipeline.artifacts.contracts import array_hash
     params = _surface_network_consumer_identity(plan)
     arrays = plan['arrays']
     for name in ('spacing_x_m', 'spacing_z_m', 'origin_x_m', 'origin_z_m', 'sea_level_elevation_m'):
         value = params[name]
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or (not _i108_math.isfinite(value)) or (name.startswith('spacing') and value <= 0):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or (not math.isfinite(value)) or (name.startswith('spacing') and value <= 0):
             raise ValueError('invalid delivered coarse coordinates')
     for name, parameter in (('source_height_m', 'source_height_sha256'), ('receiver', 'source_route_sha256'), ('order', 'source_order_sha256'), ('outlet_mask', 'source_outlet_sha256'), ('discharge_m3_s', 'source_discharge_sha256')):
-        if _i108_array_hash(arrays[name]) != params[parameter]:
+        if array_hash(arrays[name]) != params[parameter]:
             raise ValueError('delivered plan source hash mismatch')
-    if not _i108_np.isfinite(arrays['source_height_m']).all():
+    if not np.isfinite(arrays['source_height_m']).all():
         raise ValueError('nonfinite delivered coarse source')
     _named(params['source_identity'], 'plan source identity')
     return _local_q(arrays)
 
 def _fine_source(height, coarse, fine):
     rows, columns = fine['shape_zx']
-    x = (fine['origin_x_m'] + _i108_np.arange(columns) * fine['spacing_x_m'] - coarse['origin_x_m']) / coarse['spacing_x_m']
-    z = (fine['origin_z_m'] + _i108_np.arange(rows) * fine['spacing_z_m'] - coarse['origin_z_m']) / coarse['spacing_z_m']
+    x = (fine['origin_x_m'] + np.arange(columns) * fine['spacing_x_m'] - coarse['origin_x_m']) / coarse['spacing_x_m']
+    z = (fine['origin_z_m'] + np.arange(rows) * fine['spacing_z_m'] - coarse['origin_z_m']) / coarse['spacing_z_m']
     if x[0] < -1e-08 or z[0] < -1e-08 or x[-1] > height.shape[1] - 1 + 1e-08 or (z[-1] > height.shape[0] - 1 + 1e-08):
         raise ValueError('delivered fine grid leaves original source')
-    x, z = (_i108_np.clip(x, 0, height.shape[1] - 1), _i108_np.clip(z, 0, height.shape[0] - 1))
-    left, top = (_i108_np.floor(x).astype(int), _i108_np.floor(z).astype(int))
-    right, bottom = (_i108_np.minimum(left + 1, height.shape[1] - 1), _i108_np.minimum(top + 1, height.shape[0] - 1))
+    x, z = (np.clip(x, 0, height.shape[1] - 1), np.clip(z, 0, height.shape[0] - 1))
+    left, top = (np.floor(x).astype(int), np.floor(z).astype(int))
+    right, bottom = (np.minimum(left + 1, height.shape[1] - 1), np.minimum(top + 1, height.shape[0] - 1))
     fraction_x, fraction_z = ((x - left)[None, :], (z - top)[:, None])
-    return (1 - fraction_x) * (1 - fraction_z) * height[_i108_np.ix_(top, left)] + fraction_x * (1 - fraction_z) * height[_i108_np.ix_(top, right)] + (1 - fraction_x) * fraction_z * height[_i108_np.ix_(bottom, left)] + fraction_x * fraction_z * height[_i108_np.ix_(bottom, right)]
+    return (1 - fraction_x) * (1 - fraction_z) * height[np.ix_(top, left)] + fraction_x * (1 - fraction_z) * height[np.ix_(top, right)] + (1 - fraction_x) * fraction_z * height[np.ix_(bottom, left)] + fraction_x * fraction_z * height[np.ix_(bottom, right)]
 
 def _grid_indices(plan, fine):
     params = plan['identity']['parameters']
-    rows, columns = _i108_np.indices(plan['arrays']['source_height_m'].shape)
+    rows, columns = np.indices(plan['arrays']['source_height_m'].shape)
     world_x = params['origin_x_m'] + columns.ravel() * params['spacing_x_m']
     world_z = params['origin_z_m'] + rows.ravel() * params['spacing_z_m']
     fine_x, fine_z = ((world_x - fine['origin_x_m']) / fine['spacing_x_m'], (world_z - fine['origin_z_m']) / fine['spacing_z_m'])
-    ix, iz = (_i108_np.rint(fine_x).astype(int), _i108_np.rint(fine_z).astype(int))
-    if not _i108_np.allclose(fine_x, ix, atol=1e-08, rtol=0) or not _i108_np.allclose(fine_z, iz, atol=1e-08, rtol=0) or _i108_np.any(ix < 0) or _i108_np.any(iz < 0) or _i108_np.any(ix >= fine['shape_zx'][1]) or _i108_np.any(iz >= fine['shape_zx'][0]):
+    ix, iz = (np.rint(fine_x).astype(int), np.rint(fine_z).astype(int))
+    if not np.allclose(fine_x, ix, atol=1e-08, rtol=0) or not np.allclose(fine_z, iz, atol=1e-08, rtol=0) or np.any(ix < 0) or np.any(iz < 0) or np.any(ix >= fine['shape_zx'][1]) or np.any(iz >= fine['shape_zx'][0]):
         raise ValueError('delivered graph is not aligned with fine grid')
-    return (_i108_np.column_stack((world_x, world_z)), iz, ix)
+    return (np.column_stack((world_x, world_z)), iz, ix)
 
 def _payload(recovery):
     surface, ledger = (recovery['surface'], recovery['fine_ledger'])
     source = surface['arrays']['source_surface_m'] if ledger is None else ledger['arrays']['source_surface_m']
     final = surface['arrays']['final_surface_m'] if ledger is None else ledger['arrays']['final_surface_m']
     valley_surface, wet = (surface['arrays']['source_surface_m'], surface['arrays']['wet_mask'])
-    water = _i108_np.where(wet, surface['arrays']['water_surface_m'], 0.0)
+    water = np.where(wet, surface['arrays']['water_surface_m'], 0.0)
     arrays = {'source_surface_m': source, 'valley_surface_m': valley_surface, 'final_surface_m': final, 'valley_cut_m': source - valley_surface, 'bed_cut_m': valley_surface - final, 'total_cut_m': source - final, 'water_surface_m': water, 'wet_mask': wet, **{name: surface['arrays'][name] for name in ('domain_mask', 'protected_mask', 'legal_outlet_mask')}}
     plan, fine = (recovery['final_plan'], recovery['inputs']['fine'])
     positions, rows, columns = _grid_indices(plan, fine)
     local, _ = _local_q(plan['arrays'])
     active = plan['arrays']['channel_mask'].ravel()
-    arrays.update(world_xz_m=positions, receiver=plan['arrays']['receiver'], order=plan['arrays']['order'], discharge_m3_s=plan['arrays']['discharge_m3_s'].ravel(), active_mask=active, outlet_mask=plan['arrays']['outlet_mask'].ravel(), local_discharge_m3_s=local, node_stage_m=_i108_np.where(active, water[rows, columns], 0.0))
+    arrays.update(world_xz_m=positions, receiver=plan['arrays']['receiver'], order=plan['arrays']['order'], discharge_m3_s=plan['arrays']['discharge_m3_s'].ravel(), active_mask=active, outlet_mask=plan['arrays']['outlet_mask'].ravel(), local_discharge_m3_s=local, node_stage_m=np.where(active, water[rows, columns], 0.0))
     return arrays
 
 def _surface_network_consumer_geometry_gate(arrays, recovery):
-    from terrain_pipeline.artifacts.contracts import array_hash as _i108_array_hash
+    from terrain_pipeline.artifacts.contracts import array_hash
     source, valley_surface, final = (arrays[name] for name in ('source_surface_m', 'valley_surface_m', 'final_surface_m'))
     shape = source.shape
     fine = recovery['inputs']['fine']
     for name in ('origin_x_m', 'origin_z_m', 'spacing_x_m', 'spacing_z_m'):
         value = fine[name]
-        if isinstance(value, bool) or not _i108_math.isfinite(value) or (name.startswith('spacing') and value <= 0):
+        if isinstance(value, bool) or not math.isfinite(value) or (name.startswith('spacing') and value <= 0):
             raise ValueError('invalid delivered fine coordinates')
     if shape != tuple(fine['shape_zx']) or source.ndim != 2 or source.size > 1000000:
         raise ValueError('invalid delivered fine shape')
     inputs = recovery['inputs']
     for recipe_name in ('budget', 'valley_recipe', 'stage_recipe', 'inundation_recipe', 'section_recipe'):
-        if any((isinstance(value, bool) or not isinstance(value, (int, float)) or (not _i108_math.isfinite(value)) or (value < 0) for value in inputs[recipe_name].values())):
+        if any((isinstance(value, bool) or not isinstance(value, (int, float)) or (not math.isfinite(value)) or (value < 0) for value in inputs[recipe_name].values())):
             raise ValueError('invalid delivered numeric recipe')
     for name in GEOMETRY:
         array = arrays[name]
         if array.shape != shape or (name.endswith('mask') and array.dtype != bool):
             raise ValueError('invalid delivered geometry/mask shape')
-        if not name.endswith('mask') and (array.dtype.kind not in 'fiu' or not _i108_np.isfinite(array).all()):
+        if not name.endswith('mask') and (array.dtype.kind not in 'fiu' or not np.isfinite(array).all()):
             raise ValueError('delivered geometry must be finite')
     for name, expected in (('valley_cut_m', source - valley_surface), ('bed_cut_m', valley_surface - final), ('total_cut_m', source - final)):
-        if _i108_np.any(arrays[name] < -1e-09) or not _i108_np.allclose(arrays[name], expected, atol=1e-09, rtol=0):
+        if np.any(arrays[name] < -1e-09) or not np.allclose(arrays[name], expected, atol=1e-09, rtol=0):
             raise ValueError('delivered cut is negative or inconsistent')
     wet, water = (arrays['wet_mask'], arrays['water_surface_m'])
     domain, protected, legal = (arrays[name] for name in ('domain_mask', 'protected_mask', 'legal_outlet_mask'))
     changed = arrays['total_cut_m'] > 1e-09
-    if not wet.any() or _i108_np.any(water[~wet] != 0) or _i108_np.any(water[wet] <= final[wet]) or _i108_np.any(wet & (~domain | protected)) or _i108_np.any(changed & (~domain | protected)) or _i108_np.any(legal & (~domain | protected)):
+    if not wet.any() or np.any(water[~wet] != 0) or np.any(water[wet] <= final[wet]) or np.any(wet & (~domain | protected)) or np.any(changed & (~domain | protected)) or np.any(legal & (~domain | protected)):
         raise ValueError('delivered wet water, domain or protection is invalid')
-    boundary = _i108_np.zeros(shape, bool)
+    boundary = np.zeros(shape, bool)
     boundary[[0, -1], :] = True
     boundary[:, [0, -1]] = True
-    if _i108_np.any(wet & boundary & ~legal):
+    if np.any(wet & boundary & ~legal):
         raise ValueError('delivered water touches an undeclared boundary')
     threshold = max(0.5, inputs['inundation_recipe']['min_water_depth_m'] * 10)
     for axis in (0, 1):
@@ -1469,10 +1324,10 @@ def _surface_network_consumer_geometry_gate(arrays, recovery):
         first[axis], second[axis] = (slice(None, -1), slice(1, None))
         before, after = (tuple(first), tuple(second))
         adjacent_wet = wet[before] & wet[after]
-        if _i108_np.any(adjacent_wet & (_i108_np.abs(water[before] - water[after]) > threshold + 1e-09)):
+        if np.any(adjacent_wet & (np.abs(water[before] - water[after]) > threshold + 1e-09)):
             raise ValueError('delivered adjacent wet stage transition exceeds original threshold')
-    visited = _i108_np.zeros(shape, bool)
-    queue = _i108_deque(map(tuple, _i108_np.argwhere(wet & legal)))
+    visited = np.zeros(shape, bool)
+    queue = deque(map(tuple, np.argwhere(wet & legal)))
     for cell in queue:
         visited[cell] = True
     while queue:
@@ -1481,26 +1336,26 @@ def _surface_network_consumer_geometry_gate(arrays, recovery):
             if 0 <= next_row < shape[0] and 0 <= next_column < shape[1] and wet[next_row, next_column] and (not visited[next_row, next_column]):
                 visited[next_row, next_column] = True
                 queue.append((next_row, next_column))
-    if not _i108_np.array_equal(visited, wet):
+    if not np.array_equal(visited, wet):
         raise ValueError('delivered wet water is not four-connected to legal outlets')
     original = recovery['inputs']['plan']
-    if _i108_array_hash(original['arrays']['source_height_m']) != recovery['summary']['original_height_sha256']:
+    if array_hash(original['arrays']['source_height_m']) != recovery['summary']['original_height_sha256']:
         raise ValueError('original H0 hash disagrees with delivery provenance')
     h0 = _fine_source(original['arrays']['source_height_m'], original['identity']['parameters'], fine)
-    if not _i108_np.allclose(source, h0, atol=1e-08, rtol=0):
+    if not np.allclose(source, h0, atol=1e-08, rtol=0):
         raise ValueError('delivery H0 is not the original source')
     _, rows, columns = _grid_indices(recovery['final_plan'], fine)
     active, outlets = (arrays['active_mask'], arrays['outlet_mask'])
-    if _i108_np.any(active & (~inputs['coarse_domain'].ravel() | inputs['coarse_protected'].ravel())) or not _i108_np.array_equal(domain[rows, columns], inputs['coarse_domain'].ravel()) or (not _i108_np.array_equal(protected[rows, columns], inputs['coarse_protected'].ravel())) or (not _i108_np.all(wet[rows[active], columns[active]])) or (not _i108_np.all(legal[rows[active & outlets], columns[active & outlets]])):
+    if np.any(active & (~inputs['coarse_domain'].ravel() | inputs['coarse_protected'].ravel())) or not np.array_equal(domain[rows, columns], inputs['coarse_domain'].ravel()) or (not np.array_equal(protected[rows, columns], inputs['coarse_protected'].ravel())) or (not np.all(wet[rows[active], columns[active]])) or (not np.all(legal[rows[active & outlets], columns[active & outlets]])):
         raise ValueError('delivered route, fine masks or active outlets disagree')
     for name in ('domain_mask', 'protected_mask', 'legal_outlet_mask'):
-        if not _i108_np.array_equal(arrays[name], fine[name]):
+        if not np.array_equal(arrays[name], fine[name]):
             raise ValueError('delivered fine masks differ from original constraints')
     bounded_bed = recovery['final_plan']['arrays']['bounded_bed_m'].ravel()
-    if not _i108_np.allclose(final[rows[active], columns[active]], bounded_bed[active], atol=inputs['budget']['bed_match_tolerance_m'], rtol=0):
+    if not np.allclose(final[rows[active], columns[active]], bounded_bed[active], atol=inputs['budget']['bed_match_tolerance_m'], rtol=0):
         raise ValueError('delivered surface does not match actual channel bed')
     plan_arrays = recovery['final_plan']['arrays']
-    for donor in _i108_np.flatnonzero(active & (arrays['receiver'] >= 0)):
+    for donor in np.flatnonzero(active & (arrays['receiver'] >= 0)):
         target = int(arrays['receiver'][donor])
         steps = max(abs(rows[target] - rows[donor]), abs(columns[target] - columns[donor]))
         previous_bed = None
@@ -1514,45 +1369,45 @@ def _surface_network_consumer_geometry_gate(arrays, recovery):
                 raise ValueError('delivered fine channel edge is dry, blocked or reverse-sloped')
             previous_bed = final[row, column]
     h1 = _fine_source(plan_arrays['source_height_m'], recovery['final_plan']['identity']['parameters'], fine)
-    if not _i108_np.allclose(valley_surface, h1, atol=1e-08, rtol=0):
+    if not np.allclose(valley_surface, h1, atol=1e-08, rtol=0):
         raise ValueError('delivery H1 differs from actual final plan coarse source')
     if recovery['valley'] is None:
-        if not _i108_np.array_equal(original['arrays']['source_height_m'], plan_arrays['source_height_m']):
+        if not np.array_equal(original['arrays']['source_height_m'], plan_arrays['source_height_m']):
             raise ValueError('non-valley final plan changed original H0')
     else:
         valley_arrays = recovery['valley']['arrays']
-        if not _i108_np.array_equal(valley_arrays['source_height_m'], original['arrays']['source_height_m']) or not _i108_np.array_equal(valley_arrays['valley_surface_m'], plan_arrays['source_height_m']):
+        if not np.array_equal(valley_arrays['source_height_m'], original['arrays']['source_height_m']) or not np.array_equal(valley_arrays['valley_surface_m'], plan_arrays['source_height_m']):
             raise ValueError('delivery valley H0/H1 source chain differs')
-    weights = _i108_np.ones(shape)
+    weights = np.ones(shape)
     weights[[0, -1], :] *= 0.5
     weights[:, [0, -1]] *= 0.5
     cell_area = fine['spacing_x_m'] * fine['spacing_z_m']
 
     def area(cut):
-        return float(_i108_np.sum((cut > 1e-09) * weights) * cell_area)
+        return float(np.sum((cut > 1e-09) * weights) * cell_area)
 
     def volume(cut):
-        return float(_i108_np.sum(cut * weights) * cell_area)
+        return float(np.sum(cut * weights) * cell_area)
     budget = inputs['budget']
-    if any((isinstance(value, bool) or not _i108_math.isfinite(value) or value < 0 for value in budget.values())):
+    if any((isinstance(value, bool) or not math.isfinite(value) or value < 0 for value in budget.values())):
         raise ValueError('invalid delivered original budget')
     bed_cut, valley_cut = (arrays['bed_cut_m'], arrays['valley_cut_m'])
-    if _i108_np.any(bed_cut > budget['max_bed_cut_m'] + 1e-09) or area(bed_cut) > budget['max_area_m2'] + 1e-09 or volume(bed_cut) > budget['max_cut_volume_m3'] + 1e-09:
+    if np.any(bed_cut > budget['max_bed_cut_m'] + 1e-09) or area(bed_cut) > budget['max_area_m2'] + 1e-09 or volume(bed_cut) > budget['max_cut_volume_m3'] + 1e-09:
         raise ValueError('delivered actual bed exceeds original budget')
     if recovery['valley'] is not None:
         recipe = inputs['valley_recipe']
-        if any((isinstance(value, bool) or not _i108_math.isfinite(value) or value < 0 for value in recipe.values())):
+        if any((isinstance(value, bool) or not math.isfinite(value) or value < 0 for value in recipe.values())):
             raise ValueError('invalid delivered valley budget')
-        if _i108_np.any(valley_cut > recipe['max_valley_depth_m'] + 1e-09) or area(valley_cut) > recipe['max_valley_area_m2'] + 1e-09 or volume(valley_cut) > recipe['max_valley_volume_m3'] + 1e-09 or (area(arrays['total_cut_m']) > recipe['max_total_cut_area_m2'] + 1e-09) or (volume(arrays['total_cut_m']) > recipe['max_total_cut_volume_m3'] + 1e-09):
+        if np.any(valley_cut > recipe['max_valley_depth_m'] + 1e-09) or area(valley_cut) > recipe['max_valley_area_m2'] + 1e-09 or volume(valley_cut) > recipe['max_valley_volume_m3'] + 1e-09 or (area(arrays['total_cut_m']) > recipe['max_total_cut_area_m2'] + 1e-09) or (volume(arrays['total_cut_m']) > recipe['max_total_cut_volume_m3'] + 1e-09):
             raise ValueError('delivered cumulative fine ledger exceeds original budget')
 
 def _proof_gate(recovery, arrays):
-    from terrain_pipeline.artifacts.contracts import array_hash as _i108_array_hash
-    from terrain_pipeline.artifacts.contracts import digest as _i108_digest
+    from terrain_pipeline.artifacts.contracts import array_hash
+    from terrain_pipeline.artifacts.contracts import digest
     if recovery['accepted'] is not True or recovery['status'] != 'accepted' or (not recovery['attempts']) or (recovery['attempts'][-1]['accepted'] is not True) or (recovery['selected_method'] != recovery['attempts'][-1]['method']) or any(recovery['attempts'][-1]['failures'].values()):
         raise ValueError('delivery requires genuinely accepted recovery proof')
     shape = recovery['inputs']['fine']['shape_zx']
-    if not isinstance(shape, list) or len(shape) != 2 or any((type(size) is not int or size <= 1 for size in shape)) or (_i108_math.prod(shape) > 1000000):
+    if not isinstance(shape, list) or len(shape) != 2 or any((type(size) is not int or size <= 1 for size in shape)) or (math.prod(shape) > 1000000):
         raise ValueError('invalid delivered proof fine shape')
     record = {key: value for key, value in recovery.items() if key != 'identity_sha256'}
     if _fingerprint(record) != recovery['identity_sha256']:
@@ -1560,18 +1415,18 @@ def _proof_gate(recovery, arrays):
     original, final = (recovery['inputs']['plan'], recovery['final_plan'])
     original_local, original_total = _plan_proof(original)
     final_local, final_total = _plan_proof(final)
-    if not _i108_np.allclose(original_local, final_local, rtol=0, atol=1e-08) or not _i108_math.isclose(original_total, final_total, abs_tol=1e-08, rel_tol=1e-10) or (not _i108_np.array_equal(original['arrays']['channel_mask'] & original['arrays']['outlet_mask'], final['arrays']['channel_mask'] & final['arrays']['outlet_mask'])):
+    if not np.allclose(original_local, final_local, rtol=0, atol=1e-08) or not math.isclose(original_total, final_total, abs_tol=1e-08, rel_tol=1e-10) or (not np.array_equal(original['arrays']['channel_mask'] & original['arrays']['outlet_mask'], final['arrays']['channel_mask'] & final['arrays']['outlet_mask'])):
         raise ValueError('delivered graph changes Q sources or active outlets')
     surface = recovery['surface']
     for name in ('disconnected_seed_mask', 'boundary_contact_mask', 'reach_limited_mask'):
-        if surface['arrays'][name].dtype != bool or _i108_np.any(surface['arrays'][name]):
+        if surface['arrays'][name].dtype != bool or np.any(surface['arrays'][name]):
             raise ValueError('delivered prepared surface retains failure masks')
     if any((surface['summary']['inundation'][name] != 0 for name in ('stage_mismatch_nodes', 'reach_limited_nodes', 'disconnected_seed_nodes', 'boundary_contact_nodes'))):
         raise ValueError('delivered prepared surface retains diagnosed failures')
-    if _i108_np.any(surface['arrays']['channel_seed_mask'] & ~surface['arrays']['wet_mask']) or surface['summary']['inundation']['channel_seed_nodes'] != int(surface['arrays']['channel_seed_mask'].sum()):
+    if np.any(surface['arrays']['channel_seed_mask'] & ~surface['arrays']['wet_mask']) or surface['summary']['inundation']['channel_seed_nodes'] != int(surface['arrays']['channel_seed_mask'].sum()):
         raise ValueError('delivered surface seeds are not actual wet geometry')
     surface_params = _surface_network_consumer_identity(surface)
-    if surface['status'] != 'prepared' or surface['summary']['publishable'] is not True or any(surface['summary']['budget_failures'].values()) or any(surface['summary']['joint_blockers'].values()) or (surface_params['plan_sha256'] != final['identity_sha256']) or (surface_params['summary_sha256'] != _i108_digest(surface['summary'])) or (surface_params['output_sha256'] != _i108_digest({name: _i108_array_hash(value) for name, value in surface['arrays'].items()})):
+    if surface['status'] != 'prepared' or surface['summary']['publishable'] is not True or any(surface['summary']['budget_failures'].values()) or any(surface['summary']['joint_blockers'].values()) or (surface_params['plan_sha256'] != final['identity_sha256']) or (surface_params['summary_sha256'] != digest(surface['summary'])) or (surface_params['output_sha256'] != digest({name: array_hash(value) for name, value in surface['arrays'].items()})):
         raise ValueError('delivered surface acceptance proof is inconsistent')
     if any((surface_params[name] != value for name, value in recovery['inputs']['budget'].items())):
         raise ValueError('delivered surface budget differs from original recipe')
@@ -1580,33 +1435,33 @@ def _proof_gate(recovery, arrays):
         raise ValueError('valley delivery requires cumulative fine ledger')
     if ledger is not None:
         ledger_params, valley_params = (_surface_network_consumer_identity(ledger), _surface_network_consumer_identity(valley))
-        if ledger['status'] != 'prepared' or any(ledger['summary']['failures'].values()) or valley['summary']['geometry_feasible'] is not True or any(valley['summary']['failures'].values()) or (ledger_params['surface_identity_sha256'] != surface['identity_sha256']) or (ledger_params['valley_identity_sha256'] != valley['identity_sha256']) or (ledger_params['summary_sha256'] != _i108_digest(ledger['summary'])) or (ledger_params['arrays_sha256'] != _i108_digest({name: _i108_array_hash(value) for name, value in ledger['arrays'].items()})) or (valley_params['replanned_sha256'] != final['identity_sha256']):
+        if ledger['status'] != 'prepared' or any(ledger['summary']['failures'].values()) or valley['summary']['geometry_feasible'] is not True or any(valley['summary']['failures'].values()) or (ledger_params['surface_identity_sha256'] != surface['identity_sha256']) or (ledger_params['valley_identity_sha256'] != valley['identity_sha256']) or (ledger_params['summary_sha256'] != digest(ledger['summary'])) or (ledger_params['arrays_sha256'] != digest({name: array_hash(value) for name, value in ledger['arrays'].items()})) or (valley_params['replanned_sha256'] != final['identity_sha256']):
             raise ValueError('delivered cumulative fine ledger proof is inconsistent')
-        if valley_params['arrays_sha256'] != _i108_digest(_array_record(valley['arrays'])) or valley_params['summary_sha256'] != _i108_digest(valley['summary']) or any((valley_params[name] != value or ledger_params[name] != value for name, value in recovery['inputs']['valley_recipe'].items())):
+        if valley_params['arrays_sha256'] != digest(_array_record(valley['arrays'])) or valley_params['summary_sha256'] != digest(valley['summary']) or any((valley_params[name] != value or ledger_params[name] != value for name, value in recovery['inputs']['valley_recipe'].items())):
             raise ValueError('delivered valley arrays or budget proof differs')
         for name in ('source_surface_m', 'valley_surface_m', 'final_surface_m', 'valley_cut_m', 'bed_cut_m', 'total_cut_m'):
-            if not _i108_np.allclose(ledger['arrays'][name], arrays[name], atol=1e-08, rtol=0):
+            if not np.allclose(ledger['arrays'][name], arrays[name], atol=1e-08, rtol=0):
                 raise ValueError('delivered fine ledger geometry disagrees')
     surface_water, surface_wet = (surface['arrays']['water_surface_m'], surface['arrays']['wet_mask'])
-    if not _i108_np.isnan(surface_water[~surface_wet]).all() or not _i108_np.isfinite(surface_water[surface_wet]).all():
+    if not np.isnan(surface_water[~surface_wet]).all() or not np.isfinite(surface_water[surface_wet]).all():
         raise ValueError('invalid original surface wet/dry geometry')
     expected = _payload(recovery)
     for name in GEOMETRY | GRAPH:
         actual = arrays[name]
-        if actual.dtype != expected[name].dtype or actual.shape != expected[name].shape or (not _i108_np.array_equal(actual, expected[name], equal_nan=True)):
+        if actual.dtype != expected[name].dtype or actual.shape != expected[name].shape or (not np.array_equal(actual, expected[name], equal_nan=True)):
             raise ValueError('delivery payload disagrees with proof: ' + name)
     _surface_network_consumer_geometry_gate(arrays, recovery)
 
 def export_surface_network(recovery, vertical_datum, path, *, source_declaration=None):
     """Replay accepted recovery once; atomically deliver terrain plus node hydrology."""
-    from terrain_pipeline.artifacts.contracts import ArtifactIdentity as _i108_ArtifactIdentity
-    from terrain_pipeline.artifacts.contracts import TerrainArtifact as _i108_TerrainArtifact
-    from terrain_pipeline.artifacts.contracts import canonical_json as _i108_canonical_json
-    from terrain_pipeline.artifacts.contracts import digest as _i108_digest
-    from terrain_pipeline.common_infra import save_artifact as _i108_save_artifact
+    from terrain_pipeline.artifacts.contracts import ArtifactIdentity
+    from terrain_pipeline.artifacts.contracts import TerrainArtifact
+    from terrain_pipeline.artifacts.contracts import canonical_json
+    from terrain_pipeline.artifacts.contracts import digest
+    from terrain_pipeline.common_infra import save_artifact
     datum = _named(vertical_datum, 'vertical datum')
     declaration = _named(source_declaration, 'source declaration')
-    destination = _i108_Path(path)
+    destination = Path(path)
     _reject_link_chain(destination)
     if destination.exists():
         raise FileExistsError(destination)
@@ -1621,66 +1476,66 @@ def export_surface_network(recovery, vertical_datum, path, *, source_declaration
     grid = {name: fine[name] for name in ('origin_x_m', 'origin_z_m', 'spacing_x_m', 'spacing_z_m')}
     grid.update(vertical_datum=datum, sea_level_elevation_m=validated['inputs']['plan']['identity']['parameters']['sea_level_elevation_m'])
     shared = {'recovery_sha256': validated['identity_sha256'], 'source_declaration': declaration, 'original_height_sha256': validated['summary']['original_height_sha256']}
-    base = _i108_TerrainArtifact('base', _i108_ArtifactIdentity('Terragenesis', 'surface-network-base-delivery', SURFACE_NETWORK_CONSUMER_VERSION, 0, shared), arrays['source_surface_m'], **grid)
-    displacement = _i108_np.zeros((3, *fine['shape_zx']))
+    base = TerrainArtifact('base', ArtifactIdentity('Terragenesis', 'surface-network-base-delivery', SURFACE_NETWORK_CONSUMER_VERSION, 0, shared), arrays['source_surface_m'], **grid)
+    displacement = np.zeros((3, *fine['shape_zx']))
     displacement[1] = arrays['final_surface_m'] - arrays['source_surface_m']
-    derived = _i108_TerrainArtifact('derived', _i108_ArtifactIdentity('Terragenesis', 'surface-network-derived-delivery', SURFACE_NETWORK_CONSUMER_VERSION, 0, {**shared, 'base_content_id': base.content_id}), arrays['source_surface_m'], **grid, displacement_type='vertical', displacement_m=displacement, source_artifact_id=base.content_id)
+    derived = TerrainArtifact('derived', ArtifactIdentity('Terragenesis', 'surface-network-derived-delivery', SURFACE_NETWORK_CONSUMER_VERSION, 0, {**shared, 'base_content_id': base.content_id}), arrays['source_surface_m'], **grid, displacement_type='vertical', displacement_m=displacement, source_artifact_id=base.content_id)
     proof_arrays = {}
     proof = _surface_network_recovery_tree(validated, proof_arrays)
     arrays.update(proof_arrays)
     if sum((array.nbytes for array in arrays.values())) > SURFACE_NETWORK_CONSUMER_MAX_BYTES:
         raise ValueError('delivery payload exceeds resource bound')
-    temporary = _i108_Path(_i108_tempfile.mkdtemp(prefix='.' + destination.name + '-', dir=destination.parent))
+    temporary = Path(tempfile.mkdtemp(prefix='.' + destination.name + '-', dir=destination.parent))
     try:
-        _i108_save_artifact(base, temporary / 'base')
-        _i108_save_artifact(derived, temporary / 'derived')
+        save_artifact(base, temporary / 'base')
+        save_artifact(derived, temporary / 'derived')
         with (temporary / 'hydro.npz').open('xb') as stream:
-            _i108_np.savez_compressed(stream, **arrays)
+            np.savez_compressed(stream, **arrays)
             stream.flush()
-            _i108_os.fsync(stream.fileno())
+            os.fsync(stream.fileno())
         files = {name: _file_hash(temporary / name) for name in ('base/manifest.json', 'base/arrays.npz', 'derived/manifest.json', 'derived/arrays.npz', 'hydro.npz')}
         manifest = {'format_version': 1, 'algorithm_version': SURFACE_NETWORK_CONSUMER_VERSION, 'base_content_id': base.content_id, 'derived_content_id': derived.content_id, 'grid': base.grid_record(), 'source_declaration': declaration, 'recovery_sha256': validated['identity_sha256'], 'proof': proof, 'arrays': _array_record(arrays), 'files': files, 'hydrology': HYDROLOGY.copy()}
-        manifest['content_id'] = _i108_digest(manifest)
+        manifest['content_id'] = digest(manifest)
         with (temporary / 'manifest.json').open('x', encoding='utf-8') as stream:
-            stream.write(_i108_canonical_json(manifest))
+            stream.write(canonical_json(manifest))
             stream.flush()
-            _i108_os.fsync(stream.fileno())
+            os.fsync(stream.fileno())
         load_surface_network_delivery(temporary)
         if destination.exists():
             raise FileExistsError(destination)
-        _i108_os.rename(temporary, destination)
+        os.rename(temporary, destination)
     finally:
         if temporary.exists():
             resolved = temporary.resolve()
             if resolved.parent != destination.parent.resolve() or not resolved.name.startswith('.' + destination.name + '-'):
                 raise ValueError('refusing cleanup outside delivery staging directory')
-            _i108_shutil.rmtree(resolved)
+            shutil.rmtree(resolved)
     return destination
 
 def _bounded_npz(path):
-    with _i108_zipfile.ZipFile(path) as archive:
+    with zipfile.ZipFile(path) as archive:
         entries = archive.infolist()
         if len(entries) > 4096 or len({entry.filename for entry in entries}) != len(entries) or sum((entry.file_size for entry in entries)) > SURFACE_NETWORK_CONSUMER_MAX_BYTES:
             raise ValueError('delivery archive exceeds resource bound')
         for entry in entries:
             with archive.open(entry) as stream:
-                version = _i108_np.lib.format.read_magic(stream)
+                version = np.lib.format.read_magic(stream)
                 if version == (1, 0):
-                    shape, _, dtype = _i108_np.lib.format.read_array_header_1_0(stream)
+                    shape, _, dtype = np.lib.format.read_array_header_1_0(stream)
                 elif version == (2, 0):
-                    shape, _, dtype = _i108_np.lib.format.read_array_header_2_0(stream)
+                    shape, _, dtype = np.lib.format.read_array_header_2_0(stream)
                 else:
                     raise ValueError('unsupported delivery array format')
-                size = _i108_math.prod(shape) * dtype.itemsize
+                size = math.prod(shape) * dtype.itemsize
                 if dtype.kind not in 'bifu' or dtype.hasobject or size > SURFACE_NETWORK_CONSUMER_MAX_BYTES or (size != entry.file_size - stream.tell()):
                     raise ValueError('invalid delivery array header')
         return sum((entry.file_size for entry in entries))
 
 def load_surface_network_delivery(path):
     """Validate stored arithmetic/provenance only; never recover, prepare or model."""
-    from terrain_pipeline.artifacts.contracts import digest as _i108_digest
-    from terrain_pipeline.common_infra import load_artifact as _i108_load_artifact
-    directory = _i108_Path(path)
+    from terrain_pipeline.artifacts.contracts import digest
+    from terrain_pipeline.common_infra import load_artifact
+    directory = Path(path)
     try:
         _reject_link_chain(directory)
         if not directory.is_dir():
@@ -1694,7 +1549,7 @@ def load_surface_network_delivery(path):
                 raise ValueError('delivery entries must be regular files/directories')
         manifest = _read_json(directory / 'manifest.json')
         expected = {'format_version', 'algorithm_version', 'base_content_id', 'derived_content_id', 'grid', 'source_declaration', 'recovery_sha256', 'proof', 'arrays', 'files', 'hydrology', 'content_id'}
-        if set(manifest) != expected or type(manifest['format_version']) is not int or manifest['format_version'] != 1 or (manifest['algorithm_version'] != SURFACE_NETWORK_CONSUMER_VERSION) or (_i108_digest({key: value for key, value in manifest.items() if key != 'content_id'}) != manifest['content_id']):
+        if set(manifest) != expected or type(manifest['format_version']) is not int or manifest['format_version'] != 1 or (manifest['algorithm_version'] != SURFACE_NETWORK_CONSUMER_VERSION) or (digest({key: value for key, value in manifest.items() if key != 'content_id'}) != manifest['content_id']):
             raise ValueError('invalid delivery manifest identity')
         _named(manifest['source_declaration'], 'source declaration')
         _named(manifest['grid']['vertical_datum'], 'vertical datum')
@@ -1711,11 +1566,11 @@ def load_surface_network_delivery(path):
         total_bytes = sum((_bounded_npz(directory / name) for name in ('hydro.npz', 'base/arrays.npz', 'derived/arrays.npz')))
         if total_bytes > SURFACE_NETWORK_CONSUMER_MAX_BYTES:
             raise ValueError('delivery archives exceed total uncompressed resource bound')
-        base, derived = (_i108_load_artifact(directory / 'base'), _i108_load_artifact(directory / 'derived'))
+        base, derived = (load_artifact(directory / 'base'), load_artifact(directory / 'derived'))
         derived.verify_source(base)
         if base.kind != 'base' or derived.kind != 'derived' or base.water is not None or (derived.water is not None) or (base.content_id != manifest['base_content_id']) or (derived.content_id != manifest['derived_content_id']) or (base.grid_record() != manifest['grid']) or (derived.grid_record() != manifest['grid']) or (derived.displacement_type != 'vertical'):
             raise ValueError('delivery terrain package chain mismatch')
-        with _i108_np.load(directory / 'hydro.npz', allow_pickle=False) as archive:
+        with np.load(directory / 'hydro.npz', allow_pickle=False) as archive:
             if set(archive.files) != set(manifest['arrays']):
                 raise ValueError('delivery array fields mismatch')
             arrays = {name: _surface_network_consumer_immutable(archive[name]) for name in archive.files}
@@ -1752,12 +1607,12 @@ def load_surface_network_delivery(path):
         if derived.identity.record()['parameters']['base_content_id'] != base.content_id:
             raise ValueError('delivery derived base provenance mismatch')
         _proof_gate(recovery, arrays)
-        if not _i108_np.array_equal(base.reference_elevation_m, arrays['source_surface_m']) or not _i108_np.array_equal(derived.reference_elevation_m, arrays['source_surface_m']) or (not _i108_np.allclose(derived.reference_elevation_m + derived.displacement_m[1], arrays['final_surface_m'], rtol=0, atol=1e-09)):
+        if not np.array_equal(base.reference_elevation_m, arrays['source_surface_m']) or not np.array_equal(derived.reference_elevation_m, arrays['source_surface_m']) or (not np.allclose(derived.reference_elevation_m + derived.displacement_m[1], arrays['final_surface_m'], rtol=0, atol=1e-09)):
             raise ValueError('delivery artifacts do not encode actual H0/H2')
         if manifest['hydrology'] != HYDROLOGY:
             raise ValueError('unsupported delivered hydrology semantics')
-        return _i108_MappingProxyType({'base': base, 'derived': derived, 'manifest': _surface_network_consumer_freeze(manifest), 'geometry': _i108_MappingProxyType({name: arrays[name] for name in GEOMETRY}), 'centerline': _i108_MappingProxyType({name: arrays[name] for name in GRAPH})})
-    except (KeyError, TypeError, OverflowError, RecursionError, _i108_zipfile.BadZipFile, _i108_json.JSONDecodeError) as error:
+        return MappingProxyType({'base': base, 'derived': derived, 'manifest': _surface_network_consumer_freeze(manifest), 'geometry': MappingProxyType({name: arrays[name] for name in GEOMETRY}), 'centerline': MappingProxyType({name: arrays[name] for name in GRAPH})})
+    except (KeyError, TypeError, OverflowError, RecursionError, zipfile.BadZipFile, json.JSONDecodeError) as error:
         raise ValueError('invalid surface network delivery') from error
 
 def slice_surface_network_delivery(delivery, z_slice, x_slice):
@@ -1767,15 +1622,15 @@ def slice_surface_network_delivery(delivery, z_slice, x_slice):
         if not isinstance(item, slice) or item.step not in (None, 1) or type(item.start) is not int or (type(item.stop) is not int) or (not 0 <= item.start < item.stop <= limit):
             raise ValueError('delivery slice must be a bounded unit-step window')
     arrays = {name: array[z_slice, x_slice] for name, array in delivery['geometry'].items()}
-    arrays['water_depth_m'] = _surface_network_consumer_immutable(_i108_np.where(arrays['wet_mask'], arrays['water_surface_m'] - arrays['final_surface_m'], 0.0))
-    return _i108_MappingProxyType({'origin_x_m': grid['origin_x_m'] + x_slice.start * grid['spacing_x_m'], 'origin_z_m': grid['origin_z_m'] + z_slice.start * grid['spacing_z_m'], 'spacing_x_m': grid['spacing_x_m'], 'spacing_z_m': grid['spacing_z_m'], 'vertical_datum': grid['vertical_datum'], 'unit': 'm', 'content_id': delivery['manifest']['content_id'], 'arrays': _i108_MappingProxyType(arrays)})
+    arrays['water_depth_m'] = _surface_network_consumer_immutable(np.where(arrays['wet_mask'], arrays['water_surface_m'] - arrays['final_surface_m'], 0.0))
+    return MappingProxyType({'origin_x_m': grid['origin_x_m'] + x_slice.start * grid['spacing_x_m'], 'origin_z_m': grid['origin_z_m'] + z_slice.start * grid['spacing_z_m'], 'spacing_x_m': grid['spacing_x_m'], 'spacing_z_m': grid['spacing_z_m'], 'vertical_datum': grid['vertical_datum'], 'unit': 'm', 'content_id': delivery['manifest']['content_id'], 'arrays': MappingProxyType(arrays)})
 
 def _world_index(value, origin, spacing, count):
-    if isinstance(value, bool) or not isinstance(value, (int, float, _i108_np.integer, _i108_np.floating)) or (not _i108_math.isfinite(value)):
+    if isinstance(value, bool) or not isinstance(value, (int, float, np.integer, np.floating)) or (not math.isfinite(value)):
         raise ValueError('world coordinate must be finite metres')
     coordinate = (value - origin) / spacing
     index = round(coordinate)
-    if not 0 <= index < count or not _i108_math.isclose(coordinate, index, rel_tol=0, abs_tol=1e-08):
+    if not 0 <= index < count or not math.isclose(coordinate, index, rel_tol=0, abs_tol=1e-08):
         raise ValueError('world coordinate must address an existing aligned grid node')
     return index
 
@@ -1801,7 +1656,7 @@ SURFACE_DOMAIN_PREPARE_VERSION = 'surface-domain-prepare-irregular-v2'
 LEGACY_VERSION = 'surface-domain-prepare-v1'
 MAX_INPUT_CELLS = 1500000
 
-@_i102_dataclass(frozen=True)
+@dataclass(frozen=True)
 class SurfaceDomainResources:
     max_coarse_cells: int = 250000
     max_coarse_work_cells: int = 500000
@@ -1813,13 +1668,13 @@ class SurfaceDomainResources:
 
     def __post_init__(self):
         ceilings = (MAX_INPUT_CELLS, 8000000, 8000000, 32000000, 256, SURFACE_NETWORK_CONSUMER_MAX_BYTES, 256)
-        if any((type(value) is not int or not 0 < value <= ceiling for value, ceiling in zip(_i102_asdict(self).values(), ceilings))):
+        if any((type(value) is not int or not 0 < value <= ceiling for value, ceiling in zip(asdict(self).values(), ceilings))):
             raise ValueError('invalid shared domain resource bounds')
 
-@_i102_dataclass(frozen=True)
+@dataclass(frozen=True)
 class DomainFineConfiguration:
     fine: FineGrid
-    outlet_stage_m: _i102_np.ndarray
+    outlet_stage_m: np.ndarray
     channel_recipe: _x64_ChannelRecipe
     section_recipe: _x63_SectionRecipe
     stage_recipe: _x62_StageRecipe
@@ -1838,44 +1693,44 @@ class DomainFineConfiguration:
         from terrain_pipeline.channel_geometry import ChannelRecipe as _x64_ChannelRecipe
         from terrain_pipeline.channel_geometry import NetworkValleyRecipe as _x66_NetworkValleyRecipe
         from terrain_pipeline.channel_geometry import ValleyGeometryRecipe as _x67_ValleyGeometryRecipe
-        expected = (FineGrid, _i102_np.ndarray, _x64_ChannelRecipe, _x63_SectionRecipe, _x62_StageRecipe, _x60_InundationRecipe, SurfaceNetworkBudget, _x66_NetworkValleyRecipe, _x67_ValleyGeometryRecipe, _x61_RerouteRecipe, RecoveryRecipe)
+        expected = (FineGrid, np.ndarray, _x64_ChannelRecipe, _x63_SectionRecipe, _x62_StageRecipe, _x60_InundationRecipe, SurfaceNetworkBudget, _x66_NetworkValleyRecipe, _x67_ValleyGeometryRecipe, _x61_RerouteRecipe, RecoveryRecipe)
         if any((not isinstance(value, kind) for value, kind in zip(self.__dict__.values(), expected))):
             raise ValueError('every fine grid, stage and physical recipe must be explicit')
         stage = self.outlet_stage_m
-        if stage.ndim != 1 or stage.dtype.kind not in 'fiu' or (not _i102_np.isfinite(stage).all()):
+        if stage.ndim != 1 or stage.dtype.kind not in 'fiu' or (not np.isfinite(stage).all()):
             raise ValueError('outlet stages must be a finite numeric vector')
-        object.__setattr__(self, 'outlet_stage_m', _freeze(stage.astype(_i102_np.float64)))
+        object.__setattr__(self, 'outlet_stage_m', _freeze(stage.astype(np.float64)))
 
 def _encode(value, arrays):
-    from terrain_pipeline.artifacts.contracts import array_hash as _i102_array_hash
-    if isinstance(value, _i102_np.ndarray):
+    from terrain_pipeline.artifacts.contracts import array_hash
+    if isinstance(value, np.ndarray):
         key = f'array_{len(arrays):05d}'
         arrays[key] = value
-        return {'$array': key, 'sha256': _i102_array_hash(value), 'shape': list(value.shape), 'dtype': value.dtype.str}
-    if isinstance(value, _i102_Mapping):
+        return {'$array': key, 'sha256': array_hash(value), 'shape': list(value.shape), 'dtype': value.dtype.str}
+    if isinstance(value, Mapping):
         return {key: _encode(child, arrays) for key, child in sorted(value.items())}
     if isinstance(value, (list, tuple)):
         return [_encode(child, arrays) for child in value]
-    if isinstance(value, _i102_np.generic):
+    if isinstance(value, np.generic):
         return value.item()
     return value
 
 def _hash(value):
-    from terrain_pipeline.artifacts.contracts import digest as _i102_digest
-    return _i102_digest(_encode(value, {}))
+    from terrain_pipeline.artifacts.contracts import digest
+    return digest(_encode(value, {}))
 
 def _bytes(value):
     arrays = {}
     tree = _encode(value, arrays)
-    return sum((array.nbytes for array in arrays.values())) + len(_i102_json.dumps(tree, ensure_ascii=False).encode('utf8'))
+    return sum((array.nbytes for array in arrays.values())) + len(json.dumps(tree, ensure_ascii=False).encode('utf8'))
 
 def _seal(result):
     result['identity_sha256'] = _hash(result)
     return _freeze(result)
 
 def _input_mesh(inputs):
-    from terrain_pipeline.drainage import grid_mesh as _i102_grid_mesh
-    return _i102_grid_mesh(inputs['height_m'].shape, x0_m=inputs['origin_x_m'], z0_m=inputs['origin_z_m'], dx_m=inputs['spacing_x_m'], dz_m=inputs['spacing_z_m'])
+    from terrain_pipeline.drainage import grid_mesh
+    return grid_mesh(inputs['height_m'].shape, x0_m=inputs['origin_x_m'], z0_m=inputs['origin_z_m'], dx_m=inputs['spacing_x_m'], dz_m=inputs['spacing_z_m'])
 
 def _archived_raster_mesh(shape):
     """Read-only v1 topology oracle; never used to generate a new domain."""
@@ -1886,12 +1741,12 @@ def _archived_raster_mesh(shape):
         for col in range(cols):
             indices.extend((rr * cols + cc for rr in range(max(0, row - 1), min(rows, row + 2)) for cc in range(max(0, col - 1), min(cols, col + 2)) if (rr, cc) != (row, col)))
             indptr.append(len(indices))
-    return SimpleNamespace(indptr=_i102_np.asarray(indptr), indices=_i102_np.asarray(indices))
+    return SimpleNamespace(indptr=np.asarray(indptr), indices=np.asarray(indices))
 
 def _neighbors(cell, shape, allowed, mesh):
-    from terrain_pipeline.drainage import segments_clear as _i102_segments_clear
+    from terrain_pipeline.drainage import segments_clear
     adjacent = mesh.indices[mesh.indptr[cell]:mesh.indptr[cell + 1]]
-    clear = _i102_segments_clear(_i102_np.full(adjacent.size, cell, _i102_np.int64), adjacent, allowed)
+    clear = segments_clear(np.full(adjacent.size, cell, np.int64), adjacent, allowed)
     return adjacent[clear]
 
 def _edge_ok(donor, target, shape, allowed, mesh):
@@ -1899,11 +1754,11 @@ def _edge_ok(donor, target, shape, allowed, mesh):
 
 def _ocean_connected(ocean, valid, protected, mesh):
     allowed = ocean & valid & ~protected
-    connected = _i102_np.zeros(ocean.shape, bool)
-    boundary = _i102_np.zeros(ocean.shape, bool)
+    connected = np.zeros(ocean.shape, bool)
+    boundary = np.zeros(ocean.shape, bool)
     boundary[[0, -1], :] = True
     boundary[:, [0, -1]] = True
-    queue = _i102_deque((int(cell) for cell in _i102_np.flatnonzero(allowed & boundary)))
+    queue = deque((int(cell) for cell in np.flatnonzero(allowed & boundary)))
     connected.flat[list(queue)] = True
     while queue:
         cell = queue.popleft()
@@ -1914,28 +1769,28 @@ def _ocean_connected(ocean, valid, protected, mesh):
     return connected
 
 def _normalize_inputs(height_m, valid_mask, domain_labels, land_mask, ocean_mask, protected_mask, coastal_outlets, runoff_m_s, external_q_m3_s, spacing_x_m, spacing_z_m, origin_x_m, origin_z_m, sea_level_elevation_m, vertical_datum, source_identity, source_kind, boundary_complete, scope, outlet_evidence, resources):
-    height = _i102_np.asarray(height_m)
+    height = np.asarray(height_m)
     if height.ndim != 2 or min(height.shape) < 2 or height.size > MAX_INPUT_CELLS or (height.dtype.kind not in 'fiu'):
         raise ValueError('invalid or excessive source grid')
-    masks = [_i102_np.asarray(value) for value in (valid_mask, land_mask, ocean_mask, protected_mask)]
+    masks = [np.asarray(value) for value in (valid_mask, land_mask, ocean_mask, protected_mask)]
     if any((mask.dtype != bool or mask.shape != height.shape for mask in masks)):
         raise ValueError('matching explicit boolean valid/land/ocean/protected masks required')
     valid, land, ocean, protected = masks
-    if _i102_np.any(ocean & (~valid | (height > sea_level_elevation_m))):
+    if np.any(ocean & (~valid | (height > sea_level_elevation_m))):
         raise ValueError('declared ocean must be finite-valid and H0 at or below explicit sea level')
-    labels = _i102_np.asarray(domain_labels)
-    if labels.shape != height.shape or labels.dtype.kind not in 'iu' or _i102_np.any(labels < -1) or _i102_np.any(land & ocean) or _i102_np.any((labels > 0) & ~land) or _i102_np.any((labels == 0) != ocean) or _i102_np.any(land & (labels == 0)) or _i102_np.any(valid & ~_i102_np.isfinite(height)):
+    labels = np.asarray(domain_labels)
+    if labels.shape != height.shape or labels.dtype.kind not in 'iu' or np.any(labels < -1) or np.any(land & ocean) or np.any((labels > 0) & ~land) or np.any((labels == 0) != ocean) or np.any(land & (labels == 0)) or np.any(valid & ~np.isfinite(height)):
         raise ValueError('inconsistent land/ocean/unknown labels or finite-valid declaration')
     for name, value in (('spacing_x_m', spacing_x_m), ('spacing_z_m', spacing_z_m), ('origin_x_m', origin_x_m), ('origin_z_m', origin_z_m), ('sea_level_elevation_m', sea_level_elevation_m)):
-        if isinstance(value, bool) or not _i102_math.isfinite(value) or (name.startswith('spacing') and value <= 0):
+        if isinstance(value, bool) or not math.isfinite(value) or (name.startswith('spacing') and value <= 0):
             raise ValueError('invalid metric coordinate or sea level')
     if not isinstance(resources, SurfaceDomainResources) or type(boundary_complete) is not bool or scope not in ('complete_grid', 'subdomain') or (outlet_evidence not in ('engineering_declared', 'independently_observed')) or any((not isinstance(value, str) or not value.strip() for value in (vertical_datum, source_identity, source_kind))):
         raise ValueError('source identity/datum/kind, scope, boundary and outlet evidence required')
-    rate = _i102_np.broadcast_to(_i102_np.asarray(runoff_m_s), height.shape)
-    external = _i102_np.asarray(external_q_m3_s)
-    if any((value.shape != height.shape or value.dtype.kind not in 'fiu' or (not _i102_np.isfinite(value).all()) or _i102_np.any(value < 0) for value in (rate, external))):
+    rate = np.broadcast_to(np.asarray(runoff_m_s), height.shape)
+    external = np.asarray(external_q_m3_s)
+    if any((value.shape != height.shape or value.dtype.kind not in 'fiu' or (not np.isfinite(value).all()) or np.any(value < 0) for value in (rate, external))):
         raise ValueError('runoff and external Q must be finite nonnegative matching fields')
-    if _i102_np.any((rate != 0) & ~land) or _i102_np.any((external != 0) & ~land):
+    if np.any((rate != 0) & ~land) or np.any((external != 0) & ~land):
         raise ValueError('water inputs may only be assigned to declared land')
     exits = []
     if not isinstance(coastal_outlets, (tuple, list)):
@@ -1946,24 +1801,24 @@ def _normalize_inputs(height_m, valid_mask, domain_labels, land_mask, ocean_mask
         exits.append(list(entry))
     if len({entry[1] for entry in exits}) != len(exits):
         raise ValueError('duplicate coastal land outlet')
-    return {'height_m': height.astype(_i102_np.float64), 'valid_mask': valid, 'domain_labels': labels.astype(_i102_np.int64), 'land_mask': land, 'ocean_mask': ocean, 'protected_mask': protected, 'coastal_outlets': sorted(exits), 'runoff_m_s': rate.astype(_i102_np.float64), 'external_q_m3_s': external.astype(_i102_np.float64), 'spacing_x_m': float(spacing_x_m), 'spacing_z_m': float(spacing_z_m), 'origin_x_m': float(origin_x_m), 'origin_z_m': float(origin_z_m), 'sea_level_elevation_m': float(sea_level_elevation_m), 'vertical_datum': vertical_datum, 'source_identity': source_identity, 'source_kind': source_kind, 'boundary_complete': boundary_complete, 'scope': scope, 'outlet_evidence': outlet_evidence, 'resources': _i102_asdict(resources)}
+    return {'height_m': height.astype(np.float64), 'valid_mask': valid, 'domain_labels': labels.astype(np.int64), 'land_mask': land, 'ocean_mask': ocean, 'protected_mask': protected, 'coastal_outlets': sorted(exits), 'runoff_m_s': rate.astype(np.float64), 'external_q_m3_s': external.astype(np.float64), 'spacing_x_m': float(spacing_x_m), 'spacing_z_m': float(spacing_z_m), 'origin_x_m': float(origin_x_m), 'origin_z_m': float(origin_z_m), 'sea_level_elevation_m': float(sea_level_elevation_m), 'vertical_datum': vertical_datum, 'source_identity': source_identity, 'source_kind': source_kind, 'boundary_complete': boundary_complete, 'scope': scope, 'outlet_evidence': outlet_evidence, 'resources': asdict(resources)}
 
 def _declaration_failures(inputs):
     labels, land = (inputs['domain_labels'], inputs['land_mask'])
     failures = []
-    if _i102_np.any(labels == -1):
+    if np.any(labels == -1):
         failures.append('unknown_or_unassigned_cells')
-    if _i102_np.any(land & ((labels <= 0) | ~inputs['valid_mask'])):
+    if np.any(land & ((labels <= 0) | ~inputs['valid_mask'])):
         failures.append('land_not_uniquely_valid_assigned')
-    if _i102_np.any(~inputs['valid_mask']):
+    if np.any(~inputs['valid_mask']):
         failures.append('invalid_source_cells')
-    if _i102_np.any(land & inputs['protected_mask']):
+    if np.any(land & inputs['protected_mask']):
         failures.append('protected_land_cannot_be_routed_without_losing_local_water')
     return failures
 
 def _coast_gate(inputs, mesh=None):
     if not inputs['coastal_outlets']:
-        return _i102_np.zeros(inputs['height_m'].shape, bool)
+        return np.zeros(inputs['height_m'].shape, bool)
     mesh = _input_mesh(inputs) if mesh is None else mesh
     connected = _ocean_connected(inputs['ocean_mask'], inputs['valid_mask'], inputs['protected_mask'], mesh)
     labels, shape = (inputs['domain_labels'], inputs['height_m'].shape)
@@ -1974,25 +1829,25 @@ def _coast_gate(inputs, mesh=None):
     return connected
 
 def _flood(height, allowed, exits, cancel, mesh):
-    receiver = _i102_np.full(height.size, -2, _i102_np.int64)
-    working = _i102_np.full(height.size, _i102_np.nan)
+    receiver = np.full(height.size, -2, np.int64)
+    working = np.full(height.size, np.nan)
     queue = []
     for cell in sorted(exits):
         receiver[cell] = -1
         working[cell] = height.flat[cell]
-        _i102_heapq.heappush(queue, (working[cell], cell))
+        heapq.heappush(queue, (working[cell], cell))
     order = []
     while queue:
         if cancel is not None and cancel():
             return None
-        level, cell = _i102_heapq.heappop(queue)
+        level, cell = heapq.heappop(queue)
         order.append(cell)
         for donor in _neighbors(cell, height.shape, allowed, mesh):
             if receiver[donor] != -2:
                 continue
             receiver[donor] = cell
             working[donor] = max(float(height.flat[donor]), level)
-            _i102_heapq.heappush(queue, (working[donor], donor))
+            heapq.heappush(queue, (working[donor], donor))
     if len(order) != int(allowed.sum()):
         raise ValueError('land component has no supported route to explicit coast exit')
     return (receiver, working, order)
@@ -2001,28 +1856,28 @@ def plan_surface_domains(height_m, valid_mask, domain_labels, land_mask, ocean_m
     """Route all declared land; never present planning as fine terrain completion."""
     if not isinstance(resources, SurfaceDomainResources):
         raise ValueError('explicit shared resources required')
-    count = _i102_np.asarray(height_m).size
+    count = np.asarray(height_m).size
     if count * 200 + 32768 > resources.max_retained_bytes:
         raise ValueError('retained input evidence resource preflight')
     inputs = _normalize_inputs(height_m, valid_mask, domain_labels, land_mask, ocean_mask, protected_mask, coastal_outlets, runoff_m_s, external_q_m3_s, spacing_x_m, spacing_z_m, origin_x_m, origin_z_m, sea_level_elevation_m, vertical_datum, source_identity, source_kind, boundary_complete, scope, outlet_evidence, resources)
     labels, height = (inputs['domain_labels'], inputs['height_m'])
     mesh = _input_mesh(inputs)
-    domain_ids = sorted((int(value) for value in _i102_np.unique(labels[labels > 0])))
+    domain_ids = sorted((int(value) for value in np.unique(labels[labels > 0])))
     failures = _declaration_failures(inputs)
     _coast_gate(inputs)
     if height.size > resources.max_coarse_cells or len(domain_ids) > resources.max_domains:
         failures.append('coarse_resource_limit')
     local = inputs['runoff_m_s'] * spacing_x_m * spacing_z_m + inputs['external_q_m3_s']
-    if not _i102_np.isfinite(local).all():
+    if not np.isfinite(local).all():
         raise ValueError('local runoff discharge overflows')
-    receiver = _i102_np.full(height.size, -2, _i102_np.int64)
-    working = _i102_np.full(height.shape, _i102_np.nan)
-    discharge = _i102_np.zeros(height.shape)
+    receiver = np.full(height.size, -2, np.int64)
+    working = np.full(height.shape, np.nan)
+    discharge = np.zeros(height.shape)
     orders, domains = ([], [])
     cancelled = False
     for domain_id in domain_ids:
         allowed = (labels == domain_id) & inputs['valid_mask'] & ~inputs['protected_mask']
-        rows, columns = _i102_np.nonzero(labels == domain_id)
+        rows, columns = np.nonzero(labels == domain_id)
         bounds = [int(rows.min()), int(rows.max()) + 1, int(columns.min()), int(columns.max()) + 1]
         for axis in (0, 2):
             if bounds[axis + 1] - bounds[axis] < 2:
@@ -2051,7 +1906,7 @@ def plan_surface_domains(height_m, valid_mask, domain_labels, land_mask, ocean_m
                 target = receiver[donor]
                 if target >= 0:
                     discharge.flat[target] += discharge.flat[donor]
-            if not _i102_np.isfinite(discharge).all():
+            if not np.isfinite(discharge).all():
                 raise ValueError('accumulated discharge overflows')
             orders.extend(order)
             record['status'] = 'routed'
@@ -2062,7 +1917,7 @@ def plan_surface_domains(height_m, valid_mask, domain_labels, land_mask, ocean_m
     if any((domain['status'] == 'diagnostic' for domain in domains)):
         failures.append('unrouted_domain')
     transfers = [{'domain_id': domain_id, 'land_cell': land_cell, 'ocean_cell': ocean_cell, 'discharge_m3_s': float(discharge.flat[land_cell])} for domain_id, land_cell, ocean_cell in inputs['coastal_outlets']]
-    result = {'algorithm_version': SURFACE_DOMAIN_PREPARE_VERSION, 'kind': 'plan', 'status': 'diagnostic' if failures else 'candidate', 'inputs': inputs, 'arrays': {'receiver': receiver, 'order': _i102_np.array(orders, _i102_np.int64), 'working_fill_m': working, 'local_discharge_m3_s': local, 'discharge_m3_s': discharge}, 'domains': domains, 'failures': failures, 'coastal_transfers': transfers, 'unrouted_local_discharge_m3_s': float(local.ravel()[receiver == -2].sum())}
+    result = {'algorithm_version': SURFACE_DOMAIN_PREPARE_VERSION, 'kind': 'plan', 'status': 'diagnostic' if failures else 'candidate', 'inputs': inputs, 'arrays': {'receiver': receiver, 'order': np.array(orders, np.int64), 'working_fill_m': working, 'local_discharge_m3_s': local, 'discharge_m3_s': discharge}, 'domains': domains, 'failures': failures, 'coastal_transfers': transfers, 'unrouted_local_discharge_m3_s': float(local.ravel()[receiver == -2].sum())}
     if _bytes(result) > resources.max_retained_bytes:
         raise ValueError('retained input evidence exceeds limit')
     return _seal(result)
@@ -2070,11 +1925,11 @@ def plan_surface_domains(height_m, valid_mask, domain_labels, land_mask, ocean_m
 def _domain_arrays(candidate, record):
     inputs, arrays = (candidate['inputs'], candidate['arrays'])
     first_row, last_row, first_column, last_column = record['bounds_zx']
-    window = _i102_np.s_[first_row:last_row, first_column:last_column]
+    window = np.s_[first_row:last_row, first_column:last_column]
     shape = inputs['height_m'][window].shape
-    global_cells = _i102_np.arange(inputs['height_m'].size).reshape(inputs['height_m'].shape)[window].ravel()
+    global_cells = np.arange(inputs['height_m'].size).reshape(inputs['height_m'].shape)[window].ravel()
     local_indices = {int(cell): index for index, cell in enumerate(global_cells)}
-    receiver = _i102_np.full(len(global_cells), -1, _i102_np.int64)
+    receiver = np.full(len(global_cells), -1, np.int64)
     for index, cell in enumerate(global_cells):
         target = int(arrays['receiver'][cell])
         if inputs['domain_labels'].flat[cell] == record['domain_id'] and target >= 0:
@@ -2082,8 +1937,8 @@ def _domain_arrays(candidate, record):
     domain = inputs['domain_labels'][window] == record['domain_id']
     order = [index for index in range(len(receiver)) if not domain.flat[index]]
     order.extend((local_indices[int(cell)] for cell in arrays['order'] if int(cell) in local_indices and domain.flat[local_indices[int(cell)]]))
-    discharge = _i102_np.where(domain, arrays['discharge_m3_s'][window], 0.0)
-    return (window, domain, receiver, _i102_np.array(order, _i102_np.int64), (receiver == -1).reshape(shape), discharge)
+    discharge = np.where(domain, arrays['discharge_m3_s'][window], 0.0)
+    return (window, domain, receiver, np.array(order, np.int64), (receiver == -1).reshape(shape), discharge)
 
 def _fine_binding(candidate, record, fine):
     inputs = candidate['inputs']
@@ -2094,13 +1949,13 @@ def _fine_binding(candidate, record, fine):
         expected_last = origin + (last - first - 1) * inputs[f'spacing_{axis}_m']
         actual_last = getattr(fine, f'origin_{axis}_m') + (size - 1) * getattr(fine, f'spacing_{axis}_m')
         ratio = inputs[f'spacing_{axis}_m'] / getattr(fine, f'spacing_{axis}_m')
-        if not _i102_math.isclose(origin, getattr(fine, f'origin_{axis}_m'), abs_tol=1e-08, rel_tol=0) or not _i102_math.isclose(expected_last, actual_last, abs_tol=1e-08, rel_tol=0) or (not _i102_math.isclose(ratio, round(ratio), abs_tol=1e-08, rel_tol=0)) or (ratio < 1):
+        if not math.isclose(origin, getattr(fine, f'origin_{axis}_m'), abs_tol=1e-08, rel_tol=0) or not math.isclose(expected_last, actual_last, abs_tol=1e-08, rel_tol=0) or (not math.isclose(ratio, round(ratio), abs_tol=1e-08, rel_tol=0)) or (ratio < 1):
             raise ValueError('fine grid must exactly cover domain bounding grid at integer refinement')
-        axes.append(first + _i102_np.floor(_i102_np.arange(size) / ratio + 0.5).astype(_i102_np.int64))
-    sample = _i102_np.ix_(*axes)
+        axes.append(first + np.floor(np.arange(size) / ratio + 0.5).astype(np.int64))
+    sample = np.ix_(*axes)
     expected_domain = inputs['domain_labels'][sample] == record['domain_id']
     protected = inputs['protected_mask'][sample]
-    legal = _i102_np.zeros(inputs['height_m'].shape, bool)
+    legal = np.zeros(inputs['height_m'].shape, bool)
     for domain_id, land_cell, _ in inputs['coastal_outlets']:
         if domain_id == record['domain_id']:
             legal.flat[land_cell] = True
@@ -2115,26 +1970,26 @@ def bind_surface_domain_fine(candidate, domain_id, spacing_x_m, spacing_z_m):
     first_row, last_row, first_column, last_column = record['bounds_zx']
     sizes = []
     for length, coarse, fine_spacing in ((last_row - first_row, inputs['spacing_z_m'], spacing_z_m), (last_column - first_column, inputs['spacing_x_m'], spacing_x_m)):
-        if isinstance(fine_spacing, bool) or not _i102_math.isfinite(fine_spacing) or fine_spacing <= 0:
+        if isinstance(fine_spacing, bool) or not math.isfinite(fine_spacing) or fine_spacing <= 0:
             raise ValueError('invalid explicit fine spacing')
         ratio = coarse / fine_spacing
-        if ratio < 1 or not _i102_math.isclose(ratio, round(ratio), abs_tol=1e-08):
+        if ratio < 1 or not math.isclose(ratio, round(ratio), abs_tol=1e-08):
             raise ValueError('integer refinement required')
         sizes.append((length - 1) * round(ratio) + 1)
     shape = tuple(sizes)
-    if _i102_math.prod(shape) > 1000000:
+    if math.prod(shape) > 1000000:
         raise ValueError('fine shape exceeds existing fine grid bound')
-    empty = _i102_np.zeros(shape, bool)
+    empty = np.zeros(shape, bool)
     stub = FineGrid(inputs['origin_x_m'] + first_column * inputs['spacing_x_m'], inputs['origin_z_m'] + first_row * inputs['spacing_z_m'], spacing_x_m, spacing_z_m, shape, empty, empty, empty)
     domain, protected, legal = _fine_binding(candidate, record, stub)
-    return _i102_replace(stub, domain_mask=domain, protected_mask=protected, legal_outlet_mask=legal & ~protected)
+    return replace(stub, domain_mask=domain, protected_mask=protected, legal_outlet_mask=legal & ~protected)
 
 def _configuration_record(config):
-    return {name: {key: _plain(value) for key, value in config.fine.__dict__.items()} if name == 'fine' else config.outlet_stage_m if name == 'outlet_stage_m' else _i102_asdict(getattr(config, name)) for name in config.__dict__}
+    return {name: {key: _plain(value) for key, value in config.fine.__dict__.items()} if name == 'fine' else config.outlet_stage_m if name == 'outlet_stage_m' else asdict(getattr(config, name)) for name in config.__dict__}
 
 def _check_fine(candidate, record, fine):
     domain, protected, legal = _fine_binding(candidate, record, fine)
-    if not _i102_np.array_equal(domain, fine.domain_mask) or not _i102_np.array_equal(protected, fine.protected_mask) or (not _i102_np.array_equal(legal & ~fine.protected_mask, fine.legal_outlet_mask)):
+    if not np.array_equal(domain, fine.domain_mask) or not np.array_equal(protected, fine.protected_mask) or (not np.array_equal(legal & ~fine.protected_mask, fine.legal_outlet_mask)):
         raise ValueError('fine/domain/protection/coast masks disagree with complete coarse declaration')
 
 def _config_from_record(record):
@@ -2152,7 +2007,7 @@ def _config_from_record(record):
     return DomainFineConfiguration(FineGrid(**fine), record['outlet_stage_m'], **values)
 
 def _prepared_gate(candidate, record, config, recovery, *, saved_support=None):
-    from terrain_pipeline.drainage import grid_mesh as _i102_grid_mesh
+    from terrain_pipeline.drainage import grid_mesh
     _check_fine(candidate, record, config.fine)
     arrays = _payload(recovery)
     legacy = candidate['algorithm_version'] == LEGACY_VERSION
@@ -2166,7 +2021,7 @@ def _prepared_gate(candidate, record, config, recovery, *, saved_support=None):
         _static_proof(recovery, saved_support)
     window, domain, receiver, order, outlets, discharge = _domain_arrays(candidate, record)
     original = recovery['inputs']['plan']['arrays']
-    if any((not _i102_np.array_equal(original[name], expected) for name, expected in (('source_height_m', candidate['inputs']['height_m'][window]), ('receiver', receiver), ('order', order), ('outlet_mask', outlets), ('discharge_m3_s', discharge)))):
+    if any((not np.array_equal(original[name], expected) for name, expected in (('source_height_m', candidate['inputs']['height_m'][window]), ('receiver', receiver), ('order', order), ('outlet_mask', outlets), ('discharge_m3_s', discharge)))):
         raise ValueError('fine recovery source differs from complete coarse route/Q/H0')
     fine_inputs = recovery['inputs']
     config_record = _configuration_record(config)
@@ -2174,7 +2029,7 @@ def _prepared_gate(candidate, record, config, recovery, *, saved_support=None):
         if name not in ('channel_recipe', 'recovery_recipe') and _hash(config_record[name]) != _hash(fine_inputs[name]):
             raise ValueError('fine recovery changed original configuration or physical budget')
     params = recovery['inputs']['plan']['identity']['parameters']
-    if any((params[name] != value for name, value in _i102_asdict(config.channel_recipe).items())):
+    if any((params[name] != value for name, value in asdict(config.channel_recipe).items())):
         raise ValueError('channel recipe changed')
     inputs = candidate['inputs']
     first_row, _, first_column, _ = record['bounds_zx']
@@ -2183,10 +2038,10 @@ def _prepared_gate(candidate, record, config, recovery, *, saved_support=None):
         raise ValueError('fine recovery source coordinates, sea level or source identity changed')
     final = recovery['final_plan']['arrays']
     allowed = domain & ~fine_inputs['coarse_protected']
-    mesh = _i102_grid_mesh(domain.shape, x0_m=params['origin_x_m'], z0_m=params['origin_z_m'], dx_m=params['spacing_x_m'], dz_m=params['spacing_z_m'], world_seed=params.get('world_seed', 20261020))
+    mesh = grid_mesh(domain.shape, x0_m=params['origin_x_m'], z0_m=params['origin_z_m'], dx_m=params['spacing_x_m'], dz_m=params['spacing_z_m'], world_seed=params.get('world_seed', 20261020))
     if legacy:
         mesh = _archived_raster_mesh(domain.shape)
-    for cell in _i102_np.flatnonzero(domain):
+    for cell in np.flatnonzero(domain):
         target = int(final['receiver'][cell])
         if target < 0 and receiver[cell] != -1 or (target >= 0 and (not _edge_ok(int(cell), target, domain.shape, allowed, mesh))):
             raise ValueError('recovered route crosses domain/protection corner or changes legal coast terminals')
@@ -2201,7 +2056,7 @@ def evaluate_surface_domains(candidate, configurations, *, cancel=None):
         raise ValueError('explicit preparation requires a domain plan')
     resources = SurfaceDomainResources(**candidate['inputs']['resources'])
     ids = [record['domain_id'] for record in candidate['domains']]
-    if not isinstance(configurations, _i102_Mapping) or set(configurations) != set(ids) or any((type(key) is not int or not isinstance(value, DomainFineConfiguration) for key, value in configurations.items())):
+    if not isinstance(configurations, Mapping) or set(configurations) != set(ids) or any((type(key) is not int or not isinstance(value, DomainFineConfiguration) for key, value in configurations.items())):
         raise ValueError('every land domain needs explicit fine configuration; no omitted domains')
     configs = {str(key): _configuration_record(value) for key, value in sorted(configurations.items())}
     entries = [{'domain_id': domain_id, 'status': 'pending', 'reason': None, 'recovery': None, 'charged_coarse_cells': 0, 'charged_fine_cells': 0} for domain_id in ids]
@@ -2219,7 +2074,7 @@ def evaluate_surface_domains(candidate, configurations, *, cancel=None):
             _check_fine(candidate, record, config.fine)
             bounds = record['bounds_zx']
             coarse_count = (bounds[1] - bounds[0]) * (bounds[3] - bounds[2])
-            fine_count = _i102_math.prod(config.fine.shape_zx)
+            fine_count = math.prod(config.fine.shape_zx)
             if coarse_count > config.recovery_recipe.max_coarse_cells or fine_count > config.recovery_recipe.max_fine_cells or fine_count > config.recovery_recipe.max_total_fine_cells or (coarse_count * 1024 + fine_count * 512 > config.recovery_recipe.max_working_bytes):
                 raise ValueError('original per-domain recovery resource preflight')
             sizes.append((coarse_count, fine_count))
@@ -2244,7 +2099,7 @@ def evaluate_surface_domains(candidate, configurations, *, cancel=None):
         try:
             if attempts_left <= 0 or fine_left < fine_count:
                 raise ValueError('shared recovery work exhausted')
-            effective = _i102_replace(config.recovery_recipe, max_attempts=min(config.recovery_recipe.max_attempts, attempts_left), max_total_fine_cells=min(config.recovery_recipe.max_total_fine_cells, fine_left))
+            effective = replace(config.recovery_recipe, max_attempts=min(config.recovery_recipe.max_attempts, attempts_left), max_total_fine_cells=min(config.recovery_recipe.max_total_fine_cells, fine_left))
             entry['charged_coarse_cells'], entry['charged_fine_cells'] = (coarse_count, fine_count)
             usage['coarse_work_cells'] += coarse_count
             usage['fine_cells'] += fine_count
@@ -2286,22 +2141,22 @@ def _validate_plan(result):
     if any((reason not in result['failures'] for reason in failures)):
         raise ValueError('complete-land declaration failure concealed')
     labels, arrays = (stored['domain_labels'], result['arrays'])
-    expected_ids = sorted((int(value) for value in _i102_np.unique(labels[labels > 0])))
+    expected_ids = sorted((int(value) for value in np.unique(labels[labels > 0])))
     if [item['domain_id'] for item in result['domains']] != expected_ids:
         raise ValueError('missing or duplicate land domain')
     receiver, order = (arrays['receiver'], arrays['order'])
-    if receiver.shape != (labels.size,) or receiver.dtype != _i102_np.int64 or order.ndim != 1 or (order.dtype != _i102_np.int64) or (set(arrays) != {'receiver', 'order', 'working_fill_m', 'local_discharge_m3_s', 'discharge_m3_s'}):
+    if receiver.shape != (labels.size,) or receiver.dtype != np.int64 or order.ndim != 1 or (order.dtype != np.int64) or (set(arrays) != {'receiver', 'order', 'working_fill_m', 'local_discharge_m3_s', 'discharge_m3_s'}):
         raise ValueError('invalid masked route arrays')
     for name in ('working_fill_m', 'local_discharge_m3_s', 'discharge_m3_s'):
-        if arrays[name].shape != labels.shape or arrays[name].dtype != _i102_np.float64:
+        if arrays[name].shape != labels.shape or arrays[name].dtype != np.float64:
             raise ValueError('invalid coarse field shape/dtype')
     local = stored['runoff_m_s'] * stored['spacing_x_m'] * stored['spacing_z_m'] + stored['external_q_m3_s']
-    if not _i102_np.array_equal(local, arrays['local_discharge_m3_s']):
+    if not np.array_equal(local, arrays['local_discharge_m3_s']):
         raise ValueError('local runoff area or external Q changed')
-    routed = _i102_np.zeros(labels.shape, bool)
+    routed = np.zeros(labels.shape, bool)
     allowed_by_id = {}
     for record in result['domains']:
-        rows, columns = _i102_np.nonzero(labels == record['domain_id'])
+        rows, columns = np.nonzero(labels == record['domain_id'])
         bounds = [int(rows.min()), int(rows.max()) + 1, int(columns.min()), int(columns.max()) + 1]
         for axis in (0, 2):
             if bounds[axis + 1] - bounds[axis] < 2:
@@ -2315,19 +2170,19 @@ def _validate_plan(result):
             allowed_by_id[record['domain_id']] = domain & stored['valid_mask'] & ~stored['protected_mask']
         elif record['status'] not in ('pending', 'diagnostic'):
             raise ValueError('invalid route domain state')
-    cells = _i102_np.flatnonzero(routed)
-    if not _i102_np.array_equal(_i102_np.sort(order), cells) or _i102_np.any(receiver[~routed.ravel()] != -2) or _i102_np.any(~_i102_np.isnan(arrays['working_fill_m'][~routed])) or _i102_np.any(arrays['discharge_m3_s'][~routed] != 0):
+    cells = np.flatnonzero(routed)
+    if not np.array_equal(np.sort(order), cells) or np.any(receiver[~routed.ravel()] != -2) or np.any(~np.isnan(arrays['working_fill_m'][~routed])) or np.any(arrays['discharge_m3_s'][~routed] != 0):
         raise ValueError('masked coverage or dormant cells disagree')
-    rank = _i102_np.full(labels.size, -1, _i102_np.int64)
-    rank[order] = _i102_np.arange(len(order))
+    rank = np.full(labels.size, -1, np.int64)
+    rank[order] = np.arange(len(order))
     working = arrays['working_fill_m'].ravel()
     discharge = arrays['discharge_m3_s'].ravel()
-    accumulated = _i102_np.where(routed, local, 0.0).ravel()
+    accumulated = np.where(routed, local, 0.0).ravel()
     legal = {entry[1] for entry in stored['coastal_outlets']}
     for cell in order:
         target = int(receiver[cell])
         allowed = allowed_by_id[int(labels.flat[cell])]
-        if not allowed.flat[cell] or not _i102_math.isfinite(working[cell]):
+        if not allowed.flat[cell] or not math.isfinite(working[cell]):
             raise ValueError('invalid routed land')
         if target == -1:
             if int(cell) not in legal or working[cell] != stored['height_m'].flat[cell]:
@@ -2342,12 +2197,12 @@ def _validate_plan(result):
         target = int(receiver[cell])
         if target >= 0:
             accumulated[target] += accumulated[cell]
-    if not _i102_np.isfinite(discharge).all() or not _i102_np.array_equal(discharge, accumulated):
+    if not np.isfinite(discharge).all() or not np.array_equal(discharge, accumulated):
         raise ValueError('domain discharge is not conservative')
     transfers = [{'domain_id': domain_id, 'land_cell': land_cell, 'ocean_cell': ocean_cell, 'discharge_m3_s': float(discharge[land_cell])} for domain_id, land_cell, ocean_cell in stored['coastal_outlets']]
     if _hash(transfers) != _hash(result['coastal_transfers']) or result['unrouted_local_discharge_m3_s'] != float(local.ravel()[receiver == -2].sum()):
         raise ValueError('land-ocean transfer or unprocessed source ledger changed')
-    complete = _i102_np.array_equal(routed, stored['land_mask'])
+    complete = np.array_equal(routed, stored['land_mask'])
     if result['status'] == 'candidate' and (not complete or result['failures'] or labels.size > resources.max_coarse_cells or (len(expected_ids) > resources.max_domains)):
         raise ValueError('incomplete or resource-limited routing cannot be successful candidate')
     if result['status'] not in ('candidate', 'diagnostic') or (result['status'] == 'diagnostic' and (not result['failures'])):
@@ -2380,16 +2235,16 @@ def validate_surface_domains(result, *, allow_unprepared=False, saved_support=No
                 recovery = entry['recovery']
                 bounds = domain['bounds_zx']
                 coarse_count = (bounds[1] - bounds[0]) * (bounds[3] - bounds[2])
-                fine_count = _i102_math.prod(config.fine.shape_zx)
+                fine_count = math.prod(config.fine.shape_zx)
                 charged = (entry['charged_coarse_cells'], entry['charged_fine_cells'])
                 if charged not in ((0, 0), (coarse_count, fine_count)) or (recovery is not None and charged != (coarse_count, fine_count)) or (entry['status'] == 'pending' and charged != (0, 0)):
                     raise ValueError('charged coarse/fine sizes differ from actual domain/fine grids')
                 if recovery is not None:
                     reserved_attempts = len(ids) - index - 1
-                    reserved_fine = sum((_i102_math.prod(result['configurations'][str(value)]['fine']['shape_zx']) for value in ids[index + 1:]))
+                    reserved_fine = sum((math.prod(result['configurations'][str(value)]['fine']['shape_zx']) for value in ids[index + 1:]))
                     resources = candidate['inputs']['resources']
-                    effective = _i102_replace(config.recovery_recipe, max_attempts=min(config.recovery_recipe.max_attempts, resources['max_attempts'] - usage['attempts'] - reserved_attempts), max_total_fine_cells=min(config.recovery_recipe.max_total_fine_cells, resources['max_fine_work_cells'] - usage['fine_work_cells'] - reserved_fine))
-                    if _hash(_i102_asdict(effective)) != _hash(recovery['inputs']['recovery_recipe']) or len(recovery['attempts']) > effective.max_attempts or recovery['summary']['attempt_count'] != len(recovery['attempts']) or (recovery['summary']['total_fine_cells_evaluated'] != len(recovery['attempts']) * fine_count) or (recovery['summary']['total_fine_cells_evaluated'] > effective.max_total_fine_cells):
+                    effective = replace(config.recovery_recipe, max_attempts=min(config.recovery_recipe.max_attempts, resources['max_attempts'] - usage['attempts'] - reserved_attempts), max_total_fine_cells=min(config.recovery_recipe.max_total_fine_cells, resources['max_fine_work_cells'] - usage['fine_work_cells'] - reserved_fine))
+                    if _hash(asdict(effective)) != _hash(recovery['inputs']['recovery_recipe']) or len(recovery['attempts']) > effective.max_attempts or recovery['summary']['attempt_count'] != len(recovery['attempts']) or (recovery['summary']['total_fine_cells_evaluated'] != len(recovery['attempts']) * fine_count) or (recovery['summary']['total_fine_cells_evaluated'] > effective.max_total_fine_cells):
                         raise ValueError('original/effective recovery attempt or fine work bounds changed')
                 usage['coarse_work_cells'] += entry['charged_coarse_cells']
                 usage['fine_cells'] += entry['charged_fine_cells']
@@ -2430,25 +2285,25 @@ def validate_surface_domains(result, *, allow_unprepared=False, saved_support=No
 
 def save_surface_domains(result, path):
     """Atomic self-contained NPZ; explicit candidate/diagnostic allowed, no overwrite."""
-    from terrain_pipeline.artifacts.contracts import digest as _i102_digest
+    from terrain_pipeline.artifacts.contracts import digest
     validate_surface_domains(result, allow_unprepared=True)
-    destination = _i102_Path(path)
+    destination = Path(path)
     if destination.exists():
         raise FileExistsError(destination)
     if not destination.parent.is_dir():
         raise FileNotFoundError(destination.parent)
     arrays = {}
     tree = _encode(result, arrays)
-    manifest = _i102_json.dumps({'format_version': 1, 'tree': tree, 'tree_sha256': _i102_digest(tree)}, ensure_ascii=False, allow_nan=False)
+    manifest = json.dumps({'format_version': 1, 'tree': tree, 'tree_sha256': digest(tree)}, ensure_ascii=False, allow_nan=False)
     if sum((array.nbytes for array in arrays.values())) + len(manifest.encode('utf8')) > SURFACE_NETWORK_CONSUMER_MAX_BYTES:
         raise ValueError('domain bundle exceeds hard storage bound')
     temporary = None
     try:
-        with _i102_tempfile.NamedTemporaryFile(dir=destination.parent, suffix='.npz', delete=False) as stream:
-            temporary = _i102_Path(stream.name)
-            _i102_np.savez_compressed(stream, manifest=manifest, **arrays)
+        with tempfile.NamedTemporaryFile(dir=destination.parent, suffix='.npz', delete=False) as stream:
+            temporary = Path(stream.name)
+            np.savez_compressed(stream, manifest=manifest, **arrays)
         load_surface_domains(temporary, allow_unprepared=True)
-        _i102_os.link(temporary, destination)
+        os.link(temporary, destination)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
@@ -2467,10 +2322,10 @@ def _surface_domain_prepare_constant(value):
 
 def load_surface_domains(path, *, allow_unprepared=False):
     """Bounded read and static semantic validation, never routing/recovery."""
-    from terrain_pipeline.artifacts.contracts import array_hash as _i102_array_hash
-    from terrain_pipeline.artifacts.contracts import digest as _i102_digest
+    from terrain_pipeline.artifacts.contracts import array_hash
+    from terrain_pipeline.artifacts.contracts import digest
     try:
-        with _i102_zipfile.ZipFile(path) as archive:
+        with zipfile.ZipFile(path) as archive:
             entries = archive.infolist()
             if len(entries) > 8192 or sum((item.file_size for item in entries)) > SURFACE_NETWORK_CONSUMER_MAX_BYTES or len({item.filename for item in entries}) != len(entries):
                 raise ValueError('duplicate or excessive domain archive members')
@@ -2478,21 +2333,21 @@ def load_surface_domains(path, *, allow_unprepared=False):
                 if not entry.filename.endswith('.npy') or '/' in entry.filename or '\\' in entry.filename:
                     raise ValueError('invalid domain archive member')
                 with archive.open(entry) as stream:
-                    version = _i102_np.lib.format.read_magic(stream)
+                    version = np.lib.format.read_magic(stream)
                     if version == (1, 0):
-                        shape, _, dtype = _i102_np.lib.format.read_array_header_1_0(stream)
+                        shape, _, dtype = np.lib.format.read_array_header_1_0(stream)
                     elif version == (2, 0):
-                        shape, _, dtype = _i102_np.lib.format.read_array_header_2_0(stream)
+                        shape, _, dtype = np.lib.format.read_array_header_2_0(stream)
                     else:
                         raise ValueError('unsupported domain array format')
-                    size = _i102_math.prod(shape) * dtype.itemsize
+                    size = math.prod(shape) * dtype.itemsize
                     if dtype.hasobject or size > SURFACE_NETWORK_CONSUMER_MAX_BYTES or size != entry.file_size - stream.tell():
                         raise ValueError('invalid or excessive domain array header')
                     if entry.filename == 'manifest.npy' and (shape != () or dtype.kind != 'U' or size > 16 * 1024 * 1024):
                         raise ValueError('domain manifest must be bounded Unicode scalar')
-        with _i102_np.load(path, allow_pickle=False) as archive:
-            manifest = _i102_json.loads(str(archive['manifest'].item()), object_pairs_hook=_surface_domain_prepare_pairs, parse_constant=_surface_domain_prepare_constant)
-            if manifest['format_version'] != 1 or _i102_digest(manifest['tree']) != manifest['tree_sha256']:
+        with np.load(path, allow_pickle=False) as archive:
+            manifest = json.loads(str(archive['manifest'].item()), object_pairs_hook=_surface_domain_prepare_pairs, parse_constant=_surface_domain_prepare_constant)
+            if manifest['format_version'] != 1 or digest(manifest['tree']) != manifest['tree_sha256']:
                 raise ValueError('domain manifest hash mismatch')
             used = {'manifest'}
 
@@ -2503,7 +2358,7 @@ def load_surface_domains(path, *, allow_unprepared=False):
                         raise ValueError('invalid domain array reference')
                     used.add(key)
                     array = archive[key]
-                    if array.dtype.kind not in 'bifu' or array.dtype.str != value['dtype'] or list(array.shape) != value['shape'] or (_i102_array_hash(array) != value['sha256']):
+                    if array.dtype.kind not in 'bifu' or array.dtype.str != value['dtype'] or list(array.shape) != value['shape'] or (array_hash(array) != value['sha256']):
                         raise ValueError('domain array hash/shape mismatch')
                     return _freeze(array)
                 if isinstance(value, dict):
@@ -2516,7 +2371,7 @@ def load_surface_domains(path, *, allow_unprepared=False):
                 raise ValueError('unexpected domain archive arrays')
         validate_surface_domains(result, allow_unprepared=allow_unprepared)
         return _freeze(result)
-    except (OSError, KeyError, TypeError, RecursionError, _i102_zipfile.BadZipFile, _i102_json.JSONDecodeError) as error:
+    except (OSError, KeyError, TypeError, RecursionError, zipfile.BadZipFile, json.JSONDecodeError) as error:
         raise ValueError('invalid domain bundle') from error
 
 def query_surface_domain(result, domain_id, z_slice, x_slice):
@@ -2533,16 +2388,16 @@ def query_surface_domain(result, domain_id, z_slice, x_slice):
 SURFACE_FINE_MOSAIC_VERSION = 'surface-fine-mosaic-v1.1'
 SURFACE_FINE_MOSAIC_MAX_BYTES = 128 * 1024 * 1024
 
-@_i105_dataclass(frozen=True)
+@dataclass(frozen=True)
 class DomainFineSource:
-    proof: _i105_Mapping
+    proof: Mapping
     domain_id: int
     window_zx: tuple | None = None
-    unknown_mask: _i105_np.ndarray | None = None
-    protected_mask: _i105_np.ndarray | None = None
+    unknown_mask: np.ndarray | None = None
+    protected_mask: np.ndarray | None = None
     role: str = 'domain'
 
-@_i105_dataclass(frozen=True)
+@dataclass(frozen=True)
 class MosaicResources:
     max_cells: int = 100000
     max_retained_bytes: int = SURFACE_FINE_MOSAIC_MAX_BYTES
@@ -2559,24 +2414,24 @@ def _make_mosaic_coverage_error(diagnostic):
     return error
 
 def _surface_fine_mosaic_json(value):
-    return _i105_json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False)
+    return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False)
 
 def _surface_fine_mosaic_tree(value, arrays):
-    from terrain_pipeline.artifacts.contracts import array_hash as _i105_array_hash
-    if isinstance(value, _i105_np.ndarray):
+    from terrain_pipeline.artifacts.contracts import array_hash
+    if isinstance(value, np.ndarray):
         name = f'array_{len(arrays):05d}.npy'
         arrays[name] = value
-        return {'$array': name, 'dtype': value.dtype.str, 'shape': list(value.shape), 'sha256': _i105_array_hash(value)}
-    if isinstance(value, _i105_Mapping):
+        return {'$array': name, 'dtype': value.dtype.str, 'shape': list(value.shape), 'sha256': array_hash(value)}
+    if isinstance(value, Mapping):
         return {key: _surface_fine_mosaic_tree(child, arrays) for key, child in sorted(value.items())}
     if isinstance(value, (tuple, list)):
         return [_surface_fine_mosaic_tree(child, arrays) for child in value]
-    if isinstance(value, _i105_np.generic):
+    if isinstance(value, np.generic):
         return value.item()
     return value
 
 def _identity(value):
-    return _i105_hashlib.sha256(_surface_fine_mosaic_json(_surface_fine_mosaic_tree(value, {})).encode('utf8')).hexdigest()
+    return hashlib.sha256(_surface_fine_mosaic_json(_surface_fine_mosaic_tree(value, {})).encode('utf8')).hexdigest()
 
 def _surface_fine_mosaic_seal(value):
     value['identity_sha256'] = _identity(value)
@@ -2610,10 +2465,10 @@ def _source(source):
     window = source.window_zx or (0, shape[0], 0, shape[1])
     if len(window) != 4 or any((type(value) is not int for value in window)) or (not 0 <= window[0] < window[1] <= shape[0]) or (not 0 <= window[2] < window[3] <= shape[1]) or (window[1] - window[0] < 2) or (window[3] - window[2] < 2):
         raise ValueError('invalid proof fine window')
-    unknown = _i105_np.zeros(shape, bool) if source.unknown_mask is None else _i105_np.asarray(source.unknown_mask)
+    unknown = np.zeros(shape, bool) if source.unknown_mask is None else np.asarray(source.unknown_mask)
     protected = arrays['protected_mask'].copy()
     if source.protected_mask is not None:
-        restriction = _i105_np.asarray(source.protected_mask)
+        restriction = np.asarray(source.protected_mask)
         if restriction.dtype != bool or restriction.shape != shape:
             raise ValueError('invalid protected support mask')
         protected |= restriction
@@ -2622,11 +2477,11 @@ def _source(source):
     return (proof, {'domain_id': source.domain_id, 'role': source.role, 'proof_sha256': proof['identity_sha256'], 'window_zx': list(window), 'unknown_mask': unknown, 'protected_mask': protected})
 
 def _surface_fine_mosaic_stencil(row, column, shape):
-    top, left = (int(_i105_math.floor(row)), int(_i105_math.floor(column)))
+    top, left = (int(math.floor(row)), int(math.floor(column)))
     bottom, right = (min(top + 1, shape[0] - 1), min(left + 1, shape[1] - 1))
     fraction_z, fraction_x = (row - top, column - left)
-    indices = _i105_np.array([top * shape[1] + left, top * shape[1] + right, bottom * shape[1] + left, bottom * shape[1] + right], _i105_np.int64)
-    weights = _i105_np.array([(1 - fraction_z) * (1 - fraction_x), (1 - fraction_z) * fraction_x, fraction_z * (1 - fraction_x), fraction_z * fraction_x])
+    indices = np.array([top * shape[1] + left, top * shape[1] + right, bottom * shape[1] + left, bottom * shape[1] + right], np.int64)
+    weights = np.array([(1 - fraction_z) * (1 - fraction_x), (1 - fraction_z) * fraction_x, fraction_z * (1 - fraction_x), fraction_z * fraction_x])
     return (indices, weights)
 
 def _h0_support(proof):
@@ -2635,8 +2490,8 @@ def _h0_support(proof):
     coarse = original['identity']['parameters']
     shape = original['arrays']['source_height_m'].shape
     fine_shape = fine['shape_zx']
-    indices = _i105_np.empty((_i105_math.prod(fine_shape), 4), _i105_np.int64)
-    weights = _i105_np.empty(indices.shape)
+    indices = np.empty((math.prod(fine_shape), 4), np.int64)
+    weights = np.empty(indices.shape)
     for row in range(fine_shape[0]):
         for column in range(fine_shape[1]):
             coarse_row = (fine['origin_z_m'] + row * fine['spacing_z_m'] - coarse['origin_z_m']) / coarse['spacing_z_m']
@@ -2652,15 +2507,15 @@ def _surface_fine_mosaic_grid(sources, proofs, metric_grid, resources):
     for source, fine in zip(sources, fine_grids):
         for name, spacing in (('spacing_x_m', spacing_x), ('spacing_z_m', spacing_z)):
             ratio = fine[name] / spacing
-            if not _i105_math.isclose(ratio, round(ratio), abs_tol=1e-08, rel_tol=0):
+            if not math.isclose(ratio, round(ratio), abs_tol=1e-08, rel_tol=0):
                 raise ValueError('integer precision ratios required; no coarsening')
         top, bottom, left, right = source['window_zx']
         bounds.append([fine['origin_x_m'] + left * fine['spacing_x_m'], fine['origin_x_m'] + (right - 1) * fine['spacing_x_m'], fine['origin_z_m'] + top * fine['spacing_z_m'], fine['origin_z_m'] + (bottom - 1) * fine['spacing_z_m']])
     bbox = metric_grid.get('bbox_xz_m', [min((item[0] for item in bounds)), max((item[1] for item in bounds)), min((item[2] for item in bounds)), max((item[3] for item in bounds))])
-    if len(bbox) != 4 or any((isinstance(value, bool) or not isinstance(value, (int, float)) or (not _i105_math.isfinite(value)) for value in bbox)) or bbox[1] <= bbox[0] or (bbox[3] <= bbox[2]):
+    if len(bbox) != 4 or any((isinstance(value, bool) or not isinstance(value, (int, float)) or (not math.isfinite(value)) for value in bbox)) or bbox[1] <= bbox[0] or (bbox[3] <= bbox[2]):
         raise ValueError('invalid mosaic bbox')
     columns_f, rows_f = ((bbox[1] - bbox[0]) / spacing_x, (bbox[3] - bbox[2]) / spacing_z)
-    if any((not _i105_math.isclose(value, round(value), abs_tol=1e-08, rel_tol=0) for value in (columns_f, rows_f))):
+    if any((not math.isclose(value, round(value), abs_tol=1e-08, rel_tol=0) for value in (columns_f, rows_f))):
         raise ValueError('bbox not aligned to refinement grid')
     rows, columns = (round(rows_f), round(columns_f))
     if rows * columns > resources.max_cells:
@@ -2669,25 +2524,25 @@ def _surface_fine_mosaic_grid(sources, proofs, metric_grid, resources):
     rectangles = []
     for bound in bounds:
         rectangle = [(bound[2] - bbox[2]) / spacing_z, (bound[3] - bbox[2]) / spacing_z, (bound[0] - bbox[0]) / spacing_x, (bound[1] - bbox[0]) / spacing_x]
-        if any((not _i105_math.isclose(value, round(value), abs_tol=1e-08, rel_tol=0) for value in rectangle)):
+        if any((not math.isclose(value, round(value), abs_tol=1e-08, rel_tol=0) for value in rectangle)):
             raise ValueError('source origin not aligned to refinement grid')
         rectangles.append([round(value) for value in rectangle])
     return (grid, rectangles)
 
 def _ownership(grid, rectangles):
     rows, columns = grid['shape_cells_zx']
-    owner = _i105_np.full((rows, columns), -1, _i105_np.int64)
+    owner = np.full((rows, columns), -1, np.int64)
     for source_id, (top, bottom, left, right) in enumerate(rectangles):
         if bottom <= 0 or right <= 0 or top >= rows or (left >= columns):
             continue
         window = (slice(max(top, 0), min(bottom, rows)), slice(max(left, 0), min(right, columns)))
-        if _i105_np.any(owner[window] != -1):
+        if np.any(owner[window] != -1):
             raise ValueError('source interior cells overlap; ownership must be unique')
         owner[window] = source_id
     return owner
 
 def prepare_fine_mosaic(domains, *, metric_grid, vertical_datum, source_identity, sea_level_elevation_m, source_extensions=(), seam_tolerance_m=1e-08, q_tolerance_m3_s=1e-08, resources=MosaicResources(), cancel=None):
-    if isinstance(domains, _i105_Mapping) and domains.get('kind') == 'evaluation':
+    if isinstance(domains, Mapping) and domains.get('kind') == 'evaluation':
         entries = list(sources_from_surface_domains(domains))
     else:
         entries = list(domains)
@@ -2697,12 +2552,12 @@ def prepare_fine_mosaic(domains, *, metric_grid, vertical_datum, source_identity
     entries += extensions
     if not entries or len(entries) > 128 or (not isinstance(resources, MosaicResources)):
         raise ValueError('invalid mosaic source/resource count')
-    if not isinstance(metric_grid, _i105_Mapping) or metric_grid.get('coordinate_system') != 'metric-xz-m':
+    if not isinstance(metric_grid, Mapping) or metric_grid.get('coordinate_system') != 'metric-xz-m':
         raise ValueError('explicit metric-xz-m grid required')
     if any((not isinstance(value, str) or not value.strip() for value in (vertical_datum, source_identity))):
         raise ValueError('explicit datum/source identity required')
     for value in (sea_level_elevation_m, seam_tolerance_m, q_tolerance_m3_s):
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or (not _i105_math.isfinite(value)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or (not math.isfinite(value)):
             raise ValueError('invalid sea/tolerance')
     if not 0 < seam_tolerance_m <= 1e-08 or not 0 < q_tolerance_m3_s <= 1e-08:
         raise ValueError('tolerances cannot weaken source gates')
@@ -2720,9 +2575,9 @@ def prepare_fine_mosaic(domains, *, metric_grid, vertical_datum, source_identity
         proofs[proof['identity_sha256']] = proof
         sources.append(source)
     grid, rectangles = _surface_fine_mosaic_grid(sources, proofs, metric_grid, resources)
-    cell_count = _i105_math.prod(grid['shape_cells_zx'])
+    cell_count = math.prod(grid['shape_cells_zx'])
     retained_bytes = _surface_fine_mosaic_size({'proofs': proofs, 'sources': sources})
-    support_bytes = sum((_i105_math.prod(proof['inputs']['fine']['shape_zx']) * 64 for proof in proofs.values()))
+    support_bytes = sum((math.prod(proof['inputs']['fine']['shape_zx']) * 64 for proof in proofs.values()))
     if retained_bytes + support_bytes + cell_count * 640 > min(resources.max_working_bytes, resources.max_retained_bytes):
         raise ValueError('working/retained resource preflight limit')
     owner = _ownership(grid, rectangles)
@@ -2730,7 +2585,7 @@ def prepare_fine_mosaic(domains, *, metric_grid, vertical_datum, source_identity
         _surface_fine_mosaic_cancel(cancel)
         support[identity] = _h0_support(proof)
     result = {'algorithm_version': SURFACE_FINE_MOSAIC_VERSION, 'status': 'prepared', 'scope': 'accepted_recovery_engineering_bbox_cells', 'vertical_datum': vertical_datum, 'datum_evidence': 'caller_declared_not_independently_certified', 'source_identity': source_identity, 'sea_level_elevation_m': sea_level_elevation_m, 'seam_tolerance_m': float(seam_tolerance_m), 'q_tolerance_m3_s': float(q_tolerance_m3_s), 'resources': vars(resources), 'grid': grid, 'proofs': proofs, 'proof_h0_support': support, 'sources': sources, 'cell_owner': owner, 'full_domain_mosaic_prepared': False, 'natural_outlets_certified': False}
-    if _i105_np.any(owner < 0):
+    if np.any(owner < 0):
         result.update(status='diagnostic', failures=['coverage_gap_without_validated_source'], missing_cell_count=int((owner < 0).sum()))
         raise _make_mosaic_coverage_error(_surface_fine_mosaic_seal(result))
     result.update(_surface_fine_mosaic_assemble(result, cancel))
@@ -2741,27 +2596,27 @@ def prepare_fine_mosaic(domains, *, metric_grid, vertical_datum, source_identity
 
 def _evaluate_support(source, arrays, indices, weights, tolerance):
     positive = weights > 0
-    if _i105_np.any(source['unknown_mask'].ravel()[indices[positive]]) or not _i105_np.all(arrays['domain_mask'].ravel()[indices[positive]]):
+    if np.any(source['unknown_mask'].ravel()[indices[positive]]) or not np.all(arrays['domain_mask'].ravel()[indices[positive]]):
         raise ValueError('unknown or outside-domain positive-weight source support')
-    h0 = float(_i105_np.dot(arrays['source_surface_m'].ravel()[indices], weights))
-    h2 = float(_i105_np.dot(arrays['final_surface_m'].ravel()[indices], weights))
-    protected = bool(_i105_np.any(source['protected_mask'].ravel()[indices[positive]]))
-    if protected and _i105_np.any(_i105_np.abs(arrays['total_cut_m'].ravel()[indices[positive]]) > tolerance):
+    h0 = float(np.dot(arrays['source_surface_m'].ravel()[indices], weights))
+    h2 = float(np.dot(arrays['final_surface_m'].ravel()[indices], weights))
+    protected = bool(np.any(source['protected_mask'].ravel()[indices[positive]]))
+    if protected and np.any(np.abs(arrays['total_cut_m'].ravel()[indices[positive]]) > tolerance):
         raise ValueError('protected source support was modified')
     stages = arrays['water_surface_m'].ravel()[indices[positive]]
-    wet = bool(_i105_np.all(arrays['wet_mask'].ravel()[indices[positive]]))
-    if protected and _i105_np.any(arrays['wet_mask'].ravel()[indices[positive]]):
+    wet = bool(np.all(arrays['wet_mask'].ravel()[indices[positive]]))
+    if protected and np.any(arrays['wet_mask'].ravel()[indices[positive]]):
         raise ValueError('protected source support is wet')
-    water = float(_i105_np.dot(stages, weights[positive])) if wet else 0.0
-    if not _i105_math.isfinite(h0) or not _i105_math.isfinite(h2) or h2 > h0 + tolerance or (wet and water <= h2):
+    water = float(np.dot(stages, weights[positive])) if wet else 0.0
+    if not math.isfinite(h0) or not math.isfinite(h2) or h2 > h0 + tolerance or (wet and water <= h2):
         raise ValueError('invalid H0/H2 or actual wet support')
     return (h0, h2, wet, water, protected)
 
 def _mesh(grid):
     rows, columns = grid['shape_cells_zx']
-    top_left = _i105_np.arange(rows)[:, None] * (columns + 1) + _i105_np.arange(columns)[None, :]
-    cells = _i105_np.stack((top_left, top_left + 1, top_left + columns + 2, top_left + columns + 1), axis=-1).reshape(-1, 4)
-    triangles = _i105_np.empty((len(cells) * 2, 3), _i105_np.int64)
+    top_left = np.arange(rows)[:, None] * (columns + 1) + np.arange(columns)[None, :]
+    cells = np.stack((top_left, top_left + 1, top_left + columns + 2, top_left + columns + 1), axis=-1).reshape(-1, 4)
+    triangles = np.empty((len(cells) * 2, 3), np.int64)
     triangles[::2], triangles[1::2] = (cells[:, [0, 1, 2]], cells[:, [0, 2, 3]])
     return (cells, triangles)
 
@@ -2769,14 +2624,14 @@ def _surface_fine_mosaic_assemble(result, cancel):
     grid, sources = (result['grid'], result['sources'])
     rows, columns = grid['shape_cells_zx']
     count, node_count = (rows * columns, (rows + 1) * (columns + 1))
-    nodes = {name: _i105_np.zeros(node_count, bool if name.endswith('mask') else float) for name in ('x_m', 'z_m', 'h0_m', 'h2_m', 'wet_mask', 'water_surface_m', 'protected_mask')}
-    nodes['x_m'] = _i105_np.tile(grid['origin_x_m'] + _i105_np.arange(columns + 1) * grid['spacing_x_m'], rows + 1)
-    nodes['z_m'] = _i105_np.repeat(grid['origin_z_m'] + _i105_np.arange(rows + 1) * grid['spacing_z_m'], columns + 1)
-    seen = _i105_np.zeros(node_count, bool)
+    nodes = {name: np.zeros(node_count, bool if name.endswith('mask') else float) for name in ('x_m', 'z_m', 'h0_m', 'h2_m', 'wet_mask', 'water_surface_m', 'protected_mask')}
+    nodes['x_m'] = np.tile(grid['origin_x_m'] + np.arange(columns + 1) * grid['spacing_x_m'], rows + 1)
+    nodes['z_m'] = np.repeat(grid['origin_z_m'] + np.arange(rows + 1) * grid['spacing_z_m'], columns + 1)
+    seen = np.zeros(node_count, bool)
     cells, triangles = _mesh(grid)
-    source_cells = _i105_np.empty((count, 2), _i105_np.int64)
-    indices = _i105_np.empty((count, 4, 4), _i105_np.int64)
-    weights = _i105_np.empty(indices.shape, float)
+    source_cells = np.empty((count, 2), np.int64)
+    indices = np.empty((count, 4, 4), np.int64)
+    weights = np.empty(indices.shape, float)
     payloads = {identity: _payload(proof) for identity, proof in result['proofs'].items()}
     for cell_id, cell in enumerate(cells):
         if cell_id % columns == 0:
@@ -2790,7 +2645,7 @@ def _surface_fine_mosaic_assemble(result, cancel):
             contributor, weight = _surface_fine_mosaic_stencil(source_row, source_column, tuple(fine['shape_zx']))
             indices[cell_id, corner_id], weights[cell_id, corner_id] = (contributor, weight)
             if corner_id == 0:
-                source_cells[cell_id] = (_i105_math.floor(source_row + 1e-10), _i105_math.floor(source_column + 1e-10))
+                source_cells[cell_id] = (math.floor(source_row + 1e-10), math.floor(source_column + 1e-10))
             values = _evaluate_support(source, arrays, contributor, weight, result['seam_tolerance_m'])
             for name, value in zip(('h0_m', 'h2_m', 'wet_mask', 'water_surface_m', 'protected_mask'), values):
                 if seen[node_id] and (isinstance(value, bool) and nodes[name][node_id] != value or (not isinstance(value, bool) and abs(nodes[name][node_id] - value) > result['seam_tolerance_m'])):
@@ -2812,7 +2667,7 @@ def _q_cut(result, payloads):
         groups.setdefault(graph_key, []).append(identity)
     for graph_key, identities in groups.items():
         arrays = payloads[identities[0]]
-        selected = _i105_np.zeros(arrays['receiver'].shape, bool)
+        selected = np.zeros(arrays['receiver'].shape, bool)
         positions = arrays['world_xz_m']
         for source in result['sources']:
             if source['proof_sha256'] not in identities:
@@ -2831,16 +2686,16 @@ def _q_cut(result, payloads):
             positions_seen.add(key)
         receiver = arrays['receiver']
         internal = receiver >= 0
-        target_selected = _i105_np.zeros(selected.shape, bool)
+        target_selected = np.zeros(selected.shape, bool)
         target_selected[internal] = selected[receiver[internal]]
-        outgoing = _i105_np.flatnonzero(selected & ~target_selected)
-        incoming = _i105_np.flatnonzero(~selected & target_selected)
+        outgoing = np.flatnonzero(selected & ~target_selected)
+        incoming = np.flatnonzero(~selected & target_selected)
         local = float(arrays['local_discharge_m3_s'][selected].sum())
         outflow = float(arrays['discharge_m3_s'][outgoing].sum())
         inflow = float(arrays['discharge_m3_s'][incoming].sum())
         if abs(outflow - inflow - local) > result['q_tolerance_m3_s']:
             raise ValueError('nonconservative local-cut Q')
-        records[graph_key] = {'proof_sha256': sorted(identities), 'selected_nodes': _i105_np.flatnonzero(selected), 'outgoing_nodes': outgoing, 'incoming_nodes': incoming, 'local_m3_s': local, 'outgoing_m3_s': outflow, 'incoming_m3_s': inflow, 'terminal_nodes': _i105_np.flatnonzero(selected & arrays['outlet_mask'] & arrays['active_mask'])}
+        records[graph_key] = {'proof_sha256': sorted(identities), 'selected_nodes': np.flatnonzero(selected), 'outgoing_nodes': outgoing, 'incoming_nodes': incoming, 'local_m3_s': local, 'outgoing_m3_s': outflow, 'incoming_m3_s': inflow, 'terminal_nodes': np.flatnonzero(selected & arrays['outlet_mask'] & arrays['active_mask'])}
         total_local += local
         total_out += outflow
         total_in += inflow
@@ -2850,78 +2705,78 @@ def _integrals(grid, output, q_summary):
     nodes, triangles = (output['nodes'], output['triangles'])
     area = grid['spacing_x_m'] * grid['spacing_z_m']
     cut = float(((nodes['h0_m'] - nodes['h2_m'])[triangles].mean(axis=1) * area / 2).sum())
-    wet_triangles = triangles[_i105_np.repeat(output['wet_cells'], 2)]
+    wet_triangles = triangles[np.repeat(output['wet_cells'], 2)]
     volume = float(((nodes['water_surface_m'] - nodes['h2_m'])[wet_triangles].mean(axis=1) * area / 2).sum())
     return {'unique_cell_area_m2': len(output['cells']) * area, 'unique_cut_volume_m3': cut, 'actual_wet_water_volume_m3': volume, **q_summary}
 
 def _support_check(indices, weights, source_shape, target_x, target_z, source_grid):
-    if indices.dtype != _i105_np.dtype('int64') or weights.dtype != _i105_np.dtype('float64') or indices.shape != weights.shape or (indices.shape != _i105_np.shape(target_x) + (4,)) or _i105_np.any(indices < 0) or _i105_np.any(indices >= _i105_math.prod(source_shape)) or (not _i105_np.isfinite(weights).all()) or _i105_np.any(weights < 0) or (not _i105_np.allclose(weights.sum(axis=-1), 1.0, atol=1e-10, rtol=0)):
+    if indices.dtype != np.dtype('int64') or weights.dtype != np.dtype('float64') or indices.shape != weights.shape or (indices.shape != np.shape(target_x) + (4,)) or np.any(indices < 0) or np.any(indices >= math.prod(source_shape)) or (not np.isfinite(weights).all()) or np.any(weights < 0) or (not np.allclose(weights.sum(axis=-1), 1.0, atol=1e-10, rtol=0)):
         raise ValueError('invalid saved contributor indices/weights')
     target_column = (target_x - source_grid['origin_x_m']) / source_grid['spacing_x_m']
     target_row = (target_z - source_grid['origin_z_m']) / source_grid['spacing_z_m']
-    left, top = (_i105_np.floor(target_column + 1e-10).astype(_i105_np.int64), _i105_np.floor(target_row + 1e-10).astype(_i105_np.int64))
+    left, top = (np.floor(target_column + 1e-10).astype(np.int64), np.floor(target_row + 1e-10).astype(np.int64))
     fraction_x, fraction_z = (target_column - left, target_row - top)
-    expected_indices = _i105_np.stack((top * source_shape[1] + left, top * source_shape[1] + _i105_np.minimum(left + 1, source_shape[1] - 1), _i105_np.minimum(top + 1, source_shape[0] - 1) * source_shape[1] + left, _i105_np.minimum(top + 1, source_shape[0] - 1) * source_shape[1] + _i105_np.minimum(left + 1, source_shape[1] - 1)), axis=-1)
-    expected_weights = _i105_np.stack(((1 - fraction_z) * (1 - fraction_x), (1 - fraction_z) * fraction_x, fraction_z * (1 - fraction_x), fraction_z * fraction_x), axis=-1)
-    if not _i105_np.array_equal(indices, expected_indices) or not _i105_np.allclose(weights, expected_weights, atol=1e-10, rtol=0):
+    expected_indices = np.stack((top * source_shape[1] + left, top * source_shape[1] + np.minimum(left + 1, source_shape[1] - 1), np.minimum(top + 1, source_shape[0] - 1) * source_shape[1] + left, np.minimum(top + 1, source_shape[0] - 1) * source_shape[1] + np.minimum(left + 1, source_shape[1] - 1)), axis=-1)
+    expected_weights = np.stack(((1 - fraction_z) * (1 - fraction_x), (1 - fraction_z) * fraction_x, fraction_z * (1 - fraction_x), fraction_z * fraction_x), axis=-1)
+    if not np.array_equal(indices, expected_indices) or not np.allclose(weights, expected_weights, atol=1e-10, rtol=0):
         raise ValueError('saved contributors are not original local bilinear support')
 
 def _static_proof(proof, support):
-    from terrain_pipeline.artifacts.contracts import array_hash as _i105_array_hash
-    from terrain_pipeline.artifacts.contracts import digest as _i105_digest
+    from terrain_pipeline.artifacts.contracts import array_hash
+    from terrain_pipeline.artifacts.contracts import digest
     if _fingerprint({key: value for key, value in proof.items() if key != 'identity_sha256'}) != proof['identity_sha256']:
         raise ValueError('saved recovery source hash mismatch')
     if proof['status'] != 'accepted' or proof['accepted'] is not True or (not proof['attempts']) or (proof['attempts'][-1]['accepted'] is not True) or (proof['selected_method'] != proof['attempts'][-1]['method']) or any(proof['attempts'][-1]['failures'].values()):
         raise ValueError('saved source is not accepted recovery')
     original_local, original_total = _plan_proof(proof['inputs']['plan'])
     final_local, final_total = _plan_proof(proof['final_plan'])
-    if not _i105_np.allclose(original_local, final_local, atol=1e-08, rtol=0) or not _i105_math.isclose(original_total, final_total, abs_tol=1e-08, rel_tol=0):
+    if not np.allclose(original_local, final_local, atol=1e-08, rtol=0) or not math.isclose(original_total, final_total, abs_tol=1e-08, rel_tol=0):
         raise ValueError('saved source changes local/outlet Q')
     surface = proof['surface']
     validate_surface_network(surface)
     params = _surface_network_consumer_identity(surface)
-    if surface['status'] != 'prepared' or surface['summary']['publishable'] is not True or any(surface['summary']['budget_failures'].values()) or any(surface['summary']['joint_blockers'].values()) or (params['plan_sha256'] != proof['final_plan']['identity_sha256']) or (params['summary_sha256'] != _i105_digest(surface['summary'])) or (params['output_sha256'] != _i105_digest({name: _i105_array_hash(array) for name, array in surface['arrays'].items()})) or any((params[name] != value for name, value in proof['inputs']['budget'].items())):
+    if surface['status'] != 'prepared' or surface['summary']['publishable'] is not True or any(surface['summary']['budget_failures'].values()) or any(surface['summary']['joint_blockers'].values()) or (params['plan_sha256'] != proof['final_plan']['identity_sha256']) or (params['summary_sha256'] != digest(surface['summary'])) or (params['output_sha256'] != digest({name: array_hash(array) for name, array in surface['arrays'].items()})) or any((params[name] != value for name, value in proof['inputs']['budget'].items())):
         raise ValueError('saved source surface acceptance/budget identity differs')
     arrays = _payload(proof)
     shape = tuple(proof['inputs']['fine']['shape_zx'])
     original = proof['inputs']['plan']
     fine = proof['inputs']['fine']
-    target_x = _i105_np.tile(fine['origin_x_m'] + _i105_np.arange(shape[1]) * fine['spacing_x_m'], shape[0])
-    target_z = _i105_np.repeat(fine['origin_z_m'] + _i105_np.arange(shape[0]) * fine['spacing_z_m'], shape[1])
+    target_x = np.tile(fine['origin_x_m'] + np.arange(shape[1]) * fine['spacing_x_m'], shape[0])
+    target_z = np.repeat(fine['origin_z_m'] + np.arange(shape[0]) * fine['spacing_z_m'], shape[1])
     _support_check(support['indices'], support['weights'], original['arrays']['source_height_m'].shape, target_x, target_z, original['identity']['parameters'])
     supported_h0 = (original['arrays']['source_height_m'].ravel()[support['indices']] * support['weights']).sum(axis=1)
-    if not _i105_np.allclose(supported_h0, arrays['source_surface_m'].ravel(), atol=1e-08, rtol=0):
+    if not np.allclose(supported_h0, arrays['source_surface_m'].ravel(), atol=1e-08, rtol=0):
         raise ValueError('saved H0 lacks original source support')
     for name in ('source_surface_m', 'valley_surface_m', 'final_surface_m', 'water_surface_m'):
-        if arrays[name].shape != shape or not _i105_np.isfinite(arrays[name]).all():
+        if arrays[name].shape != shape or not np.isfinite(arrays[name]).all():
             raise ValueError('invalid saved fine source geometry')
     for name in ('domain_mask', 'protected_mask', 'legal_outlet_mask'):
-        if arrays[name].dtype != bool or not _i105_np.array_equal(arrays[name], fine[name]):
+        if arrays[name].dtype != bool or not np.array_equal(arrays[name], fine[name]):
             raise ValueError('saved source masks differ from original constraints')
     for name, difference in (('valley_cut_m', arrays['source_surface_m'] - arrays['valley_surface_m']), ('bed_cut_m', arrays['valley_surface_m'] - arrays['final_surface_m']), ('total_cut_m', arrays['source_surface_m'] - arrays['final_surface_m'])):
-        if _i105_np.any(difference < -1e-08) or not _i105_np.allclose(arrays[name], difference, atol=1e-08, rtol=0):
+        if np.any(difference < -1e-08) or not np.allclose(arrays[name], difference, atol=1e-08, rtol=0):
             raise ValueError('saved source H0/H2/cuts disagree')
     wet, protected = (arrays['wet_mask'], arrays['protected_mask'])
-    if wet.dtype != bool or wet.shape != shape or (not wet.any()) or _i105_np.any(wet & (~arrays['domain_mask'] | protected)) or _i105_np.any(arrays['water_surface_m'][wet] <= arrays['final_surface_m'][wet]) or _i105_np.any(arrays['water_surface_m'][~wet] != 0) or _i105_np.any((arrays['total_cut_m'] > 1e-08) & (~arrays['domain_mask'] | protected)):
+    if wet.dtype != bool or wet.shape != shape or (not wet.any()) or np.any(wet & (~arrays['domain_mask'] | protected)) or np.any(arrays['water_surface_m'][wet] <= arrays['final_surface_m'][wet]) or np.any(arrays['water_surface_m'][~wet] != 0) or np.any((arrays['total_cut_m'] > 1e-08) & (~arrays['domain_mask'] | protected)):
         raise ValueError('saved source actual wet/protection invalid')
     for name in ('disconnected_seed_mask', 'boundary_contact_mask', 'reach_limited_mask'):
-        if surface['arrays'][name].dtype != bool or _i105_np.any(surface['arrays'][name]):
+        if surface['arrays'][name].dtype != bool or np.any(surface['arrays'][name]):
             raise ValueError('saved source retains failed inundation')
     ledger, valley = (proof['fine_ledger'], proof['valley'])
     if (ledger is None) != (valley is None):
         raise ValueError('saved valley requires cumulative fine ledger')
     if ledger is not None:
         ledger_params, valley_params = (_surface_network_consumer_identity(ledger), _surface_network_consumer_identity(valley))
-        if ledger['status'] != 'prepared' or any(ledger['summary']['failures'].values()) or valley['summary']['geometry_feasible'] is not True or any(valley['summary']['failures'].values()) or (ledger_params['surface_identity_sha256'] != surface['identity_sha256']) or (ledger_params['valley_identity_sha256'] != valley['identity_sha256']) or (ledger_params['summary_sha256'] != _i105_digest(ledger['summary'])) or (ledger_params['arrays_sha256'] != _i105_digest({name: _i105_array_hash(array) for name, array in ledger['arrays'].items()})) or (valley_params['replanned_sha256'] != proof['final_plan']['identity_sha256']) or (valley_params['summary_sha256'] != _i105_digest(valley['summary'])) or (valley_params['arrays_sha256'] != _i105_digest({name: {'sha256': _i105_array_hash(array), 'shape': list(array.shape), 'dtype': array.dtype.str} for name, array in sorted(valley['arrays'].items())})) or any((valley_params[name] != value or ledger_params[name] != value for name, value in proof['inputs']['valley_recipe'].items())):
+        if ledger['status'] != 'prepared' or any(ledger['summary']['failures'].values()) or valley['summary']['geometry_feasible'] is not True or any(valley['summary']['failures'].values()) or (ledger_params['surface_identity_sha256'] != surface['identity_sha256']) or (ledger_params['valley_identity_sha256'] != valley['identity_sha256']) or (ledger_params['summary_sha256'] != digest(ledger['summary'])) or (ledger_params['arrays_sha256'] != digest({name: array_hash(array) for name, array in ledger['arrays'].items()})) or (valley_params['replanned_sha256'] != proof['final_plan']['identity_sha256']) or (valley_params['summary_sha256'] != digest(valley['summary'])) or (valley_params['arrays_sha256'] != digest({name: {'sha256': array_hash(array), 'shape': list(array.shape), 'dtype': array.dtype.str} for name, array in sorted(valley['arrays'].items())})) or any((valley_params[name] != value or ledger_params[name] != value for name, value in proof['inputs']['valley_recipe'].items())):
             raise ValueError('saved valley/ledger proof inconsistent')
         for name in ('source_surface_m', 'valley_surface_m', 'final_surface_m', 'valley_cut_m', 'bed_cut_m', 'total_cut_m'):
-            if not _i105_np.allclose(ledger['arrays'][name], arrays[name], atol=1e-08, rtol=0):
+            if not np.allclose(ledger['arrays'][name], arrays[name], atol=1e-08, rtol=0):
                 raise ValueError('saved cumulative ledger source disagrees')
     active = arrays['active_mask']
     positions = arrays['world_xz_m']
-    columns = _i105_np.rint((positions[:, 0] - fine['origin_x_m']) / fine['spacing_x_m']).astype(int)
-    rows = _i105_np.rint((positions[:, 1] - fine['origin_z_m']) / fine['spacing_z_m']).astype(int)
-    if not _i105_np.all(wet[rows[active], columns[active]]) or not _i105_np.all(arrays['legal_outlet_mask'][rows[active & arrays['outlet_mask']], columns[active & arrays['outlet_mask']]]) or (not _i105_np.allclose(arrays['final_surface_m'][rows[active], columns[active]], proof['final_plan']['arrays']['bounded_bed_m'].ravel()[active], atol=proof['inputs']['budget']['bed_match_tolerance_m'], rtol=0)):
+    columns = np.rint((positions[:, 0] - fine['origin_x_m']) / fine['spacing_x_m']).astype(int)
+    rows = np.rint((positions[:, 1] - fine['origin_z_m']) / fine['spacing_z_m']).astype(int)
+    if not np.all(wet[rows[active], columns[active]]) or not np.all(arrays['legal_outlet_mask'][rows[active & arrays['outlet_mask']], columns[active & arrays['outlet_mask']]]) or (not np.allclose(arrays['final_surface_m'][rows[active], columns[active]], proof['final_plan']['arrays']['bounded_bed_m'].ravel()[active], atol=proof['inputs']['budget']['bed_match_tolerance_m'], rtol=0)):
         raise ValueError('saved graph bed/actual wet/terminal support disagrees')
     _static_geometry(proof, arrays, support, rows, columns)
     return arrays
@@ -2932,46 +2787,46 @@ def _static_geometry(proof, arrays, support, rows, columns):
     original, final = (inputs['plan'], proof['final_plan'])
     weights = support['weights']
     h1 = (final['arrays']['source_height_m'].ravel()[support['indices']] * weights).sum(axis=1)
-    if not _i105_np.allclose(h1, arrays['valley_surface_m'].ravel(), atol=1e-08, rtol=0):
+    if not np.allclose(h1, arrays['valley_surface_m'].ravel(), atol=1e-08, rtol=0):
         raise ValueError('saved H1 does not match final plan source support')
     if proof['valley'] is None:
-        if not _i105_np.array_equal(original['arrays']['source_height_m'], final['arrays']['source_height_m']):
+        if not np.array_equal(original['arrays']['source_height_m'], final['arrays']['source_height_m']):
             raise ValueError('non-valley source changed H0')
     else:
         valley = proof['valley']['arrays']
-        if not _i105_np.array_equal(valley['source_height_m'], original['arrays']['source_height_m']) or not _i105_np.array_equal(valley['valley_surface_m'], final['arrays']['source_height_m']):
+        if not np.array_equal(valley['source_height_m'], original['arrays']['source_height_m']) or not np.array_equal(valley['valley_surface_m'], final['arrays']['source_height_m']):
             raise ValueError('saved valley H0/H1 source chain differs')
     active, receiver = (arrays['active_mask'], arrays['receiver'])
     wet, water = (arrays['wet_mask'], arrays['water_surface_m'])
     domain, protected = (arrays['domain_mask'], arrays['protected_mask'])
-    if not _i105_np.array_equal(domain[rows, columns], inputs['coarse_domain'].ravel()) or not _i105_np.array_equal(protected[rows, columns], inputs['coarse_protected'].ravel()) or _i105_np.any(active & (~inputs['coarse_domain'].ravel() | inputs['coarse_protected'].ravel())):
+    if not np.array_equal(domain[rows, columns], inputs['coarse_domain'].ravel()) or not np.array_equal(protected[rows, columns], inputs['coarse_protected'].ravel()) or np.any(active & (~inputs['coarse_domain'].ravel() | inputs['coarse_protected'].ravel())):
         raise ValueError('saved graph masks differ from fine constraints')
-    if not _i105_np.array_equal(original['arrays']['channel_mask'] & original['arrays']['outlet_mask'], final['arrays']['channel_mask'] & final['arrays']['outlet_mask']):
+    if not np.array_equal(original['arrays']['channel_mask'] & original['arrays']['outlet_mask'], final['arrays']['channel_mask'] & final['arrays']['outlet_mask']):
         raise ValueError('saved active terminal graph changed')
     for recipe_name in ('budget', 'stage_recipe', 'valley_recipe', 'inundation_recipe', 'section_recipe'):
-        if any((isinstance(value, bool) or not isinstance(value, (int, float)) or (not _i105_math.isfinite(value)) or (value < 0) for value in inputs[recipe_name].values())):
+        if any((isinstance(value, bool) or not isinstance(value, (int, float)) or (not math.isfinite(value)) or (value < 0) for value in inputs[recipe_name].values())):
             raise ValueError('invalid original numeric recipe')
     min_depth, max_depth = (inputs['stage_recipe']['min_clearance_m'], inputs['stage_recipe']['max_depth_m'])
     stage = arrays['node_stage_m']
     plan_arrays, plan_params = (final['arrays'], final['identity']['parameters'])
-    if not _i105_np.array_equal(plan_arrays['channel_mask'], plan_arrays['discharge_m3_s'] >= plan_params['start_discharge_m3_s']) or not _i105_np.array_equal(plan_arrays['outlet_mask'].ravel(), receiver < 0):
+    if not np.array_equal(plan_arrays['channel_mask'], plan_arrays['discharge_m3_s'] >= plan_params['start_discharge_m3_s']) or not np.array_equal(plan_arrays['outlet_mask'].ravel(), receiver < 0):
         raise ValueError('saved graph channel/terminal masks differ from Q/topology')
     for name, reference, exponent, minimum, maximum in (('nominal_width_m', 'reference_width_m', 'width_exponent', 'min_width_m', 'max_width_m'), ('nominal_depth_m', 'reference_depth_m', 'depth_exponent', 'min_depth_m', 'max_depth_m')):
-        expected = _i105_np.clip(plan_params[reference] * (arrays['discharge_m3_s'][active] / plan_params['reference_discharge_m3_s']) ** plan_params[exponent], plan_params[minimum], plan_params[maximum])
-        if not _i105_np.allclose(plan_arrays[name].ravel()[active], expected, atol=1e-08, rtol=0):
+        expected = np.clip(plan_params[reference] * (arrays['discharge_m3_s'][active] / plan_params['reference_discharge_m3_s']) ** plan_params[exponent], plan_params[minimum], plan_params[maximum])
+        if not np.allclose(plan_arrays[name].ravel()[active], expected, atol=1e-08, rtol=0):
             raise ValueError('saved nominal section differs from graph Q recipe')
     bed = plan_arrays['bounded_bed_m'].ravel()
-    preferred = bed + _i105_np.maximum(plan_arrays['nominal_depth_m'].ravel(), min_depth)
-    terminals = _i105_np.flatnonzero(active & arrays['outlet_mask'])
-    if not _i105_np.allclose(stage[terminals], inputs['outlet_stage_m'], atol=1e-08, rtol=0):
+    preferred = bed + np.maximum(plan_arrays['nominal_depth_m'].ravel(), min_depth)
+    terminals = np.flatnonzero(active & arrays['outlet_mask'])
+    if not np.allclose(stage[terminals], inputs['outlet_stage_m'], atol=1e-08, rtol=0):
         raise ValueError('saved terminal stage differs from original boundary')
-    if _i105_np.any(stage[active] - bed[active] < min_depth - 1e-09) or _i105_np.any(stage[active] - bed[active] > max_depth + 1e-09) or _i105_np.any(stage[active] > preferred[active] + inputs['stage_recipe']['max_lift_above_nominal_m'] + 1e-09):
+    if np.any(stage[active] - bed[active] < min_depth - 1e-09) or np.any(stage[active] - bed[active] > max_depth + 1e-09) or np.any(stage[active] > preferred[active] + inputs['stage_recipe']['max_lift_above_nominal_m'] + 1e-09):
         raise ValueError('saved stage depth/lift differs from original recipe')
-    for donor in _i105_np.flatnonzero(active & (receiver >= 0)):
+    for donor in np.flatnonzero(active & (receiver >= 0)):
         target = int(receiver[donor])
         if not active[target]:
             raise ValueError('active graph edge leaves delivered channel')
-        distance = float(_i105_np.linalg.norm(arrays['world_xz_m'][donor] - arrays['world_xz_m'][target]))
+        distance = float(np.linalg.norm(arrays['world_xz_m'][donor] - arrays['world_xz_m'][target]))
         expected_stage = max(preferred[donor], stage[target] + inputs['stage_recipe']['min_stage_slope_m_per_m'] * distance)
         if abs(stage[donor] - expected_stage) > 1e-08:
             raise ValueError('saved source stage violates original static stage equation')
@@ -2986,14 +2841,14 @@ def _static_geometry(proof, arrays, support, rows, columns):
             if not wet[row, column] or stage_here - bed_here < min_depth - 1e-09 or stage_here - bed_here > max_depth + 1e-09 or (previous_bed is not None and bed_here > previous_bed + 1e-09):
                 raise ValueError('saved channel edge dry/blocked/reverse or depth budget exceeded')
             previous_bed = bed_here
-    boundary = _i105_np.zeros(shape, bool)
+    boundary = np.zeros(shape, bool)
     boundary[[0, -1], :] = True
     boundary[:, [0, -1]] = True
     legal = arrays['legal_outlet_mask']
-    if _i105_np.any(wet & boundary & ~legal) or _i105_np.any(legal & (~domain | protected)):
+    if np.any(wet & boundary & ~legal) or np.any(legal & (~domain | protected)):
         raise ValueError('saved wet boundary lacks legal outlet support')
-    reached = _i105_np.zeros(shape, bool)
-    stack = list(map(tuple, _i105_np.argwhere(wet & legal)))
+    reached = np.zeros(shape, bool)
+    stack = list(map(tuple, np.argwhere(wet & legal)))
     for row, column in stack:
         reached[row, column] = True
     while stack:
@@ -3002,14 +2857,14 @@ def _static_geometry(proof, arrays, support, rows, columns):
             if 0 <= next_row < shape[0] and 0 <= next_column < shape[1] and wet[next_row, next_column] and (not reached[next_row, next_column]):
                 reached[next_row, next_column] = True
                 stack.append((next_row, next_column))
-    if not _i105_np.array_equal(reached, wet):
+    if not np.array_equal(reached, wet):
         raise ValueError('saved actual wet water disconnected from legal terminals')
     threshold = max(0.5, inputs['inundation_recipe']['min_water_depth_m'] * 10)
-    for before, after in ((_i105_np.s_[:-1, :], _i105_np.s_[1:, :]), (_i105_np.s_[:, :-1], _i105_np.s_[:, 1:])):
+    for before, after in ((np.s_[:-1, :], np.s_[1:, :]), (np.s_[:, :-1], np.s_[:, 1:])):
         adjacent = wet[before] & wet[after]
-        if _i105_np.any(adjacent & (_i105_np.abs(water[before] - water[after]) > threshold + 1e-09)):
+        if np.any(adjacent & (np.abs(water[before] - water[after]) > threshold + 1e-09)):
             raise ValueError('saved actual wet stage transition exceeds source gate')
-    quadrature = _i105_np.ones(shape)
+    quadrature = np.ones(shape)
     quadrature[[0, -1], :] *= 0.5
     quadrature[:, [0, -1]] *= 0.5
     cell_area = fine['spacing_x_m'] * fine['spacing_z_m']
@@ -3017,24 +2872,24 @@ def _static_geometry(proof, arrays, support, rows, columns):
     bed_cut, valley_cut, total_cut = (arrays[name] for name in ('bed_cut_m', 'valley_cut_m', 'total_cut_m'))
 
     def area(cut):
-        return float(_i105_np.sum((cut > 1e-09) * quadrature) * cell_area)
+        return float(np.sum((cut > 1e-09) * quadrature) * cell_area)
 
     def volume(cut):
-        return float(_i105_np.sum(cut * quadrature) * cell_area)
-    if _i105_np.any(bed_cut > budget['max_bed_cut_m'] + 1e-09) or area(bed_cut) > budget['max_area_m2'] + 1e-09 or volume(bed_cut) > budget['max_cut_volume_m3'] + 1e-09:
+        return float(np.sum(cut * quadrature) * cell_area)
+    if np.any(bed_cut > budget['max_bed_cut_m'] + 1e-09) or area(bed_cut) > budget['max_area_m2'] + 1e-09 or volume(bed_cut) > budget['max_cut_volume_m3'] + 1e-09:
         raise ValueError('saved actual bed exceeds original budget')
     if proof['valley'] is not None:
         recipe = inputs['valley_recipe']
-        if _i105_np.any(valley_cut > recipe['max_valley_depth_m'] + 1e-09) or area(valley_cut) > recipe['max_valley_area_m2'] + 1e-09 or volume(valley_cut) > recipe['max_valley_volume_m3'] + 1e-09 or (area(total_cut) > recipe['max_total_cut_area_m2'] + 1e-09) or (volume(total_cut) > recipe['max_total_cut_volume_m3'] + 1e-09):
+        if np.any(valley_cut > recipe['max_valley_depth_m'] + 1e-09) or area(valley_cut) > recipe['max_valley_area_m2'] + 1e-09 or volume(valley_cut) > recipe['max_valley_volume_m3'] + 1e-09 or (area(total_cut) > recipe['max_total_cut_area_m2'] + 1e-09) or (volume(total_cut) > recipe['max_total_cut_volume_m3'] + 1e-09):
             raise ValueError('saved cumulative fine ledger exceeds original budget')
-    if _i105_np.any(bed_cut > inputs['section_recipe']['max_local_cut_m'] + 1e-09):
+    if np.any(bed_cut > inputs['section_recipe']['max_local_cut_m'] + 1e-09):
         raise ValueError('saved source exceeds original local section budget')
     _static_water_support(proof, arrays)
 
 def _static_water_support(proof, arrays):
     """Algebraic source-stage support at saved cells, not an inundation replay."""
     fine, inputs = (proof['inputs']['fine'], proof['inputs'])
-    donors = _i105_np.flatnonzero(arrays['active_mask'] & (arrays['receiver'] >= 0))
+    donors = np.flatnonzero(arrays['active_mask'] & (arrays['receiver'] >= 0))
     targets = arrays['receiver'][donors]
     starts, ends = (arrays['world_xz_m'][donors], arrays['world_xz_m'][targets])
     vectors = ends - starts
@@ -3047,9 +2902,9 @@ def _static_water_support(proof, arrays):
         raise ValueError('accepted wet source lacks supporting graph edges')
     for row in range(shape[0]):
         for column in range(shape[1]):
-            position = _i105_np.array([fine['origin_x_m'] + column * fine['spacing_x_m'], fine['origin_z_m'] + row * fine['spacing_z_m']])
-            fractions = _i105_np.clip(((position - starts) * vectors).sum(axis=1) / length_squared, 0.0, 1.0)
-            distances = _i105_np.linalg.norm(position - starts - fractions[:, None] * vectors, axis=1)
+            position = np.array([fine['origin_x_m'] + column * fine['spacing_x_m'], fine['origin_z_m'] + row * fine['spacing_z_m']])
+            fractions = np.clip(((position - starts) * vectors).sum(axis=1) / length_squared, 0.0, 1.0)
+            distances = np.linalg.norm(position - starts - fractions[:, None] * vectors, axis=1)
             nearest = 0
             for index in range(1, len(donors)):
                 if distances[index] < distances[nearest] - 1e-09:
@@ -3057,7 +2912,7 @@ def _static_water_support(proof, arrays):
             local_stages = stages[donors] * (1 - fractions) + stages[targets] * fractions
             radius = (width[donors] * (1 - fractions) + width[targets] * fractions) / 2
             stage_here = local_stages[nearest]
-            seed = bool(_i105_np.any(distances <= _i105_np.maximum(radius / 2, min(fine['spacing_x_m'], fine['spacing_z_m']) / 2))) and stage_here > arrays['final_surface_m'][row, column] + inputs['inundation_recipe']['min_water_depth_m'] and arrays['domain_mask'][row, column] and (not arrays['protected_mask'][row, column])
+            seed = bool(np.any(distances <= np.maximum(radius / 2, min(fine['spacing_x_m'], fine['spacing_z_m']) / 2))) and stage_here > arrays['final_surface_m'][row, column] + inputs['inundation_recipe']['min_water_depth_m'] and arrays['domain_mask'][row, column] and (not arrays['protected_mask'][row, column])
             if bool(saved_seeds[row, column]) != bool(seed):
                 raise ValueError('saved channel seed differs from actual graph/section/stage support')
             if arrays['wet_mask'][row, column] and (abs(arrays['water_surface_m'][row, column] - stage_here) > 1e-08 or stage_here <= arrays['final_surface_m'][row, column] + inputs['inundation_recipe']['min_water_depth_m'] or (not seed and distances[nearest] > inputs['inundation_recipe']['max_lateral_reach_m'] + 1e-09)):
@@ -3080,7 +2935,7 @@ def validate_fine_mosaic(result, *, allow_unprepared=False):
         resources = MosaicResources(**record['resources'])
         if _surface_fine_mosaic_size(result) > resources.max_retained_bytes:
             raise ValueError('saved mosaic retained resource limit')
-        cell_count = _i105_math.prod(record['grid']['shape_cells_zx'])
+        cell_count = math.prod(record['grid']['shape_cells_zx'])
         if _surface_fine_mosaic_size(result) + cell_count * 640 > resources.max_working_bytes:
             raise ValueError('saved mosaic working resource limit')
         if not 0 < len(record['sources']) <= 128 or set(record['proofs']) != set(record['proof_h0_support']):
@@ -3100,7 +2955,7 @@ def validate_fine_mosaic(result, *, allow_unprepared=False):
             for name in ('unknown_mask', 'protected_mask'):
                 if source[name].dtype != bool or source[name].shape != shape:
                     raise ValueError('saved source support mask invalid')
-            if _i105_np.any(arrays['protected_mask'] & ~source['protected_mask']):
+            if np.any(arrays['protected_mask'] & ~source['protected_mask']):
                 raise ValueError('saved source removes protection')
             top, bottom, left, right = source['window_zx']
             if any((type(value) is not int for value in source['window_zx'])) or not 0 <= top < bottom <= shape[0] or (not 0 <= left < right <= shape[1]) or (bottom - top < 2) or (right - left < 2):
@@ -3108,10 +2963,10 @@ def validate_fine_mosaic(result, *, allow_unprepared=False):
         _validate_coverage(record, resources)
         owner = record['cell_owner']
         if record['status'] == 'diagnostic':
-            if not allow_unprepared or not _i105_np.any(owner < 0) or record['missing_cell_count'] != int((owner < 0).sum()) or (record['failures'] != ['coverage_gap_without_validated_source']) or ('nodes' in record):
+            if not allow_unprepared or not np.any(owner < 0) or record['missing_cell_count'] != int((owner < 0).sum()) or (record['failures'] != ['coverage_gap_without_validated_source']) or ('nodes' in record):
                 raise ValueError('unprepared gap diagnostic cannot be published as mosaic')
             return True
-        if record['status'] != 'prepared' or record['failures'] or _i105_np.any(owner < 0):
+        if record['status'] != 'prepared' or record['failures'] or np.any(owner < 0):
             raise ValueError('only completely covered bbox cells are prepared')
         _validate_mesh(record, payloads)
         return True
@@ -3121,13 +2976,13 @@ def validate_fine_mosaic(result, *, allow_unprepared=False):
 def _validate_coverage(record, resources):
     grid, owner = (record['grid'], record['cell_owner'])
     rows, columns = grid['shape_cells_zx']
-    if type(rows) is not int or type(columns) is not int or rows <= 0 or (columns <= 0) or (rows * columns > resources.max_cells) or (owner.dtype != _i105_np.dtype('int64')) or (owner.shape != (rows, columns)) or _i105_np.any(owner < -1) or _i105_np.any(owner >= len(record['sources'])):
+    if type(rows) is not int or type(columns) is not int or rows <= 0 or (columns <= 0) or (rows * columns > resources.max_cells) or (owner.dtype != np.dtype('int64')) or (owner.shape != (rows, columns)) or np.any(owner < -1) or np.any(owner >= len(record['sources'])):
         raise ValueError('saved cell ownership shape/range invalid')
     bbox = grid['bbox_xz_m']
     fine_grids = [record['proofs'][source['proof_sha256']]['inputs']['fine'] for source in record['sources']]
     for axis, count, first, last in (('x', columns, bbox[0], bbox[1]), ('z', rows, bbox[2], bbox[3])):
         spacing = grid['spacing_' + axis + '_m']
-        if spacing != min((fine['spacing_' + axis + '_m'] for fine in fine_grids)) or grid['origin_' + axis + '_m'] != first or (not _i105_math.isclose(first + spacing * count, last, abs_tol=1e-08, rel_tol=0)):
+        if spacing != min((fine['spacing_' + axis + '_m'] for fine in fine_grids)) or grid['origin_' + axis + '_m'] != first or (not math.isclose(first + spacing * count, last, abs_tol=1e-08, rel_tol=0)):
             raise ValueError('saved grid is not common finest refinement')
     if grid['coordinate_system'] != 'metric-xz-m':
         raise ValueError('invalid saved coordinate system')
@@ -3141,7 +2996,7 @@ def _validate_coverage(record, resources):
                 grid_top = (fine['origin_z_m'] + top * fine['spacing_z_m'] - bbox[2]) / grid['spacing_z_m']
                 grid_bottom = (fine['origin_z_m'] + (bottom - 1) * fine['spacing_z_m'] - bbox[2]) / grid['spacing_z_m']
                 for value in (grid_left, grid_right, grid_top, grid_bottom, fine['spacing_x_m'] / grid['spacing_x_m'], fine['spacing_z_m'] / grid['spacing_z_m']):
-                    if not _i105_math.isclose(value, round(value), abs_tol=1e-08, rel_tol=0):
+                    if not math.isclose(value, round(value), abs_tol=1e-08, rel_tol=0):
                         raise ValueError('saved source precision/origin not integer aligned')
                 if round(grid_top) <= row < round(grid_bottom) and round(grid_left) <= column < round(grid_right):
                     matches.append(source_id)
@@ -3156,31 +3011,31 @@ def _validate_mesh(record, payloads):
     if set(nodes) != {'x_m', 'z_m', 'h0_m', 'h2_m', 'wet_mask', 'water_surface_m', 'protected_mask'}:
         raise ValueError('saved node fields invalid')
     for name, array in nodes.items():
-        dtype = bool if name.endswith('mask') else _i105_np.dtype('float64')
-        if array.dtype != dtype or array.shape != (node_count,) or (not _i105_np.isfinite(array).all()):
+        dtype = bool if name.endswith('mask') else np.dtype('float64')
+        if array.dtype != dtype or array.shape != (node_count,) or (not np.isfinite(array).all()):
             raise ValueError('saved node geometry shape/dtype invalid')
-    node_ids = _i105_np.arange(node_count)
-    if not _i105_np.allclose(nodes['x_m'], grid['origin_x_m'] + node_ids % (columns + 1) * grid['spacing_x_m'], atol=1e-08, rtol=0) or not _i105_np.allclose(nodes['z_m'], grid['origin_z_m'] + node_ids // (columns + 1) * grid['spacing_z_m'], atol=1e-08, rtol=0):
+    node_ids = np.arange(node_count)
+    if not np.allclose(nodes['x_m'], grid['origin_x_m'] + node_ids % (columns + 1) * grid['spacing_x_m'], atol=1e-08, rtol=0) or not np.allclose(nodes['z_m'], grid['origin_z_m'] + node_ids // (columns + 1) * grid['spacing_z_m'], atol=1e-08, rtol=0):
         raise ValueError('saved shared coordinates not unique/aligned')
-    if cells.dtype != _i105_np.dtype('int64') or cells.shape != (count, 4) or triangles.dtype != _i105_np.dtype('int64') or (triangles.shape != (count * 2, 3)):
+    if cells.dtype != np.dtype('int64') or cells.shape != (count, 4) or triangles.dtype != np.dtype('int64') or (triangles.shape != (count * 2, 3)):
         raise ValueError('saved topology shape/dtype invalid')
     for cell_id, cell in enumerate(cells):
         top_left = cell_id // columns * (columns + 1) + cell_id % columns
-        if tuple(cell) != (top_left, top_left + 1, top_left + columns + 2, top_left + columns + 1) or not _i105_np.array_equal(triangles[2 * cell_id], cell[[0, 1, 2]]) or (not _i105_np.array_equal(triangles[2 * cell_id + 1], cell[[0, 2, 3]])):
+        if tuple(cell) != (top_left, top_left + 1, top_left + columns + 2, top_left + columns + 1) or not np.array_equal(triangles[2 * cell_id], cell[[0, 1, 2]]) or (not np.array_equal(triangles[2 * cell_id + 1], cell[[0, 2, 3]])):
             raise ValueError('saved cell/triangle connectivity not continuous unique tessellation')
     contributors = record['contributors']
     indices, weights = (contributors['indices'], contributors['weights'])
-    if indices.shape != (count, 4, 4) or weights.shape != indices.shape or contributors['source_cell_zx'].shape != (count, 2) or (contributors['source_cell_zx'].dtype != _i105_np.dtype('int64')):
+    if indices.shape != (count, 4, 4) or weights.shape != indices.shape or contributors['source_cell_zx'].shape != (count, 2) or (contributors['source_cell_zx'].dtype != np.dtype('int64')):
         raise ValueError('saved cell contributor shape invalid')
     for source_id, source in enumerate(record['sources']):
-        selection = _i105_np.flatnonzero(record['cell_owner'].ravel() == source_id)
+        selection = np.flatnonzero(record['cell_owner'].ravel() == source_id)
         fine = record['proofs'][source['proof_sha256']]['inputs']['fine']
         arrays = payloads[source['proof_sha256']]
         selected_cells = cells[selection]
         _support_check(indices[selection], weights[selection], tuple(fine['shape_zx']), nodes['x_m'][selected_cells], nodes['z_m'][selected_cells], fine)
         for cell_id in selection:
             first = cells[cell_id, 0]
-            source_cell = (_i105_math.floor((nodes['z_m'][first] - fine['origin_z_m']) / fine['spacing_z_m'] + 1e-10), _i105_math.floor((nodes['x_m'][first] - fine['origin_x_m']) / fine['spacing_x_m'] + 1e-10))
+            source_cell = (math.floor((nodes['z_m'][first] - fine['origin_z_m']) / fine['spacing_z_m'] + 1e-10), math.floor((nodes['x_m'][first] - fine['origin_x_m']) / fine['spacing_x_m'] + 1e-10))
             if tuple(contributors['source_cell_zx'][cell_id]) != source_cell:
                 raise ValueError('saved source cell reference disagrees')
             for corner_id, node_id in enumerate(cells[cell_id]):
@@ -3190,7 +3045,7 @@ def _validate_mesh(record, payloads):
                     if isinstance(value, bool) and actual != value or (not isinstance(value, bool) and abs(actual - value) > record['seam_tolerance_m']):
                         raise ValueError('saved node disagrees with source H0/H2/actual wet support')
     wet_cells = nodes['wet_mask'][cells].all(axis=1)
-    if record['wet_cells'].dtype != bool or not _i105_np.array_equal(wet_cells, record['wet_cells']):
+    if record['wet_cells'].dtype != bool or not np.array_equal(wet_cells, record['wet_cells']):
         raise ValueError('saved actual wet cells disagree')
     q_records, q_summary = _q_cut(record, payloads)
     if _identity(q_records) != _identity(record['q_cuts']) or _identity(_integrals(grid, record, q_summary)) != _identity(record['summary']):
@@ -3200,8 +3055,8 @@ def query_fine_mosaic(result, node_ids=None):
     validate_fine_mosaic(result)
     if node_ids is None:
         return _freeze(result['nodes'])
-    selection = _i105_np.asarray(node_ids)
-    if selection.dtype.kind not in 'iu' or selection.ndim != 1 or _i105_np.any(selection < 0) or _i105_np.any(selection >= len(result['nodes']['x_m'])):
+    selection = np.asarray(node_ids)
+    if selection.dtype.kind not in 'iu' or selection.ndim != 1 or np.any(selection < 0) or np.any(selection >= len(result['nodes']['x_m'])):
         raise ValueError('invalid query node ids')
     return _freeze({name: array[selection] for name, array in result['nodes'].items()})
 
@@ -3222,7 +3077,7 @@ def _preflight_archive(archive):
     if not entries or len(entries) > 20000 or len(names) != len(set(names)) or (sum((entry.file_size for entry in entries)) > SURFACE_FINE_MOSAIC_MAX_BYTES) or ('manifest.json' not in names):
         raise ValueError('duplicate/oversized/incomplete mosaic ZIP')
     for entry in entries:
-        if entry.flag_bits & 1 or entry.compress_type not in (_i105_zipfile.ZIP_STORED, _i105_zipfile.ZIP_DEFLATED):
+        if entry.flag_bits & 1 or entry.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
             raise ValueError('invalid encrypted/compressed ZIP member')
         if entry.filename == 'manifest.json':
             if entry.file_size > 4 * 1024 * 1024:
@@ -3231,61 +3086,61 @@ def _preflight_archive(archive):
         if not entry.filename.startswith('array_') or not entry.filename.endswith('.npy') or '/' in entry.filename or ('\\' in entry.filename):
             raise ValueError('invalid mosaic ZIP member')
         with archive.open(entry) as stream:
-            version = _i105_np.lib.format.read_magic(stream)
+            version = np.lib.format.read_magic(stream)
             if version not in ((1, 0), (2, 0)):
                 raise ValueError('unsupported NPY version')
             length_size = 2 if version == (1, 0) else 4
             length_bytes = stream.read(length_size)
             if len(length_bytes) != length_size:
                 raise ValueError('truncated NPY header length')
-            header_length = _i105_struct.unpack('<H' if length_size == 2 else '<I', length_bytes)[0]
+            header_length = struct.unpack('<H' if length_size == 2 else '<I', length_bytes)[0]
             if header_length > 8192 or stream.tell() + header_length > entry.file_size:
                 raise ValueError('NPY raw header length exceeds bound')
             stream.seek(8)
             if version == (1, 0):
-                shape, fortran, dtype = _i105_np.lib.format.read_array_header_1_0(stream)
+                shape, fortran, dtype = np.lib.format.read_array_header_1_0(stream)
             elif version == (2, 0):
-                shape, fortran, dtype = _i105_np.lib.format.read_array_header_2_0(stream)
+                shape, fortran, dtype = np.lib.format.read_array_header_2_0(stream)
             else:
                 raise ValueError('unsupported NPY version')
-            if dtype.hasobject or dtype.kind not in 'biuf' or fortran or (len(shape) > 5) or any((type(size) is not int or size < 0 for size in shape)) or (_i105_math.prod(shape) * dtype.itemsize > SURFACE_FINE_MOSAIC_MAX_BYTES) or (stream.tell() + _i105_math.prod(shape) * dtype.itemsize != entry.file_size):
+            if dtype.hasobject or dtype.kind not in 'biuf' or fortran or (len(shape) > 5) or any((type(size) is not int or size < 0 for size in shape)) or (math.prod(shape) * dtype.itemsize > SURFACE_FINE_MOSAIC_MAX_BYTES) or (stream.tell() + math.prod(shape) * dtype.itemsize != entry.file_size):
                 raise ValueError('invalid NPY shape/dtype/payload size')
 
 def save_fine_mosaic(result, path, *, allow_unprepared=False):
     validate_fine_mosaic(result, allow_unprepared=allow_unprepared)
-    destination = _i105_Path(path)
+    destination = Path(path)
     if destination.exists():
         raise FileExistsError(destination)
     arrays = {}
     tree = _surface_fine_mosaic_tree(result, arrays)
     manifest = {'format_version': 2, 'tree': tree, 'tree_sha256': _identity(tree)}
-    descriptor, temporary_name = _i105_tempfile.mkstemp(prefix='.' + destination.name + '-', suffix='.tmp', dir=destination.parent)
-    temporary = _i105_Path(temporary_name)
+    descriptor, temporary_name = tempfile.mkstemp(prefix='.' + destination.name + '-', suffix='.tmp', dir=destination.parent)
+    temporary = Path(temporary_name)
     try:
-        with _i105_os.fdopen(descriptor, 'w+b') as stream:
-            with _i105_zipfile.ZipFile(stream, 'w', compression=_i105_zipfile.ZIP_STORED) as archive:
+        with os.fdopen(descriptor, 'w+b') as stream:
+            with zipfile.ZipFile(stream, 'w', compression=zipfile.ZIP_STORED) as archive:
                 archive.writestr('manifest.json', _surface_fine_mosaic_json(manifest))
                 for name, array in arrays.items():
-                    with _i105_io.BytesIO() as payload:
-                        _i105_np.save(payload, _i105_np.ascontiguousarray(array), allow_pickle=False)
+                    with io.BytesIO() as payload:
+                        np.save(payload, np.ascontiguousarray(array), allow_pickle=False)
                         archive.writestr(name, payload.getvalue())
             stream.flush()
-            _i105_os.fsync(stream.fileno())
-        with _i105_zipfile.ZipFile(temporary) as archive:
+            os.fsync(stream.fileno())
+        with zipfile.ZipFile(temporary) as archive:
             _preflight_archive(archive)
-        _i105_os.link(temporary, destination)
+        os.link(temporary, destination)
         return destination
     finally:
         temporary.unlink(missing_ok=True)
 
 def load_fine_mosaic(path, *, allow_unprepared=False):
-    from terrain_pipeline.artifacts.contracts import array_hash as _i105_array_hash
+    from terrain_pipeline.artifacts.contracts import array_hash
     try:
-        with _i105_Path(path).open('rb') as retained, _i105_zipfile.ZipFile(retained) as archive:
-            if _i105_os.fstat(retained.fileno()).st_size > SURFACE_FINE_MOSAIC_MAX_BYTES:
+        with Path(path).open('rb') as retained, zipfile.ZipFile(retained) as archive:
+            if os.fstat(retained.fileno()).st_size > SURFACE_FINE_MOSAIC_MAX_BYTES:
                 raise ValueError('mosaic file exceeds byte cap')
             _preflight_archive(archive)
-            manifest = _i105_json.loads(archive.read('manifest.json'), object_pairs_hook=_surface_fine_mosaic_pairs, parse_constant=_surface_fine_mosaic_constant)
+            manifest = json.loads(archive.read('manifest.json'), object_pairs_hook=_surface_fine_mosaic_pairs, parse_constant=_surface_fine_mosaic_constant)
             if set(manifest) != {'format_version', 'tree', 'tree_sha256'} or manifest['format_version'] != 2 or manifest['tree_sha256'] != _identity(manifest['tree']):
                 raise ValueError('mosaic manifest identity mismatch')
             tree = manifest['tree']
@@ -3297,7 +3152,7 @@ def load_fine_mosaic(path, *, allow_unprepared=False):
             for name in archive.namelist():
                 if name.endswith('.npy'):
                     with archive.open(name) as stream:
-                        arrays[name] = _i105_np.load(stream, allow_pickle=False)
+                        arrays[name] = np.load(stream, allow_pickle=False)
 
             def decode(value):
                 if isinstance(value, dict) and '$array' in value:
@@ -3305,7 +3160,7 @@ def load_fine_mosaic(path, *, allow_unprepared=False):
                     if set(value) != {'$array', 'dtype', 'shape', 'sha256'} or name in used or name not in arrays:
                         raise ValueError('invalid/duplicate mosaic array reference')
                     array = arrays[name]
-                    if value['dtype'] != array.dtype.str or value['shape'] != list(array.shape) or value['sha256'] != _i105_array_hash(array):
+                    if value['dtype'] != array.dtype.str or value['shape'] != list(array.shape) or value['sha256'] != array_hash(array):
                         raise ValueError('mosaic array hash/shape mismatch')
                     used.add(name)
                     return array
@@ -3319,7 +3174,7 @@ def load_fine_mosaic(path, *, allow_unprepared=False):
                 raise ValueError('unreferenced mosaic arrays')
         validate_fine_mosaic(result, allow_unprepared=allow_unprepared)
         return _freeze(result)
-    except (OSError, KeyError, TypeError, _i105_json.JSONDecodeError, _i105_zipfile.BadZipFile, EOFError) as error:
+    except (OSError, KeyError, TypeError, json.JSONDecodeError, zipfile.BadZipFile, EOFError) as error:
         raise ValueError('invalid fine mosaic bundle') from error
 build_fine_mosaic = prepare_fine_mosaic
 validate_surface_fine_mosaic = validate_fine_mosaic
@@ -3336,36 +3191,36 @@ MAX_HEADER_BYTES = 2048
 
 def _make_coast_drop_error(reason):
     error = ValueError(reason)
-    error.diagnostic = _i98_MappingProxyType({'status': 'rejected', 'reason': reason, 'geometry_published': False})
+    error.diagnostic = MappingProxyType({'status': 'rejected', 'reason': reason, 'geometry_published': False})
     return error
 
 def _reject(reason):
     raise _make_coast_drop_error(reason)
 
 def _json(value):
-    return _i98_json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False)
+    return json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False)
 
 def _array_hash(array):
-    digest = _i98_hashlib.sha256()
+    digest = hashlib.sha256()
     digest.update(_json([array.dtype.str, list(array.shape)]).encode('ascii'))
     digest.update(array.tobytes(order='C'))
     return digest.hexdigest()
 
 def _tree(value, arrays):
-    if isinstance(value, _i98_np.ndarray):
+    if isinstance(value, np.ndarray):
         name = 'array_%04d.npy' % len(arrays)
         arrays[name] = value
         return {'$array': name, 'shape': list(value.shape), 'dtype': value.dtype.str, 'sha256': _array_hash(value)}
-    if isinstance(value, _i98_Mapping):
+    if isinstance(value, Mapping):
         return {key: _tree(child, arrays) for key, child in sorted(value.items())}
     if isinstance(value, (tuple, list)):
         return [_tree(child, arrays) for child in value]
-    if isinstance(value, _i98_np.generic):
+    if isinstance(value, np.generic):
         return value.item()
     return value
 
 def fingerprint(value):
-    return _i98_hashlib.sha256(_json(_tree(value, {})).encode('ascii')).hexdigest()
+    return hashlib.sha256(_json(_tree(value, {})).encode('ascii')).hexdigest()
 
 def _retained(value, ceiling=MAX_BYTES):
     total = 0
@@ -3375,12 +3230,12 @@ def _retained(value, ceiling=MAX_BYTES):
         nonlocal total, members
         if depth > 40:
             _reject('source nesting resource cap')
-        if isinstance(child, _i98_np.ndarray):
+        if isinstance(child, np.ndarray):
             if child.dtype.kind not in 'bifu' or child.size > 1000000:
                 _reject('source array resource/dtype cap')
             total += child.nbytes + MAX_HEADER_BYTES
             members += 1
-        elif isinstance(child, _i98_Mapping):
+        elif isinstance(child, Mapping):
             if len(child) > MAX_MEMBERS:
                 _reject('source mapping resource cap')
             for key, item in child.items():
@@ -3395,7 +3250,7 @@ def _retained(value, ceiling=MAX_BYTES):
                 visit(item, depth + 1)
         elif isinstance(child, str):
             total += len(child.encode('utf-8'))
-        elif child is None or isinstance(child, (int, float, bool, _i98_np.generic)):
+        elif child is None or isinstance(child, (int, float, bool, np.generic)):
             total += 32
         else:
             _reject('unsupported source value')
@@ -3404,7 +3259,7 @@ def _retained(value, ceiling=MAX_BYTES):
     visit(value, 0)
     return total
 
-@_i98_dataclass(frozen=True)
+@dataclass(frozen=True)
 class DropResources:
     max_source_cells: int = 250000
     max_vertices: int = 20000
@@ -3418,39 +3273,39 @@ class DropResources:
             if type(value) is not int or not 0 < value <= hard:
                 _reject('invalid resource limit ' + name)
 
-@_i98_dataclass(frozen=True)
+@dataclass(frozen=True)
 class DropBudget:
     max_cut_depth_m: float
     max_cut_volume_m3: float
 
     def __post_init__(self):
         for value in (self.max_cut_depth_m, self.max_cut_volume_m3):
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or (not _i98_math.isfinite(value)) or (value < 0):
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or (not math.isfinite(value)) or (value < 0):
                 _reject('invalid explicit drop budget')
 
-@_i98_dataclass(frozen=True)
+@dataclass(frozen=True)
 class RiverAttachment:
-    prepared: _i98_Mapping
+    prepared: Mapping
     domain_id: int
-    cross_section_xz_m: _i98_np.ndarray
+    cross_section_xz_m: np.ndarray
     center_index: int
     datum: str
 
     def __post_init__(self):
         _retained(self.prepared)
-        points = _i98_np.asarray(self.cross_section_xz_m)
-        if points.ndim != 2 or points.shape[1] != 2 or (not 3 <= len(points) <= 256) or (points.dtype.kind not in 'fiu') or (not _i98_np.all(_i98_np.isfinite(points))):
+        points = np.asarray(self.cross_section_xz_m)
+        if points.ndim != 2 or points.shape[1] != 2 or (not 3 <= len(points) <= 256) or (points.dtype.kind not in 'fiu') or (not np.all(np.isfinite(points))):
             _reject('invalid explicit upstream cross-section')
         if type(self.domain_id) is not int or self.domain_id <= 0 or type(self.center_index) is not int or (not 0 < self.center_index < len(points) - 1):
             _reject('invalid attachment domain or center index')
         if not isinstance(self.datum, str) or not self.datum.strip() or len(self.datum) > 1024:
             _reject('explicit attachment datum required')
-        if not _i98_np.all(points[:, 1] == points[0, 1]) or _i98_np.any(_i98_np.diff(points[:, 0]) <= 0):
+        if not np.all(points[:, 1] == points[0, 1]) or np.any(np.diff(points[:, 0]) <= 0):
             _reject('only increasing-x constant-z straight cross-sections supported')
         object.__setattr__(self, 'prepared', _freeze(self.prepared))
         object.__setattr__(self, 'cross_section_xz_m', _freeze(points.astype('<f8')))
 
-@_i98_dataclass(frozen=True)
+@dataclass(frozen=True)
 class EngineeringSource:
     role: str
     source: str
@@ -3459,21 +3314,21 @@ class EngineeringSource:
     origin_z_m: float
     spacing_x_m: float
     spacing_z_m: float
-    h0_m: _i98_np.ndarray
-    h2_m: _i98_np.ndarray
-    water_m: _i98_np.ndarray
-    valid_mask: _i98_np.ndarray
-    unknown_mask: _i98_np.ndarray
-    protected_mask: _i98_np.ndarray
-    wet_mask: _i98_np.ndarray
-    ocean_mask: _i98_np.ndarray
+    h0_m: np.ndarray
+    h2_m: np.ndarray
+    water_m: np.ndarray
+    valid_mask: np.ndarray
+    unknown_mask: np.ndarray
+    protected_mask: np.ndarray
+    wet_mask: np.ndarray
+    ocean_mask: np.ndarray
     sea_level_m: float
     source_kind: str = 'engineering_synthetic'
     surface_model: str = SOURCE_MODEL
 
     def __post_init__(self):
-        shape = _i98_np.asarray(self.h0_m).shape
-        if len(shape) != 2 or min(shape) < 2 or _i98_math.prod(shape) > 250000:
+        shape = np.asarray(self.h0_m).shape
+        if len(shape) != 2 or min(shape) < 2 or math.prod(shape) > 250000:
             _reject('engineering source cell resource cap')
         if self.role not in ('corridor', 'sea') or self.source_kind != 'engineering_synthetic' or self.surface_model != SOURCE_MODEL:
             _reject('explicit engineering synthetic corridor/sea source required')
@@ -3483,16 +3338,16 @@ class EngineeringSource:
                 _reject('explicit source declaration/datum required')
         for name in ('origin_x_m', 'origin_z_m', 'spacing_x_m', 'spacing_z_m', 'sea_level_m'):
             value = getattr(self, name)
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or (not _i98_math.isfinite(value)) or (name.startswith('spacing') and value <= 0):
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or (not math.isfinite(value)) or (name.startswith('spacing') and value <= 0):
                 _reject('invalid engineering metric coordinates/sea level')
         for name in ('h0_m', 'h2_m', 'water_m', 'valid_mask', 'unknown_mask', 'protected_mask', 'wet_mask', 'ocean_mask'):
-            array = _i98_np.asarray(getattr(self, name))
+            array = np.asarray(getattr(self, name))
             if array.shape != shape:
                 _reject('engineering source shape mismatch')
             if name.endswith('mask'):
                 if array.dtype != bool:
                     _reject('engineering source masks must be boolean')
-            elif array.dtype.kind not in 'fiu' or not _i98_np.all(_i98_np.isfinite(array)):
+            elif array.dtype.kind not in 'fiu' or not np.all(np.isfinite(array)):
                 _reject('engineering source geometry must be finite')
             object.__setattr__(self, name, _freeze(array.astype(bool if name.endswith('mask') else '<f8')))
 
@@ -3504,7 +3359,7 @@ def _source_record(source):
     return record
 
 def _check_source(record, role, datum, resources):
-    if not isinstance(record, _i98_Mapping) or set(record) != set(EngineeringSource.__dataclass_fields__) | {'identity_sha256'}:
+    if not isinstance(record, Mapping) or set(record) != set(EngineeringSource.__dataclass_fields__) | {'identity_sha256'}:
         _reject('source record schema mismatch')
     if record['identity_sha256'] != fingerprint({key: value for key, value in record.items() if key != 'identity_sha256'}):
         _reject('source content identity mismatch')
@@ -3513,18 +3368,18 @@ def _check_source(record, role, datum, resources):
     source = EngineeringSource(**{key: value for key, value in record.items() if key != 'identity_sha256'})
     if source.role != role or source.datum != datum:
         _reject('source role or vertical datum mismatch')
-    if _i98_np.any(source.h2_m > source.h0_m + 1e-10):
+    if np.any(source.h2_m > source.h0_m + 1e-10):
         _reject('source H2 raises bed above H0')
 
 def _stencil(source, points, shape):
-    indices = _i98_np.empty((len(points), 4), dtype=_i98_np.int64)
-    weights = _i98_np.empty((len(points), 4), dtype=_i98_np.float64)
+    indices = np.empty((len(points), 4), dtype=np.int64)
+    weights = np.empty((len(points), 4), dtype=np.float64)
     for point_n, (world_x, world_z) in enumerate(points):
         column = (world_x - source['origin_x_m']) / source['spacing_x_m']
         row = (world_z - source['origin_z_m']) / source['spacing_z_m']
         if not 0 <= row <= shape[0] - 1 or not 0 <= column <= shape[1] - 1:
             _reject('source coverage gap; no implicit extrapolation')
-        top, left = (int(_i98_math.floor(row)), int(_i98_math.floor(column)))
+        top, left = (int(math.floor(row)), int(math.floor(column)))
         bottom, right = (min(top + 1, shape[0] - 1), min(left + 1, shape[1] - 1))
         fraction_z, fraction_x = (row - top, column - left)
         indices[point_n] = [top * shape[1] + left, top * shape[1] + right, bottom * shape[1] + left, bottom * shape[1] + right]
@@ -3532,14 +3387,14 @@ def _stencil(source, points, shape):
     return (indices, weights)
 
 def _surface_coast_drop_sample(array, indices, weights):
-    return _i98_np.sum(array.ravel()[indices] * weights, axis=1)
+    return np.sum(array.ravel()[indices] * weights, axis=1)
 
 def _support(indices, weights, valid, unknown, protected, wet, ocean=None):
     positive = weights > 0
     for mask, expected, reason in ((valid, True, 'invalid support'), (unknown, False, 'unknown support'), (protected, False, 'protected support'), (wet, True, 'nonwet support')):
-        if _i98_np.any((mask.ravel()[indices] != expected) & positive):
+        if np.any((mask.ravel()[indices] != expected) & positive):
             _reject(reason)
-    if ocean is not None and _i98_np.any(~ocean.ravel()[indices] & positive):
+    if ocean is not None and np.any(~ocean.ravel()[indices] & positive):
         _reject('sea attachment lacks explicit ocean support')
 
 def _attachment(record):
@@ -3559,42 +3414,42 @@ def _attachment(record):
     fine = recovery['inputs']['fine']
     fine_columns = (points[:, 0] - fine['origin_x_m']) / fine['spacing_x_m']
     fine_rows = (points[:, 1] - fine['origin_z_m']) / fine['spacing_z_m']
-    if not _i98_np.allclose(fine_columns, _i98_np.round(fine_columns), rtol=0, atol=1e-10) or not _i98_np.allclose(fine_rows, _i98_np.round(fine_rows), rtol=0, atol=1e-10) or (not _i98_np.allclose(_i98_np.diff(points[:, 0]), fine['spacing_x_m'], rtol=0, atol=1e-10)):
+    if not np.allclose(fine_columns, np.round(fine_columns), rtol=0, atol=1e-10) or not np.allclose(fine_rows, np.round(fine_rows), rtol=0, atol=1e-10) or (not np.allclose(np.diff(points[:, 0]), fine['spacing_x_m'], rtol=0, atol=1e-10)):
         _reject('entire river cross-section must sample contiguous aligned fine nodes')
     indices, weights = _stencil(fine, points, payload['final_surface_m'].shape)
-    _support(indices, weights, payload['domain_mask'], _i98_np.zeros_like(payload['wet_mask']), payload['protected_mask'], payload['wet_mask'])
+    _support(indices, weights, payload['domain_mask'], np.zeros_like(payload['wet_mask']), payload['protected_mask'], payload['wet_mask'])
     center = record['center_index']
-    nodes = _i98_np.flatnonzero(payload['active_mask'] & payload['outlet_mask'] & _i98_np.all(_i98_np.isclose(payload['world_xz_m'], points[center], rtol=0, atol=1e-10), axis=1))
+    nodes = np.flatnonzero(payload['active_mask'] & payload['outlet_mask'] & np.all(np.isclose(payload['world_xz_m'], points[center], rtol=0, atol=1e-10), axis=1))
     if len(nodes) != 1:
         _reject('center must attach to exactly one actual active terminal cut')
     terminal = int(nodes[0])
     discharge = float(payload['discharge_m3_s'][terminal])
-    if not _i98_math.isfinite(discharge) or discharge <= 0:
+    if not math.isfinite(discharge) or discharge <= 0:
         _reject('positive actual terminal cut Q required')
     fine_shape = payload['final_surface_m'].shape
-    full_points = _i98_np.column_stack((_i98_np.tile(fine['origin_x_m'] + _i98_np.arange(fine_shape[1]) * fine['spacing_x_m'], fine_shape[0]), _i98_np.repeat(fine['origin_z_m'] + _i98_np.arange(fine_shape[0]) * fine['spacing_z_m'], fine_shape[1])))
+    full_points = np.column_stack((np.tile(fine['origin_x_m'] + np.arange(fine_shape[1]) * fine['spacing_x_m'], fine_shape[0]), np.repeat(fine['origin_z_m'] + np.arange(fine_shape[0]) * fine['spacing_z_m'], fine_shape[1])))
     original = recovery['inputs']['plan']
     source_indices, source_weights = _stencil(original['identity']['parameters'], full_points, original['arrays']['source_height_m'].shape)
     return {'indices': indices, 'weights': weights, 'h0_m': _surface_coast_drop_sample(payload['source_surface_m'], indices, weights), 'h2_m': _surface_coast_drop_sample(payload['final_surface_m'], indices, weights), 'water_m': _surface_coast_drop_sample(payload['water_surface_m'], indices, weights), 'terminal_node': terminal, 'terminal_q_m3_s': discharge, 'fine_spacing_x_m': fine['spacing_x_m'], 'recovery_sha256': recovery['identity_sha256'], 'proof_support': {'payload': payload, 'h0_indices': source_indices, 'h0_weights': source_weights}}
 
 def _saved_support(indices, weights, points, source, shape):
-    if indices.dtype != _i98_np.dtype('int64') or weights.dtype != _i98_np.dtype('float64') or indices.shape != (len(points), 4) or (weights.shape != indices.shape) or _i98_np.any(indices < 0) or _i98_np.any(indices >= _i98_math.prod(shape)) or (not _i98_np.all(_i98_np.isfinite(weights))) or _i98_np.any(weights < 0) or (not _i98_np.allclose(weights.sum(axis=1), 1.0, rtol=0, atol=1e-10)):
+    if indices.dtype != np.dtype('int64') or weights.dtype != np.dtype('float64') or indices.shape != (len(points), 4) or (weights.shape != indices.shape) or np.any(indices < 0) or np.any(indices >= math.prod(shape)) or (not np.all(np.isfinite(weights))) or np.any(weights < 0) or (not np.allclose(weights.sum(axis=1), 1.0, rtol=0, atol=1e-10)):
         _reject('invalid saved support indices/weights')
     for point_n, point in enumerate(points):
         column = (point[0] - source['origin_x_m']) / source['spacing_x_m']
         row = (point[1] - source['origin_z_m']) / source['spacing_z_m']
         if not 0 <= column <= shape[1] - 1 or not 0 <= row <= shape[0] - 1:
             _reject('saved support outside source bounds')
-        top, left = (int(_i98_math.floor(row)), int(_i98_math.floor(column)))
+        top, left = (int(math.floor(row)), int(math.floor(column)))
         bottom, right = (min(top + 1, shape[0] - 1), min(left + 1, shape[1] - 1))
         fraction_z, fraction_x = (row - top, column - left)
-        if not _i98_np.array_equal(indices[point_n], [top * shape[1] + left, top * shape[1] + right, bottom * shape[1] + left, bottom * shape[1] + right]) or not _i98_np.allclose(weights[point_n], [(1 - fraction_z) * (1 - fraction_x), (1 - fraction_z) * fraction_x, fraction_z * (1 - fraction_x), fraction_z * fraction_x], rtol=0, atol=1e-10):
+        if not np.array_equal(indices[point_n], [top * shape[1] + left, top * shape[1] + right, bottom * shape[1] + left, bottom * shape[1] + right]) or not np.allclose(weights[point_n], [(1 - fraction_z) * (1 - fraction_x), (1 - fraction_z) * fraction_x, fraction_z * (1 - fraction_x), fraction_z * fraction_x], rtol=0, atol=1e-10):
             _reject('saved contributor support algebra mismatch')
 
 def _static_attachment(record, support, indices, weights):
-    from terrain_pipeline.drainage import grid_mesh as _i98_grid_mesh
-    from terrain_pipeline.artifacts.contracts import array_hash as _i98_array_hash
-    from terrain_pipeline.artifacts.contracts import digest as _i98_digest
+    from terrain_pipeline.drainage import grid_mesh
+    from terrain_pipeline.artifacts.contracts import array_hash
+    from terrain_pipeline.artifacts.contracts import digest
     prepared = _plain(record['prepared'])
     if prepared['kind'] != 'evaluation' or prepared['status'] != 'prepared' or prepared['identity_sha256'] != _hash({key: value for key, value in prepared.items() if key != 'identity_sha256'}):
         _reject('saved prepared source status/hash mismatch')
@@ -3615,14 +3470,14 @@ def _static_attachment(record, support, indices, weights):
     first_row, last_row, first_column, last_column = domain_record['bounds_zx']
     candidate_inputs = candidate['inputs']
     candidate_arrays = candidate['arrays']
-    window = _i98_np.s_[first_row:last_row, first_column:last_column]
+    window = np.s_[first_row:last_row, first_column:last_column]
     labels = candidate_inputs['domain_labels'][window]
     domain = labels == record['domain_id']
     global_columns = candidate_inputs['height_m'].shape[1]
     local_columns = last_column - first_column
     original_arrays = original['arrays']
     _surface_coast_drop_same(original_arrays['source_height_m'], candidate_inputs['height_m'][window], 'candidate original H0 window')
-    _surface_coast_drop_same(original_arrays['discharge_m3_s'], _i98_np.where(domain, candidate_arrays['discharge_m3_s'][window], 0.0), 'candidate original Q window')
+    _surface_coast_drop_same(original_arrays['discharge_m3_s'], np.where(domain, candidate_arrays['discharge_m3_s'][window], 0.0), 'candidate original Q window')
     _surface_coast_drop_same(proof['inputs']['coarse_domain'], domain, 'candidate original domain mask')
     _surface_coast_drop_same(proof['inputs']['coarse_protected'], candidate_inputs['protected_mask'][window], 'candidate original protection mask')
     global_to_local = {}
@@ -3649,8 +3504,8 @@ def _static_attachment(record, support, indices, weights):
             _reject('saved recovery changed configured physical budget or fine support')
     if any((original_params[name] != value for name, value in config['channel_recipe'].items())):
         _reject('saved original channel recipe changed')
-    mesh = _archived_raster_mesh(domain.shape) if candidate['algorithm_version'] == LEGACY_VERSION else _i98_grid_mesh(domain.shape, x0_m=original_params['origin_x_m'], z0_m=original_params['origin_z_m'], dx_m=original_params['spacing_x_m'], dz_m=original_params['spacing_z_m'], world_seed=original_params.get('world_seed', 20261020))
-    for local_n in _i98_np.flatnonzero(domain):
+    mesh = _archived_raster_mesh(domain.shape) if candidate['algorithm_version'] == LEGACY_VERSION else grid_mesh(domain.shape, x0_m=original_params['origin_x_m'], z0_m=original_params['origin_z_m'], dx_m=original_params['spacing_x_m'], dz_m=original_params['spacing_z_m'], world_seed=original_params.get('world_seed', 20261020))
+    for local_n in np.flatnonzero(domain):
         target = int(final['arrays']['receiver'][local_n])
         if target < 0 and original_arrays['receiver'][local_n] != -1 or (target >= 0 and (not _edge_ok(int(local_n), target, domain.shape, domain & ~candidate_inputs['protected_mask'][window], mesh))):
             _reject('saved final route changes legal terminal or crosses domain/protection')
@@ -3662,27 +3517,27 @@ def _static_attachment(record, support, indices, weights):
     surface = proof['surface']
     validate_surface_network(surface)
     params = _surface_network_consumer_identity(surface)
-    if surface['status'] != 'prepared' or surface['summary']['publishable'] is not True or any(surface['summary']['budget_failures'].values()) or any(surface['summary']['joint_blockers'].values()) or (params['plan_sha256'] != final['identity_sha256']) or (params['summary_sha256'] != _i98_digest(surface['summary'])) or (params['output_sha256'] != _i98_digest({name: _i98_array_hash(array) for name, array in surface['arrays'].items()})) or any((params[name] != value for name, value in proof['inputs']['budget'].items())):
+    if surface['status'] != 'prepared' or surface['summary']['publishable'] is not True or any(surface['summary']['budget_failures'].values()) or any(surface['summary']['joint_blockers'].values()) or (params['plan_sha256'] != final['identity_sha256']) or (params['summary_sha256'] != digest(surface['summary'])) or (params['output_sha256'] != digest({name: array_hash(array) for name, array in surface['arrays'].items()})) or any((params[name] != value for name, value in proof['inputs']['budget'].items())):
         _reject('saved surface acceptance chain mismatch')
     if set(support) != {'payload', 'h0_indices', 'h0_weights'}:
         _reject('saved proof support schema mismatch')
     arrays = support['payload']
     fine = proof['inputs']['fine']
     shape = tuple(fine['shape_zx'])
-    coarse_rows = first_row + _i98_np.floor(_i98_np.arange(shape[0]) * fine['spacing_z_m'] / candidate_inputs['spacing_z_m'] + 0.5).astype(_i98_np.int64)
-    coarse_columns = first_column + _i98_np.floor(_i98_np.arange(shape[1]) * fine['spacing_x_m'] / candidate_inputs['spacing_x_m'] + 0.5).astype(_i98_np.int64)
-    legal = _i98_np.zeros_like(candidate_inputs['land_mask'])
+    coarse_rows = first_row + np.floor(np.arange(shape[0]) * fine['spacing_z_m'] / candidate_inputs['spacing_z_m'] + 0.5).astype(np.int64)
+    coarse_columns = first_column + np.floor(np.arange(shape[1]) * fine['spacing_x_m'] / candidate_inputs['spacing_x_m'] + 0.5).astype(np.int64)
+    legal = np.zeros_like(candidate_inputs['land_mask'])
     for domain_id, land_cell, _ in candidate_inputs['coastal_outlets']:
         if domain_id == record['domain_id']:
             legal.flat[land_cell] = True
-    sample = _i98_np.ix_(coarse_rows, coarse_columns)
+    sample = np.ix_(coarse_rows, coarse_columns)
     expected_domain = candidate_inputs['domain_labels'][sample] == record['domain_id']
     expected_protected = candidate_inputs['protected_mask'][sample]
     _surface_coast_drop_same(fine['domain_mask'], expected_domain, 'candidate fine domain binding')
     _surface_coast_drop_same(fine['protected_mask'], expected_protected, 'candidate fine protection binding')
     _surface_coast_drop_same(fine['legal_outlet_mask'], legal[sample] & expected_domain & ~expected_protected, 'candidate fine coast binding')
     for name in ('source_surface_m', 'valley_surface_m', 'final_surface_m', 'water_surface_m'):
-        if arrays[name].shape != shape or not _i98_np.all(_i98_np.isfinite(arrays[name])):
+        if arrays[name].shape != shape or not np.all(np.isfinite(arrays[name])):
             _reject('saved fine source geometry invalid')
     ledger, valley = (proof['fine_ledger'], proof['valley'])
     if (ledger is None) != (valley is None):
@@ -3691,38 +3546,38 @@ def _static_attachment(record, support, indices, weights):
     for name in ('source_surface_m', 'final_surface_m'):
         _surface_coast_drop_same(arrays[name], raw[name], 'saved fine payload ' + name)
     _surface_coast_drop_same(arrays['valley_surface_m'], surface['arrays']['source_surface_m'], 'saved H1')
-    _surface_coast_drop_same(arrays['water_surface_m'], _i98_np.where(surface['arrays']['wet_mask'], surface['arrays']['water_surface_m'], 0.0), 'saved fine water')
+    _surface_coast_drop_same(arrays['water_surface_m'], np.where(surface['arrays']['wet_mask'], surface['arrays']['water_surface_m'], 0.0), 'saved fine water')
     if ledger is not None:
         ledger_params, valley_params = (_surface_network_consumer_identity(ledger), _surface_network_consumer_identity(valley))
-        if ledger['status'] != 'prepared' or any(ledger['summary']['failures'].values()) or valley['summary']['geometry_feasible'] is not True or any(valley['summary']['failures'].values()) or (ledger_params['surface_identity_sha256'] != surface['identity_sha256']) or (ledger_params['valley_identity_sha256'] != valley['identity_sha256']) or (ledger_params['summary_sha256'] != _i98_digest(ledger['summary'])) or (ledger_params['arrays_sha256'] != _i98_digest({name: _i98_array_hash(array) for name, array in ledger['arrays'].items()})) or (valley_params['replanned_sha256'] != final['identity_sha256']) or (valley_params['summary_sha256'] != _i98_digest(valley['summary'])) or (valley_params['arrays_sha256'] != _i98_digest({name: {'sha256': _i98_array_hash(array), 'shape': list(array.shape), 'dtype': array.dtype.str} for name, array in sorted(valley['arrays'].items())})) or any((valley_params[name] != value or ledger_params[name] != value for name, value in proof['inputs']['valley_recipe'].items())):
+        if ledger['status'] != 'prepared' or any(ledger['summary']['failures'].values()) or valley['summary']['geometry_feasible'] is not True or any(valley['summary']['failures'].values()) or (ledger_params['surface_identity_sha256'] != surface['identity_sha256']) or (ledger_params['valley_identity_sha256'] != valley['identity_sha256']) or (ledger_params['summary_sha256'] != digest(ledger['summary'])) or (ledger_params['arrays_sha256'] != digest({name: array_hash(array) for name, array in ledger['arrays'].items()})) or (valley_params['replanned_sha256'] != final['identity_sha256']) or (valley_params['summary_sha256'] != digest(valley['summary'])) or (valley_params['arrays_sha256'] != digest({name: {'sha256': array_hash(array), 'shape': list(array.shape), 'dtype': array.dtype.str} for name, array in sorted(valley['arrays'].items())})) or any((valley_params[name] != value or ledger_params[name] != value for name, value in proof['inputs']['valley_recipe'].items())):
             _reject('saved valley/ledger acceptance chain mismatch')
         _surface_coast_drop_same(valley['arrays']['source_height_m'], original['arrays']['source_height_m'], 'valley original H0')
         _surface_coast_drop_same(valley['arrays']['valley_surface_m'], final['arrays']['source_height_m'], 'valley coarse H1')
     else:
         _surface_coast_drop_same(original['arrays']['source_height_m'], final['arrays']['source_height_m'], 'unchanged nonvalley H0')
-    if _i98_array_hash(original['arrays']['source_height_m']) != proof['summary']['original_height_sha256']:
+    if array_hash(original['arrays']['source_height_m']) != proof['summary']['original_height_sha256']:
         _reject('saved original H0 hash mismatch')
-    full_points = _i98_np.column_stack((_i98_np.tile(fine['origin_x_m'] + _i98_np.arange(shape[1]) * fine['spacing_x_m'], shape[0]), _i98_np.repeat(fine['origin_z_m'] + _i98_np.arange(shape[0]) * fine['spacing_z_m'], shape[1])))
+    full_points = np.column_stack((np.tile(fine['origin_x_m'] + np.arange(shape[1]) * fine['spacing_x_m'], shape[0]), np.repeat(fine['origin_z_m'] + np.arange(shape[0]) * fine['spacing_z_m'], shape[1])))
     _saved_support(support['h0_indices'], support['h0_weights'], full_points, original['identity']['parameters'], original['arrays']['source_height_m'].shape)
     _surface_coast_drop_same(arrays['source_surface_m'].ravel(), (original['arrays']['source_height_m'].ravel()[support['h0_indices']] * support['h0_weights']).sum(axis=1), 'full saved H0 source algebra')
     _surface_coast_drop_same(arrays['valley_surface_m'].ravel(), (final['arrays']['source_height_m'].ravel()[support['h0_indices']] * support['h0_weights']).sum(axis=1), 'full saved H1 source algebra')
     for name in ('domain_mask', 'protected_mask', 'legal_outlet_mask'):
-        if arrays[name].dtype != bool or not _i98_np.array_equal(arrays[name], fine[name]):
+        if arrays[name].dtype != bool or not np.array_equal(arrays[name], fine[name]):
             _reject('saved proof support masks differ')
     wet = arrays['wet_mask']
-    if wet.dtype != bool or not _i98_np.array_equal(wet, surface['arrays']['wet_mask']) or _i98_np.any(wet & (~arrays['domain_mask'] | arrays['protected_mask'])) or _i98_np.any(arrays['water_surface_m'][wet] <= arrays['final_surface_m'][wet]):
+    if wet.dtype != bool or not np.array_equal(wet, surface['arrays']['wet_mask']) or np.any(wet & (~arrays['domain_mask'] | arrays['protected_mask'])) or np.any(arrays['water_surface_m'][wet] <= arrays['final_surface_m'][wet]):
         _reject('saved actual wet/protected/depth support mismatch')
     for name, cut in (('valley_cut_m', arrays['source_surface_m'] - arrays['valley_surface_m']), ('bed_cut_m', arrays['valley_surface_m'] - arrays['final_surface_m']), ('total_cut_m', arrays['source_surface_m'] - arrays['final_surface_m'])):
         _surface_coast_drop_same(arrays[name], cut, 'saved source cut ' + name)
-        if _i98_np.any(cut < -1e-09) or _i98_np.any((cut > 1e-09) & (~arrays['domain_mask'] | arrays['protected_mask'])):
+        if np.any(cut < -1e-09) or np.any((cut > 1e-09) & (~arrays['domain_mask'] | arrays['protected_mask'])):
             _reject('saved source cut violates domain/protection')
-    area_weights = _i98_np.ones(shape)
+    area_weights = np.ones(shape)
     area_weights[[0, -1], :] *= 0.5
     area_weights[:, [0, -1]] *= 0.5
     cell_area = fine['spacing_x_m'] * fine['spacing_z_m']
 
     def check_cut(cut, depth_cap, area_cap, volume_cap):
-        if _i98_np.max(cut) > depth_cap + 1e-09 or _i98_np.sum((cut > 1e-09) * area_weights) * cell_area > area_cap + 1e-09 or _i98_np.sum(cut * area_weights) * cell_area > volume_cap + 1e-09:
+        if np.max(cut) > depth_cap + 1e-09 or np.sum((cut > 1e-09) * area_weights) * cell_area > area_cap + 1e-09 or np.sum(cut * area_weights) * cell_area > volume_cap + 1e-09:
             _reject('saved upstream cut exceeds original budget')
     budget = proof['inputs']['budget']
     check_cut(arrays['bed_cut_m'], budget['max_bed_cut_m'], budget['max_area_m2'], budget['max_cut_volume_m3'])
@@ -3735,31 +3590,31 @@ def _static_attachment(record, support, indices, weights):
     positions = arrays['world_xz_m']
     graph_count = graph_arrays['source_height_m'].size
     graph_columns = graph_arrays['source_height_m'].shape[1]
-    _surface_coast_drop_same(positions[:, 0], coarse['origin_x_m'] + _i98_np.arange(graph_count) % graph_columns * coarse['spacing_x_m'], 'saved graph x')
-    _surface_coast_drop_same(positions[:, 1], coarse['origin_z_m'] + _i98_np.arange(graph_count) // graph_columns * coarse['spacing_z_m'], 'saved graph z')
+    _surface_coast_drop_same(positions[:, 0], coarse['origin_x_m'] + np.arange(graph_count) % graph_columns * coarse['spacing_x_m'], 'saved graph x')
+    _surface_coast_drop_same(positions[:, 1], coarse['origin_z_m'] + np.arange(graph_count) // graph_columns * coarse['spacing_z_m'], 'saved graph z')
     for name, expected in (('receiver', graph_arrays['receiver']), ('order', graph_arrays['order']), ('discharge_m3_s', graph_arrays['discharge_m3_s'].ravel()), ('active_mask', graph_arrays['channel_mask'].ravel()), ('outlet_mask', graph_arrays['outlet_mask'].ravel()), ('local_discharge_m3_s', final_local)):
         _surface_coast_drop_same(arrays[name], expected, 'saved terminal graph ' + name)
-    graph_rows = _i98_np.rint((positions[:, 1] - fine['origin_z_m']) / fine['spacing_z_m']).astype(_i98_np.int64)
-    graph_columns_fine = _i98_np.rint((positions[:, 0] - fine['origin_x_m']) / fine['spacing_x_m']).astype(_i98_np.int64)
+    graph_rows = np.rint((positions[:, 1] - fine['origin_z_m']) / fine['spacing_z_m']).astype(np.int64)
+    graph_columns_fine = np.rint((positions[:, 0] - fine['origin_x_m']) / fine['spacing_x_m']).astype(np.int64)
     active = arrays['active_mask']
     graph_sample = (graph_rows, graph_columns_fine)
-    _surface_coast_drop_same(arrays['node_stage_m'], _i98_np.where(active, arrays['water_surface_m'][graph_sample], 0.0), 'saved graph stage from actual wet source')
-    if not _i98_np.array_equal(arrays['domain_mask'][graph_sample], domain.ravel()) or not _i98_np.array_equal(arrays['protected_mask'][graph_sample], proof['inputs']['coarse_protected'].ravel()) or _i98_np.any(active & (~domain.ravel() | proof['inputs']['coarse_protected'].ravel())) or (not _i98_np.all(wet[graph_rows[active], graph_columns_fine[active]])) or (not _i98_np.all(arrays['legal_outlet_mask'][graph_rows[active & arrays['outlet_mask']], graph_columns_fine[active & arrays['outlet_mask']]])):
+    _surface_coast_drop_same(arrays['node_stage_m'], np.where(active, arrays['water_surface_m'][graph_sample], 0.0), 'saved graph stage from actual wet source')
+    if not np.array_equal(arrays['domain_mask'][graph_sample], domain.ravel()) or not np.array_equal(arrays['protected_mask'][graph_sample], proof['inputs']['coarse_protected'].ravel()) or np.any(active & (~domain.ravel() | proof['inputs']['coarse_protected'].ravel())) or (not np.all(wet[graph_rows[active], graph_columns_fine[active]])) or (not np.all(arrays['legal_outlet_mask'][graph_rows[active & arrays['outlet_mask']], graph_columns_fine[active & arrays['outlet_mask']]])):
         _reject('saved graph lacks domain/wet/legal terminal support')
     graph_bed = graph_arrays['bounded_bed_m'].ravel()
-    if not _i98_np.allclose(arrays['final_surface_m'][graph_rows[active], graph_columns_fine[active]], graph_bed[active], atol=budget['bed_match_tolerance_m'], rtol=0):
+    if not np.allclose(arrays['final_surface_m'][graph_rows[active], graph_columns_fine[active]], graph_bed[active], atol=budget['bed_match_tolerance_m'], rtol=0):
         _reject('saved actual graph H2 differs from bounded bed')
     stage_recipe = proof['inputs']['stage_recipe']
     min_depth, max_depth = (stage_recipe['min_clearance_m'], stage_recipe['max_depth_m'])
     node_stage = arrays['node_stage_m']
-    preferred = graph_bed + _i98_np.maximum(graph_arrays['nominal_depth_m'].ravel(), min_depth)
-    if _i98_np.any(node_stage[active] - graph_bed[active] < min_depth - 1e-09) or _i98_np.any(node_stage[active] - graph_bed[active] > max_depth + 1e-09) or _i98_np.any(node_stage[active] > preferred[active] + stage_recipe['max_lift_above_nominal_m'] + 1e-09):
+    preferred = graph_bed + np.maximum(graph_arrays['nominal_depth_m'].ravel(), min_depth)
+    if np.any(node_stage[active] - graph_bed[active] < min_depth - 1e-09) or np.any(node_stage[active] - graph_bed[active] > max_depth + 1e-09) or np.any(node_stage[active] > preferred[active] + stage_recipe['max_lift_above_nominal_m'] + 1e-09):
         _reject('saved graph stage exceeds original depth/lift budget')
-    terminals = _i98_np.flatnonzero(active & arrays['outlet_mask'])
+    terminals = np.flatnonzero(active & arrays['outlet_mask'])
     _surface_coast_drop_same(node_stage[terminals], proof['inputs']['outlet_stage_m'], 'original terminal boundary stage')
-    for donor in _i98_np.flatnonzero(active & (arrays['receiver'] >= 0)):
+    for donor in np.flatnonzero(active & (arrays['receiver'] >= 0)):
         target = int(arrays['receiver'][donor])
-        distance = float(_i98_np.linalg.norm(positions[donor] - positions[target]))
+        distance = float(np.linalg.norm(positions[donor] - positions[target]))
         expected_stage = max(preferred[donor], node_stage[target] + stage_recipe['min_stage_slope_m_per_m'] * distance)
         if not active[target] or abs(node_stage[donor] - expected_stage) > 1e-08:
             _reject('saved graph stage equation mismatch')
@@ -3777,24 +3632,24 @@ def _static_attachment(record, support, indices, weights):
     _static_water_support(proof, arrays)
     points = record['cross_section_xz_m']
     _saved_support(indices, weights, points, fine, shape)
-    if not _i98_np.allclose(_i98_np.diff(points[:, 0]), fine['spacing_x_m'], rtol=0, atol=1e-10) or not _i98_np.allclose((points[:, 0] - fine['origin_x_m']) / fine['spacing_x_m'], _i98_np.round((points[:, 0] - fine['origin_x_m']) / fine['spacing_x_m']), rtol=0, atol=1e-10) or (not _i98_math.isclose((points[0, 1] - fine['origin_z_m']) / fine['spacing_z_m'], round((points[0, 1] - fine['origin_z_m']) / fine['spacing_z_m']), abs_tol=1e-10)):
+    if not np.allclose(np.diff(points[:, 0]), fine['spacing_x_m'], rtol=0, atol=1e-10) or not np.allclose((points[:, 0] - fine['origin_x_m']) / fine['spacing_x_m'], np.round((points[:, 0] - fine['origin_x_m']) / fine['spacing_x_m']), rtol=0, atol=1e-10) or (not math.isclose((points[0, 1] - fine['origin_z_m']) / fine['spacing_z_m'], round((points[0, 1] - fine['origin_z_m']) / fine['spacing_z_m']), abs_tol=1e-10)):
         _reject('saved cross-section skips or misaligns fine nodes')
-    _support(indices, weights, arrays['domain_mask'], _i98_np.zeros(shape, bool), arrays['protected_mask'], wet)
+    _support(indices, weights, arrays['domain_mask'], np.zeros(shape, bool), arrays['protected_mask'], wet)
     center = record['center_index']
-    terminal_nodes = _i98_np.flatnonzero(arrays['active_mask'] & arrays['outlet_mask'] & _i98_np.all(_i98_np.isclose(positions, points[center], rtol=0, atol=1e-10), axis=1))
+    terminal_nodes = np.flatnonzero(arrays['active_mask'] & arrays['outlet_mask'] & np.all(np.isclose(positions, points[center], rtol=0, atol=1e-10), axis=1))
     if len(terminal_nodes) != 1:
         _reject('saved attachment lacks unique actual terminal cut')
     terminal = int(terminal_nodes[0])
     terminal_q = float(arrays['discharge_m3_s'][terminal])
-    terminal_stage = float(_i98_np.sum(arrays['water_surface_m'].ravel()[indices[center]] * weights[center]))
-    if terminal_q <= 0 or not _i98_np.any(_i98_np.isclose(proof['inputs']['outlet_stage_m'], terminal_stage, rtol=0, atol=1e-08)) or abs(terminal_stage - arrays['node_stage_m'][terminal]) > 1e-08:
+    terminal_stage = float(np.sum(arrays['water_surface_m'].ravel()[indices[center]] * weights[center]))
+    if terminal_q <= 0 or not np.any(np.isclose(proof['inputs']['outlet_stage_m'], terminal_stage, rtol=0, atol=1e-08)) or abs(terminal_stage - arrays['node_stage_m'][terminal]) > 1e-08:
         _reject('saved actual terminal stage/Q mismatch')
-    return {'h2_m': _i98_np.sum(arrays['final_surface_m'].ravel()[indices] * weights, axis=1), 'water_m': _i98_np.sum(arrays['water_surface_m'].ravel()[indices] * weights, axis=1), 'fine_spacing_x_m': fine['spacing_x_m'], 'terminal_node': terminal, 'terminal_q_m3_s': terminal_q, 'recovery_sha256': proof['identity_sha256']}
+    return {'h2_m': np.sum(arrays['final_surface_m'].ravel()[indices] * weights, axis=1), 'water_m': np.sum(arrays['water_surface_m'].ravel()[indices] * weights, axis=1), 'fine_spacing_x_m': fine['spacing_x_m'], 'terminal_node': terminal, 'terminal_q_m3_s': terminal_q, 'recovery_sha256': proof['identity_sha256']}
 
 def _preflight(attachment, corridor, sea, stations, resources):
     if not isinstance(resources, DropResources):
         _reject('explicit DropResources required')
-    DropResources(**_i98_asdict(resources))
+    DropResources(**asdict(resources))
     section = attachment['cross_section_xz_m']
     station_count = len(stations)
     vertex_count = station_count * len(section)
@@ -3810,7 +3665,7 @@ def _preflight(attachment, corridor, sea, stations, resources):
     selected = next((entry for entry in prepared['domains'] if entry['domain_id'] == attachment['domain_id']), None)
     if selected is None or selected['recovery'] is None:
         _reject('selected prepared recovery missing')
-    proof_cells = _i98_math.prod(selected['recovery']['inputs']['fine']['shape_zx'])
+    proof_cells = math.prod(selected['recovery']['inputs']['fine']['shape_zx'])
     if proof_cells > resources.max_source_cells:
         _reject('selected proof support cell resource cap')
     output_bound = vertex_count * 256 + triangle_count * 80 + proof_cells * 320 + MAX_METADATA_BYTES
@@ -3826,30 +3681,30 @@ def _corridor_cells(source, section, stations):
     bottom = (stations[-1] - source['origin_z_m']) / source['spacing_z_m']
     if left < 0 or top < 0 or right > shape[1] - 1 or (bottom > shape[0] - 1):
         _reject('corridor rectangle coverage gap')
-    columns = _i98_np.arange(_i98_math.floor(left), _i98_math.ceil(right) + 1)
-    rows = _i98_np.arange(_i98_math.floor(top), _i98_math.ceil(bottom) + 1)
-    indices = (rows[:, None] * shape[1] + columns).ravel().astype(_i98_np.int64)
+    columns = np.arange(math.floor(left), math.ceil(right) + 1)
+    rows = np.arange(math.floor(top), math.ceil(bottom) + 1)
+    indices = (rows[:, None] * shape[1] + columns).ravel().astype(np.int64)
     for name, expected, reason in (('valid_mask', True, 'invalid interior corridor support'), ('unknown_mask', False, 'unknown interior corridor support'), ('protected_mask', False, 'protected interior corridor support'), ('wet_mask', True, 'nonwet interior corridor support')):
-        if _i98_np.any(source[name].ravel()[indices] != expected):
+        if np.any(source[name].ravel()[indices] != expected):
             _reject(reason)
     return indices
 
 def _aligned_sources(corridor, sea, section, stations, fine_spacing):
-    if not _i98_math.isclose(corridor['spacing_x_m'], fine_spacing, rel_tol=0, abs_tol=1e-10) or not _i98_math.isclose(sea['spacing_x_m'], fine_spacing, rel_tol=0, abs_tol=1e-10) or (not _i98_np.allclose(_i98_np.diff(section[:, 0]), fine_spacing, rtol=0, atol=1e-10)) or (not _i98_np.allclose(_i98_np.diff(stations), corridor['spacing_z_m'], rtol=0, atol=1e-10)):
+    if not math.isclose(corridor['spacing_x_m'], fine_spacing, rel_tol=0, abs_tol=1e-10) or not math.isclose(sea['spacing_x_m'], fine_spacing, rel_tol=0, abs_tol=1e-10) or (not np.allclose(np.diff(section[:, 0]), fine_spacing, rtol=0, atol=1e-10)) or (not np.allclose(np.diff(stations), corridor['spacing_z_m'], rtol=0, atol=1e-10)):
         _reject('no skipped source cells: exact fine/corridor/sea spacing required')
-    for source, points in ((corridor, section), (sea, _i98_np.column_stack((section[:, 0], _i98_np.full(len(section), stations[-1]))))):
+    for source, points in ((corridor, section), (sea, np.column_stack((section[:, 0], np.full(len(section), stations[-1]))))):
         columns = (points[:, 0] - source['origin_x_m']) / source['spacing_x_m']
         rows = (points[:, 1] - source['origin_z_m']) / source['spacing_z_m']
-        if not _i98_np.allclose(columns, _i98_np.round(columns), rtol=0, atol=1e-10) or not _i98_np.allclose(rows, _i98_np.round(rows), rtol=0, atol=1e-10):
+        if not np.allclose(columns, np.round(columns), rtol=0, atol=1e-10) or not np.allclose(rows, np.round(rows), rtol=0, atol=1e-10):
             _reject('aligned source nodes required; no subcell geometry claims')
 
 def _source_triangles(corridor, xz, triangles):
-    columns = _i98_np.rint((xz[:, 0] - corridor['origin_x_m']) / corridor['spacing_x_m']).astype(_i98_np.int64)
-    rows = _i98_np.rint((xz[:, 1] - corridor['origin_z_m']) / corridor['spacing_z_m']).astype(_i98_np.int64)
+    columns = np.rint((xz[:, 0] - corridor['origin_x_m']) / corridor['spacing_x_m']).astype(np.int64)
+    rows = np.rint((xz[:, 1] - corridor['origin_z_m']) / corridor['spacing_z_m']).astype(np.int64)
     return (rows * corridor['h0_m'].shape[1] + columns)[triangles]
 
 def _triangles(rows, columns):
-    triangles = _i98_np.empty((2 * (rows - 1) * (columns - 1), 3), dtype=_i98_np.int64)
+    triangles = np.empty((2 * (rows - 1) * (columns - 1), 3), dtype=np.int64)
     offset = 0
     for row in range(rows - 1):
         for column in range(columns - 1):
@@ -3860,30 +3715,30 @@ def _triangles(rows, columns):
     return triangles
 
 def _mesh_gate(bed_xyz, water_xyz, triangles):
-    if not _i98_np.all(_i98_np.isfinite(bed_xyz)) or not _i98_np.all(_i98_np.isfinite(water_xyz)):
+    if not np.all(np.isfinite(bed_xyz)) or not np.all(np.isfinite(water_xyz)):
         _reject('nonfinite output mesh')
-    if _i98_np.any(water_xyz[:, 1] <= bed_xyz[:, 1]):
+    if np.any(water_xyz[:, 1] <= bed_xyz[:, 1]):
         _reject('strip must have positive full-width water depth')
-    if len(_i98_np.unique(bed_xyz[:, [0, 2]], axis=0)) != len(bed_xyz):
+    if len(np.unique(bed_xyz[:, [0, 2]], axis=0)) != len(bed_xyz):
         _reject('duplicate strip vertices')
     for vertices in (bed_xyz, water_xyz):
         corners = vertices[triangles]
-        areas = _i98_np.linalg.norm(_i98_np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]), axis=1)
-        if _i98_np.any(areas <= 1e-12):
+        areas = np.linalg.norm(np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]), axis=1)
+        if np.any(areas <= 1e-12):
             _reject('degenerate strip triangle')
-    if len(_i98_np.unique(triangles)) != len(bed_xyz):
+    if len(np.unique(triangles)) != len(bed_xyz):
         _reject('unused or disconnected strip vertices')
 
 def _budget_ledger(h0, h2, xz, triangles, budget):
     cut = h0 - h2
-    if _i98_np.any(cut < -1e-10):
+    if np.any(cut < -1e-10):
         _reject('negative engineering cut')
     corners = xz[triangles]
     difference_first = corners[:, 1] - corners[:, 0]
     difference_second = corners[:, 2] - corners[:, 0]
-    plan_area = 0.5 * _i98_np.abs(difference_first[:, 0] * difference_second[:, 1] - difference_first[:, 1] * difference_second[:, 0])
-    volume = float(_i98_np.sum(plan_area * _i98_np.mean(cut[triangles], axis=1)))
-    max_cut = float(_i98_np.max(cut))
+    plan_area = 0.5 * np.abs(difference_first[:, 0] * difference_second[:, 1] - difference_first[:, 1] * difference_second[:, 0])
+    volume = float(np.sum(plan_area * np.mean(cut[triangles], axis=1)))
+    max_cut = float(np.max(cut))
     if max_cut > budget.max_cut_depth_m + 1e-10 or volume > budget.max_cut_volume_m3 + 1e-10:
         _reject('explicit original cut depth/volume budget exceeded')
     return {'cut_m': cut, 'triangle_plan_area_m2': plan_area, 'max_cut_depth_m': max_cut, 'cut_volume_m3': volume, 'semantics': 'new_strip_H0_minus_H2_piecewise_linear_prism_no_old_recut'}
@@ -3892,15 +3747,15 @@ def prepare_coast_drop(attachment, corridor, sea, stations_z_m, budget, *, resou
     """Explicit construction only. Rejection publishes no partial geometry."""
     if not isinstance(attachment, RiverAttachment) or not isinstance(budget, DropBudget):
         _reject('explicit RiverAttachment and original DropBudget required')
-    stations = _i98_np.asarray(stations_z_m)
-    if stations.ndim != 1 or stations.dtype.kind not in 'fiu' or (not _i98_np.all(_i98_np.isfinite(stations))):
+    stations = np.asarray(stations_z_m)
+    if stations.ndim != 1 or stations.dtype.kind not in 'fiu' or (not np.all(np.isfinite(stations))):
         _reject('explicit finite station vector required')
     attachment_record = {name: getattr(attachment, name) for name in attachment.__dataclass_fields__}
     corridor_record, sea_record = (_source_record(corridor), _source_record(sea))
     usage = _preflight(attachment_record, corridor_record, sea_record, stations, resources)
     _check_source(corridor_record, 'corridor', attachment.datum, resources)
     _check_source(sea_record, 'sea', attachment.datum, resources)
-    if stations[0] != attachment.cross_section_xz_m[0, 1] or _i98_np.any(_i98_np.diff(stations) <= 0):
+    if stations[0] != attachment.cross_section_xz_m[0, 1] or np.any(np.diff(stations) <= 0):
         _reject('stations must begin at actual endpoint and increase strictly')
     upstream = _attachment(attachment_record)
     section = attachment.cross_section_xz_m
@@ -3909,9 +3764,9 @@ def prepare_coast_drop(attachment, corridor, sea, stations_z_m, budget, *, resou
     if corridor.sea_level_m != sea.sea_level_m:
         _reject('corridor and sea level disagree')
     _aligned_sources(corridor_record, sea_record, section, stations, upstream['fine_spacing_x_m'])
-    if _i98_np.min(_i98_np.diff(section[:, 0])) + 1e-10 < max(corridor.spacing_x_m, sea.spacing_x_m) or _i98_np.min(_i98_np.diff(stations)) + 1e-10 < corridor.spacing_z_m:
+    if np.min(np.diff(section[:, 0])) + 1e-10 < max(corridor.spacing_x_m, sea.spacing_x_m) or np.min(np.diff(stations)) + 1e-10 < corridor.spacing_z_m:
         _reject('mesh resolution unsupported by explicit sources')
-    xz = _i98_np.column_stack((_i98_np.tile(section[:, 0], len(stations)), _i98_np.repeat(stations, len(section))))
+    xz = np.column_stack((np.tile(section[:, 0], len(stations)), np.repeat(stations, len(section))))
     corridor_indices, corridor_weights = _stencil(corridor_record, xz, corridor.h0_m.shape)
     _support(corridor_indices, corridor_weights, corridor.valid_mask, corridor.unknown_mask, corridor.protected_mask, corridor.wet_mask)
     corridor_cells = _corridor_cells(corridor_record, section, stations)
@@ -3920,24 +3775,24 @@ def prepare_coast_drop(attachment, corridor, sea, stations_z_m, budget, *, resou
     _support(sea_indices, sea_weights, sea.valid_mask, sea.unknown_mask, sea.protected_mask, sea.wet_mask, sea.ocean_mask)
     sea_bed = _surface_coast_drop_sample(sea.h2_m, sea_indices, sea_weights)
     sea_water = _surface_coast_drop_sample(sea.water_m, sea_indices, sea_weights)
-    if not _i98_np.allclose(sea_water, sea.sea_level_m, rtol=0, atol=1e-10):
+    if not np.allclose(sea_water, sea.sea_level_m, rtol=0, atol=1e-10):
         _reject('sea source water differs from sea level')
     fraction = (stations - stations[0]) / (stations[-1] - stations[0])
     bed = ((1 - fraction[:, None]) * upstream['h2_m'] + fraction[:, None] * sea_bed).ravel()
     water = ((1 - fraction[:, None]) * upstream['water_m'] + fraction[:, None] * sea_water).ravel()
     supported_bed = _surface_coast_drop_sample(corridor.h2_m, corridor_indices, corridor_weights)
     supported_water = _surface_coast_drop_sample(corridor.water_m, corridor_indices, corridor_weights)
-    if not _i98_np.allclose(bed, supported_bed, rtol=0, atol=1e-09) or not _i98_np.allclose(water, supported_water, rtol=0, atol=1e-09):
+    if not np.allclose(bed, supported_bed, rtol=0, atol=1e-09) or not np.allclose(water, supported_water, rtol=0, atol=1e-09):
         _reject('explicit corridor H2/water does not support endpoint interpolation')
     h0 = _surface_coast_drop_sample(corridor.h0_m, corridor_indices, corridor_weights)
     triangles = _triangles(len(stations), len(section))
     source_triangles = _source_triangles(corridor_record, xz, triangles)
-    bed_xyz = _i98_np.column_stack((xz[:, 0], bed, xz[:, 1]))
-    water_xyz = _i98_np.column_stack((xz[:, 0], water, xz[:, 1]))
+    bed_xyz = np.column_stack((xz[:, 0], bed, xz[:, 1]))
+    water_xyz = np.column_stack((xz[:, 0], water, xz[:, 1]))
     _mesh_gate(bed_xyz, water_xyz, triangles)
     ledger = _budget_ledger(h0, bed, xz, triangles, budget)
-    center_indices = _i98_np.arange(len(stations)) * len(section) + attachment.center_index
-    result = {'algorithm': SURFACE_COAST_DROP_VERSION, 'mode': MODE, 'status': 'prepared', 'natural_outlet_certified': False, 'inputs': {'attachment': attachment_record, 'corridor': corridor_record, 'sea': sea_record, 'stations_z_m': stations.astype('<f8'), 'budget': _i98_asdict(budget), 'resources': _i98_asdict(resources)}, 'arrays': {'bed_xyz_m': bed_xyz, 'water_xyz_m': water_xyz, 'triangles': triangles, 'h0_m': h0, 'centerline_xyz_m': water_xyz[center_indices], 'corridor_indices': corridor_indices, 'corridor_weights': corridor_weights, 'sea_indices': sea_indices, 'sea_weights': sea_weights, 'river_indices': upstream['indices'], 'river_weights': upstream['weights']}, 'attachment': {'recovery_sha256': upstream['recovery_sha256'], 'terminal_node': upstream['terminal_node'], 'terminal_q_m3_s': upstream['terminal_q_m3_s'], 'river_bed_xyz_m': bed_xyz[:len(section)], 'river_water_xyz_m': water_xyz[:len(section)], 'sea_bed_xyz_m': bed_xyz[-len(section):], 'sea_water_xyz_m': water_xyz[-len(section):]}, 'ledger': ledger, 'usage': usage, 'proof_support': upstream['proof_support']}
+    center_indices = np.arange(len(stations)) * len(section) + attachment.center_index
+    result = {'algorithm': SURFACE_COAST_DROP_VERSION, 'mode': MODE, 'status': 'prepared', 'natural_outlet_certified': False, 'inputs': {'attachment': attachment_record, 'corridor': corridor_record, 'sea': sea_record, 'stations_z_m': stations.astype('<f8'), 'budget': asdict(budget), 'resources': asdict(resources)}, 'arrays': {'bed_xyz_m': bed_xyz, 'water_xyz_m': water_xyz, 'triangles': triangles, 'h0_m': h0, 'centerline_xyz_m': water_xyz[center_indices], 'corridor_indices': corridor_indices, 'corridor_weights': corridor_weights, 'sea_indices': sea_indices, 'sea_weights': sea_weights, 'river_indices': upstream['indices'], 'river_weights': upstream['weights']}, 'attachment': {'recovery_sha256': upstream['recovery_sha256'], 'terminal_node': upstream['terminal_node'], 'terminal_q_m3_s': upstream['terminal_q_m3_s'], 'river_bed_xyz_m': bed_xyz[:len(section)], 'river_water_xyz_m': water_xyz[:len(section)], 'sea_bed_xyz_m': bed_xyz[-len(section):], 'sea_water_xyz_m': water_xyz[-len(section):]}, 'ledger': ledger, 'usage': usage, 'proof_support': upstream['proof_support']}
     result['arrays']['corridor_support_cells'] = corridor_cells
     result['arrays']['corridor_source_triangles'] = source_triangles
     _retained(result, resources.max_retained_bytes)
@@ -3947,12 +3802,12 @@ def prepare_coast_drop(attachment, corridor, sea, stations_z_m, budget, *, resou
     return frozen
 
 def _surface_coast_drop_same(actual, expected, name):
-    if _i98_np.asarray(actual).shape != _i98_np.asarray(expected).shape or not _i98_np.allclose(actual, expected, rtol=0, atol=1e-09):
+    if np.asarray(actual).shape != np.asarray(expected).shape or not np.allclose(actual, expected, rtol=0, atol=1e-09):
         _reject('static coast proof mismatch: ' + name)
 
 def validate_coast_drop(result):
     """Read saved geometry and source equations; never invoke construction/recovery."""
-    if not isinstance(result, _i98_Mapping):
+    if not isinstance(result, Mapping):
         _reject('saved coast product required')
     required = {'algorithm', 'mode', 'status', 'natural_outlet_certified', 'inputs', 'arrays', 'attachment', 'ledger', 'usage', 'identity_sha256', 'proof_support'}
     if set(result) != required or result['algorithm'] != SURFACE_COAST_DROP_VERSION or result['mode'] != MODE:
@@ -3971,7 +3826,7 @@ def validate_coast_drop(result):
     RiverAttachment(**attachment)
     corridor, sea = (inputs['corridor'], inputs['sea'])
     stations = inputs['stations_z_m']
-    if not isinstance(stations, _i98_np.ndarray) or stations.ndim != 1 or stations.dtype.kind not in 'fiu' or (not _i98_np.all(_i98_np.isfinite(stations))):
+    if not isinstance(stations, np.ndarray) or stations.ndim != 1 or stations.dtype.kind not in 'fiu' or (not np.all(np.isfinite(stations))):
         _reject('invalid saved station vector')
     usage = _preflight(attachment, corridor, sea, stations, resources)
     if dict(result['usage']) != usage:
@@ -3983,9 +3838,9 @@ def validate_coast_drop(result):
     section = attachment['cross_section_xz_m']
     center = attachment['center_index']
     rows, columns = (len(stations), len(section))
-    if stations[0] != section[0, 1] or _i98_np.any(_i98_np.diff(stations) <= 0):
+    if stations[0] != section[0, 1] or np.any(np.diff(stations) <= 0):
         _reject('invalid saved station origin/order')
-    if _i98_np.min(_i98_np.diff(section[:, 0])) + 1e-10 < max(corridor['spacing_x_m'], sea['spacing_x_m']) or _i98_np.min(_i98_np.diff(stations)) + 1e-10 < corridor['spacing_z_m']:
+    if np.min(np.diff(section[:, 0])) + 1e-10 < max(corridor['spacing_x_m'], sea['spacing_x_m']) or np.min(np.diff(stations)) + 1e-10 < corridor['spacing_z_m']:
         _reject('saved mesh exceeds source precision')
     upstream = _static_attachment(attachment, result['proof_support'], result['arrays']['river_indices'], result['arrays']['river_weights'])
     _aligned_sources(corridor, sea, section, stations, upstream['fine_spacing_x_m'])
@@ -3996,20 +3851,20 @@ def validate_coast_drop(result):
     if set(arrays) != array_keys:
         _reject('mesh array members mismatch')
     for name, array in arrays.items():
-        if not isinstance(array, _i98_np.ndarray) or array.flags.writeable or array.dtype.kind not in 'fiu' or (not _i98_np.all(_i98_np.isfinite(array))):
+        if not isinstance(array, np.ndarray) or array.flags.writeable or array.dtype.kind not in 'fiu' or (not np.all(np.isfinite(array))):
             _reject('saved output array must be immutable finite numeric: ' + name)
     bed_xyz, water_xyz, triangles = (arrays['bed_xyz_m'], arrays['water_xyz_m'], arrays['triangles'])
     if bed_xyz.shape != (rows * columns, 3) or water_xyz.shape != bed_xyz.shape or triangles.shape != (2 * (rows - 1) * (columns - 1), 3) or (triangles.dtype.kind not in 'iu'):
         _reject('saved mesh shapes/dtype mismatch')
     xz = bed_xyz[:, [0, 2]]
-    _surface_coast_drop_same(xz[:, 0], _i98_np.tile(section[:, 0], rows), 'world x')
-    _surface_coast_drop_same(xz[:, 1], _i98_np.repeat(stations, columns), 'world z')
+    _surface_coast_drop_same(xz[:, 0], np.tile(section[:, 0], rows), 'world x')
+    _surface_coast_drop_same(xz[:, 1], np.repeat(stations, columns), 'world z')
     _surface_coast_drop_same(water_xyz[:, [0, 2]], xz, 'bed/water planar registration')
     offset = 0
     for row in range(rows - 1):
         for column in range(columns - 1):
             first = row * columns + column
-            if not _i98_np.array_equal(triangles[offset], [first, first + 1, first + columns]) or not _i98_np.array_equal(triangles[offset + 1], [first + 1, first + columns + 1, first + columns]):
+            if not np.array_equal(triangles[offset], [first, first + 1, first + columns]) or not np.array_equal(triangles[offset + 1], [first + 1, first + columns + 1, first + columns]):
                 _reject('saved triangles not connected strip topology')
             offset += 2
     _surface_coast_drop_same(bed_xyz[:columns, 1], upstream['h2_m'], 'actual full-width river H2')
@@ -4021,24 +3876,24 @@ def validate_coast_drop(result):
         _support(indices, weights, source['valid_mask'], source['unknown_mask'], source['protected_mask'], source['wet_mask'], source['ocean_mask'] if role == 'sea' else None)
         saved_bed = bed_xyz[:, 1] if role == 'corridor' else bed_xyz[-columns:, 1]
         saved_water = water_xyz[:, 1] if role == 'corridor' else water_xyz[-columns:, 1]
-        _surface_coast_drop_same(saved_bed, _i98_np.sum(source['h2_m'].ravel()[indices] * weights, axis=1), role + ' explicit H2')
-        _surface_coast_drop_same(saved_water, _i98_np.sum(source['water_m'].ravel()[indices] * weights, axis=1), role + ' explicit water')
+        _surface_coast_drop_same(saved_bed, np.sum(source['h2_m'].ravel()[indices] * weights, axis=1), role + ' explicit H2')
+        _surface_coast_drop_same(saved_water, np.sum(source['water_m'].ravel()[indices] * weights, axis=1), role + ' explicit water')
     support_cells = arrays['corridor_support_cells']
     saved_indices = arrays['corridor_indices'][:, 0]
-    if not _i98_np.array_equal(support_cells, saved_indices) or len(_i98_np.unique(support_cells)) != rows * columns:
+    if not np.array_equal(support_cells, saved_indices) or len(np.unique(support_cells)) != rows * columns:
         _reject('saved full-strip source cell/node ownership differs')
-    _support(support_cells[:, None], _i98_np.ones((len(support_cells), 1)), corridor['valid_mask'], corridor['unknown_mask'], corridor['protected_mask'], corridor['wet_mask'])
+    _support(support_cells[:, None], np.ones((len(support_cells), 1)), corridor['valid_mask'], corridor['unknown_mask'], corridor['protected_mask'], corridor['wet_mask'])
     source_triangles = arrays['corridor_source_triangles']
-    if source_triangles.dtype.kind not in 'iu' or not _i98_np.array_equal(source_triangles, saved_indices[triangles]):
+    if source_triangles.dtype.kind not in 'iu' or not np.array_equal(source_triangles, saved_indices[triangles]):
         _reject('saved source triangle mapping differs from full strip')
     for name, source_name, mesh_values in (('H0', 'h0_m', arrays['h0_m']), ('H2', 'h2_m', bed_xyz[:, 1]), ('water', 'water_m', water_xyz[:, 1])):
         _surface_coast_drop_same(mesh_values[triangles], corridor[source_name].ravel()[source_triangles], 'full triangle affine source ' + name)
-    _surface_coast_drop_same(water_xyz[-columns:, 1], _i98_np.full(columns, sea['sea_level_m']), 'sea level attachment')
+    _surface_coast_drop_same(water_xyz[-columns:, 1], np.full(columns, sea['sea_level_m']), 'sea level attachment')
     fraction = (stations - stations[0]) / (stations[-1] - stations[0])
     _surface_coast_drop_same(bed_xyz[:, 1].reshape(rows, columns), (1 - fraction[:, None]) * bed_xyz[:columns, 1] + fraction[:, None] * bed_xyz[-columns:, 1], 'longitudinal bed continuity')
     _surface_coast_drop_same(water_xyz[:, 1].reshape(rows, columns), (1 - fraction[:, None]) * water_xyz[:columns, 1] + fraction[:, None] * water_xyz[-columns:, 1], 'longitudinal stage continuity')
-    _surface_coast_drop_same(arrays['centerline_xyz_m'], water_xyz[_i98_np.arange(rows) * columns + center], 'centerline XYZ')
-    _surface_coast_drop_same(arrays['h0_m'], _i98_np.sum(corridor['h0_m'].ravel()[arrays['corridor_indices']] * arrays['corridor_weights'], axis=1), 'corridor H0')
+    _surface_coast_drop_same(arrays['centerline_xyz_m'], water_xyz[np.arange(rows) * columns + center], 'centerline XYZ')
+    _surface_coast_drop_same(arrays['h0_m'], np.sum(corridor['h0_m'].ravel()[arrays['corridor_indices']] * arrays['corridor_weights'], axis=1), 'corridor H0')
     _mesh_gate(bed_xyz, water_xyz, triangles)
     expected_ledger = _budget_ledger(arrays['h0_m'], bed_xyz[:, 1], xz, triangles, budget)
     if set(result['ledger']) != set(expected_ledger):
@@ -4079,7 +3934,7 @@ def _constant(value):
 
 def save_coast_drop(result, path):
     validate_coast_drop(result)
-    path = _i98_Path(path)
+    path = Path(path)
     if path.exists():
         raise FileExistsError(path)
     arrays = {}
@@ -4087,29 +3942,29 @@ def save_coast_drop(result, path):
     metadata = _json({'format': SURFACE_COAST_DROP_VERSION + '-npy-v1', 'tree': tree}).encode('ascii')
     if len(arrays) + 1 > MAX_MEMBERS or len(metadata) > MAX_METADATA_BYTES:
         _reject('save member/metadata cap')
-    descriptor, temporary = _i98_tempfile.mkstemp(prefix='.coast-drop-', dir=path.parent)
+    descriptor, temporary = tempfile.mkstemp(prefix='.coast-drop-', dir=path.parent)
     try:
-        stream = _i98_os.fdopen(descriptor, 'w+b')
+        stream = os.fdopen(descriptor, 'w+b')
         descriptor = None
         with stream:
-            with _i98_zipfile.ZipFile(stream, 'w', compression=_i98_zipfile.ZIP_STORED) as archive:
+            with zipfile.ZipFile(stream, 'w', compression=zipfile.ZIP_STORED) as archive:
                 archive.writestr('metadata.json', metadata)
                 for name, array in arrays.items():
                     with archive.open(name, 'w') as member:
-                        _i98_np.lib.format.write_array(member, array, version=(1, 0), allow_pickle=False)
+                        np.lib.format.write_array(member, array, version=(1, 0), allow_pickle=False)
             if stream.tell() > MAX_BYTES:
                 _reject('bundle file cap')
             stream.flush()
-            _i98_os.fsync(stream.fileno())
-        _i98_os.link(temporary, path)
+            os.fsync(stream.fileno())
+        os.link(temporary, path)
     finally:
         if descriptor is not None:
-            _i98_os.close(descriptor)
-        _i98_os.unlink(temporary)
+            os.close(descriptor)
+        os.unlink(temporary)
     return path
 
 def _read_header(stream, info, spec):
-    if _i98_np.lib.format.read_magic(stream) != (1, 0):
+    if np.lib.format.read_magic(stream) != (1, 0):
         _reject('only coast NPY v1 supported')
     length_bytes = stream.read(2)
     if len(length_bytes) != 2 or int.from_bytes(length_bytes, 'little') > MAX_HEADER_BYTES - 10:
@@ -4118,8 +3973,8 @@ def _read_header(stream, info, spec):
     header = stream.read(header_length)
     if len(header) != header_length:
         _reject('truncated coast header')
-    shape, fortran, dtype = _i98_np.lib.format.read_array_header_1_0(_i98_io.BytesIO(length_bytes + header), max_header_size=MAX_HEADER_BYTES)
-    payload_bytes = _i98_math.prod(shape) * dtype.itemsize
+    shape, fortran, dtype = np.lib.format.read_array_header_1_0(io.BytesIO(length_bytes + header), max_header_size=MAX_HEADER_BYTES)
+    payload_bytes = math.prod(shape) * dtype.itemsize
     if list(shape) != spec['shape'] or dtype.str != spec['dtype'] or dtype.kind not in 'bifu' or fortran or (payload_bytes + stream.tell() != info.file_size) or (payload_bytes > MAX_BYTES):
         _reject('coast header/dtype/exact payload mismatch')
     return (shape, dtype, payload_bytes)
@@ -4127,17 +3982,17 @@ def _read_header(stream, info, spec):
 def load_coast_drop(path):
     """Strict bounded static load; no prepare/recover/mesh generator invocation."""
     try:
-        with _i98_Path(path).open('rb') as file:
-            if _i98_os.fstat(file.fileno()).st_size > MAX_BYTES:
+        with Path(path).open('rb') as file:
+            if os.fstat(file.fileno()).st_size > MAX_BYTES:
                 _reject('coast file resource cap')
-            with _i98_zipfile.ZipFile(file) as archive:
+            with zipfile.ZipFile(file) as archive:
                 infos = archive.infolist()
                 names = [info.filename for info in infos]
-                if len(infos) > MAX_MEMBERS or len(names) != len(set(names)) or any((info.compress_type != _i98_zipfile.ZIP_STORED or info.flag_bits & 1 for info in infos)) or (sum((info.file_size for info in infos)) > MAX_BYTES):
+                if len(infos) > MAX_MEMBERS or len(names) != len(set(names)) or any((info.compress_type != zipfile.ZIP_STORED or info.flag_bits & 1 for info in infos)) or (sum((info.file_size for info in infos)) > MAX_BYTES):
                     _reject('archive duplicate/member/payload cap or unsupported compression')
                 if 'metadata.json' not in names or archive.getinfo('metadata.json').file_size > MAX_METADATA_BYTES:
                     _reject('coast metadata missing or resource cap')
-                metadata = _i98_json.loads(archive.read('metadata.json'), object_pairs_hook=_pairs, parse_constant=_constant)
+                metadata = json.loads(archive.read('metadata.json'), object_pairs_hook=_pairs, parse_constant=_constant)
                 if set(metadata) != {'format', 'tree'} or metadata['format'] != SURFACE_COAST_DROP_VERSION + '-npy-v1':
                     _reject('coast metadata format/schema mismatch')
                 specs = {}
@@ -4150,10 +4005,10 @@ def load_coast_drop(path):
                             _reject('invalid saved array reference')
                         name = value['$array']
                         shape = value['shape']
-                        if not isinstance(name, str) or name in specs or '/' in name or ('\\' in name) or (not name.startswith('array_')) or (not name.endswith('.npy')) or (not isinstance(shape, list)) or (len(shape) > 4) or any((type(size) is not int or size < 0 or size > 1000000 for size in shape)) or (_i98_math.prod(shape) > 1000000):
+                        if not isinstance(name, str) or name in specs or '/' in name or ('\\' in name) or (not name.startswith('array_')) or (not name.endswith('.npy')) or (not isinstance(shape, list)) or (len(shape) > 4) or any((type(size) is not int or size < 0 or size > 1000000 for size in shape)) or (math.prod(shape) > 1000000):
                             _reject('saved array dimensions/name cap')
-                        dtype = _i98_np.dtype(value['dtype'])
-                        if dtype.kind not in 'bifu' or dtype.itemsize > 8 or _i98_math.prod(shape) * dtype.itemsize > MAX_BYTES:
+                        dtype = np.dtype(value['dtype'])
+                        if dtype.kind not in 'bifu' or dtype.itemsize > 8 or math.prod(shape) * dtype.itemsize > MAX_BYTES:
                             _reject('saved array dtype/payload cap')
                         specs[name] = value
                     elif isinstance(value, dict):
@@ -4168,11 +4023,11 @@ def load_coast_drop(path):
                 saved_inputs = metadata['tree']['inputs']
                 resource_record = saved_inputs['resources']
                 resources = DropResources(**resource_record)
-                if sum((_i98_math.prod(spec['shape']) * _i98_np.dtype(spec['dtype']).itemsize for spec in specs.values())) > resources.max_retained_bytes:
+                if sum((math.prod(spec['shape']) * np.dtype(spec['dtype']).itemsize for spec in specs.values())) > resources.max_retained_bytes:
                     _reject('saved original retained cap before payload allocation')
                 vertex_count = metadata['tree']['arrays']['bed_xyz_m']['shape'][0]
                 triangle_count = metadata['tree']['arrays']['triangles']['shape'][0]
-                if vertex_count > resources.max_vertices or triangle_count > resources.max_triangles or vertex_count * 12 > resources.max_work or (sum((_i98_math.prod(saved_inputs[role]['h0_m']['shape']) for role in ('corridor', 'sea'))) > resources.max_source_cells):
+                if vertex_count > resources.max_vertices or triangle_count > resources.max_triangles or vertex_count * 12 > resources.max_work or (sum((math.prod(saved_inputs[role]['h0_m']['shape']) for role in ('corridor', 'sea'))) > resources.max_source_cells):
                     _reject('saved original mesh/source resource cap before allocation')
                 payload_total = 0
                 for name, spec in specs.items():
@@ -4188,7 +4043,7 @@ def load_coast_drop(path):
                         payload = stream.read(size + 1)
                         if len(payload) != size:
                             _reject('coast truncated or trailing payload')
-                        array = _i98_np.frombuffer(payload, dtype=dtype).reshape(shape)
+                        array = np.frombuffer(payload, dtype=dtype).reshape(shape)
                         if _array_hash(array) != spec['sha256']:
                             _reject('saved coast array hash mismatch')
                         arrays[name] = array
@@ -4204,7 +4059,7 @@ def load_coast_drop(path):
         result = _freeze(decode(metadata['tree']))
         validate_coast_drop(result)
         return result
-    except (OSError, KeyError, TypeError, RecursionError, _i98_zipfile.BadZipFile, _i98_json.JSONDecodeError) as error:
+    except (OSError, KeyError, TypeError, RecursionError, zipfile.BadZipFile, json.JSONDecodeError) as error:
         raise _make_coast_drop_error('invalid coast bundle') from error
 SURFACE_CROSS_DOMAIN_VERSION = 'surface-cross-domain-v1'
 TOLERANCE_M = 1e-09
@@ -4229,8 +4084,8 @@ def _integer(value, name):
 
 def _coordinate_key(x, z):
     try:
-        return (_i99_Decimal(str(x)).normalize(), _i99_Decimal(str(z)).normalize())
-    except (_i99_InvalidOperation, ValueError):
+        return (Decimal(str(x)).normalize(), Decimal(str(z)).normalize())
+    except (InvalidOperation, ValueError):
         raise ValueError('node coordinate is not finite') from None
 
 def _segment_parts(start, end, finest_x, finest_z, tolerance):
@@ -4343,7 +4198,7 @@ def audit_cross_domain(domains, *, tolerance=TOLERANCE_M):
                 raise ValueError('node is not on its declared grid')
             global_nodes.setdefault(key, {'x_m': node['x_m'], 'z_m': node['z_m'], 'members': []})['members'].append((domain['domain_id'], node))
     ordered_keys = sorted(global_nodes)
-    node_ids = {key: 'n:' + _i99_hashlib.sha256((str(key[0]) + ':' + str(key[1])).encode()).hexdigest() for key in ordered_keys}
+    node_ids = {key: 'n:' + hashlib.sha256((str(key[0]) + ':' + str(key[1])).encode()).hexdigest() for key in ordered_keys}
     shared_nodes = []
     barriers = []
     water_conflicts = []
@@ -4407,7 +4262,7 @@ def audit_cross_domain(domains, *, tolerance=TOLERANCE_M):
 
 def _saved_nodes(nodes):
     required = {'x_m', 'z_m', 'h0_m', 'protected_mask'}
-    if not isinstance(nodes, _i99_Mapping) or not required <= set(nodes):
+    if not isinstance(nodes, Mapping) or not required <= set(nodes):
         raise ValueError('saved mosaic lacks required node fields')
     count = len(nodes['x_m'])
     if any((len(nodes[name]) != count for name in required)):
@@ -4473,7 +4328,7 @@ def save_cross_domain_report(report, path):
     if not isinstance(report, dict) or report.get('schema') != SURFACE_CROSS_DOMAIN_VERSION:
         raise ValueError('unsupported cross-domain report')
     from terrain_pipeline.common_infra import publish_bytes
-    payload = _i99_json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False).encode('utf-8')
+    payload = json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False).encode('utf-8')
     publish_bytes(path, payload)
 
 def audit_td_partition(records, *, partition_column, storage_record=None):
@@ -4530,7 +4385,7 @@ def audit_td_partition(records, *, partition_column, storage_record=None):
 SURFACE_DYNAMIC_PREPARE_VERSION = 'surface-dynamic-prepare-v1'
 AREA_SEMANTICS = 'fixed_lumped_actual_wet_cell_area_nearest_active_node_not_section_V_of_h'
 
-@_i103_dataclass(frozen=True)
+@dataclass(frozen=True)
 class DynamicPrepareResources:
     max_wet_cells: int = 100000
     max_assignment_work: int = 2000000
@@ -4539,7 +4394,7 @@ class DynamicPrepareResources:
 
     def __post_init__(self):
         ceilings = (100000, 2000000, SURFACE_FINE_MOSAIC_MAX_BYTES, SURFACE_FINE_MOSAIC_MAX_BYTES)
-        for field, ceiling in zip(_i103_fields(self), ceilings):
+        for field, ceiling in zip(fields(self), ceilings):
             value = getattr(self, field.name)
             if type(value) is not int or not 0 < value <= ceiling:
                 raise ValueError('invalid dynamic prepare resource: ' + field.name)
@@ -4549,14 +4404,14 @@ def _surface_dynamic_prepare_seal(record):
     return _freeze(record)
 
 def _source_mosaic(source, domain_id, vertical_datum, resources):
-    if isinstance(source, _i103_Mapping) and source.get('algorithm_version') == SURFACE_FINE_MOSAIC_VERSION:
+    if isinstance(source, Mapping) and source.get('algorithm_version') == SURFACE_FINE_MOSAIC_VERSION:
         validate_fine_mosaic(source)
         if domain_id is not None:
             raise ValueError('domain selection is only supported for domain evaluations')
         if source['vertical_datum'] != vertical_datum:
             raise ValueError('source mosaic datum differs')
         return source
-    if isinstance(source, _i103_Mapping) and source.get('kind') == 'evaluation':
+    if isinstance(source, Mapping) and source.get('kind') == 'evaluation':
         candidates = sources_from_surface_domains(source)
         if source['candidate']['inputs']['vertical_datum'] != vertical_datum:
             raise ValueError('prepared domain datum differs')
@@ -4568,7 +4423,7 @@ def _source_mosaic(source, domain_id, vertical_datum, resources):
         if domain_id is not None:
             raise ValueError('explicit source already declares a domain id')
         bound_source = source
-    elif isinstance(source, _i103_Mapping) and source.get('algorithm_version') == SURFACE_NETWORK_RECOVERY_VERSION:
+    elif isinstance(source, Mapping) and source.get('algorithm_version') == SURFACE_NETWORK_RECOVERY_VERSION:
         bound_source = DomainFineSource(source, 1 if domain_id is None else domain_id)
     else:
         raise ValueError('accepted recovery, prepared domain or saved prepared mosaic required')
@@ -4590,7 +4445,7 @@ def bind_surface_dynamic_source(source, *, vertical_datum, domain_id=None, resou
         raise ValueError('dynamic adapter scope requires one complete accepted recovery graph')
     proof_identity, proof = next(iter(prepared['proofs'].items()))
     payload = _payload(_plain(proof))
-    node_flat_ids = _i103_np.flatnonzero(payload['active_mask']).astype(_i103_np.int64)
+    node_flat_ids = np.flatnonzero(payload['active_mask']).astype(np.int64)
     if not len(node_flat_ids) or len(node_flat_ids) > 4096:
         raise ValueError('active node resource bound')
     lookup = {int(flat_id): index for index, flat_id in enumerate(node_flat_ids)}
@@ -4601,43 +4456,43 @@ def bind_surface_dynamic_source(source, *, vertical_datum, domain_id=None, resou
             if target not in lookup:
                 raise ValueError('actual channel edge leaves active source graph')
             edges.append((lookup[int(flat_id)], lookup[target]))
-    edges = _i103_np.asarray(edges, _i103_np.int64).reshape(-1, 2)
+    edges = np.asarray(edges, np.int64).reshape(-1, 2)
     boundary = payload['outlet_mask'].ravel()[node_flat_ids]
     if not boundary.any() or boundary.all():
         raise ValueError('actual active outlet and internal storage nodes required')
     coordinates = payload['world_xz_m'][node_flat_ids]
     grid = prepared['grid']
     rows, columns = grid['shape_cells_zx']
-    fine_columns = _i103_np.rint((coordinates[:, 0] - grid['origin_x_m']) / grid['spacing_x_m']).astype(_i103_np.int64)
-    fine_rows = _i103_np.rint((coordinates[:, 1] - grid['origin_z_m']) / grid['spacing_z_m']).astype(_i103_np.int64)
-    if _i103_np.any(fine_columns < 0) or _i103_np.any(fine_columns > columns) or _i103_np.any(fine_rows < 0) or _i103_np.any(fine_rows > rows) or (not _i103_np.allclose(coordinates[:, 0], grid['origin_x_m'] + fine_columns * grid['spacing_x_m'], atol=1e-08, rtol=0)) or (not _i103_np.allclose(coordinates[:, 1], grid['origin_z_m'] + fine_rows * grid['spacing_z_m'], atol=1e-08, rtol=0)):
+    fine_columns = np.rint((coordinates[:, 0] - grid['origin_x_m']) / grid['spacing_x_m']).astype(np.int64)
+    fine_rows = np.rint((coordinates[:, 1] - grid['origin_z_m']) / grid['spacing_z_m']).astype(np.int64)
+    if np.any(fine_columns < 0) or np.any(fine_columns > columns) or np.any(fine_rows < 0) or np.any(fine_rows > rows) or (not np.allclose(coordinates[:, 0], grid['origin_x_m'] + fine_columns * grid['spacing_x_m'], atol=1e-08, rtol=0)) or (not np.allclose(coordinates[:, 1], grid['origin_z_m'] + fine_rows * grid['spacing_z_m'], atol=1e-08, rtol=0)):
         raise ValueError('source slice does not cover complete active graph')
     fine_node_ids = fine_rows * (columns + 1) + fine_columns
-    wet_cell_ids = _i103_np.flatnonzero(prepared['wet_cells']).astype(_i103_np.int64)
+    wet_cell_ids = np.flatnonzero(prepared['wet_cells']).astype(np.int64)
     work = len(wet_cell_ids) * len(node_flat_ids)
     if not len(wet_cell_ids) or len(wet_cell_ids) > resources.max_wet_cells or work > resources.max_assignment_work:
         raise ValueError('wet-cell assignment resource preflight')
     if _surface_fine_mosaic_size(prepared) + len(wet_cell_ids) * 32 + len(node_flat_ids) * 128 > resources.max_working_bytes:
         raise ValueError('source mapping working resource preflight')
-    owner = _i103_np.empty(len(wet_cell_ids), _i103_np.int64)
+    owner = np.empty(len(wet_cell_ids), np.int64)
     for index, cell_id in enumerate(wet_cell_ids):
         corners = prepared['cells'][cell_id]
-        center = _i103_np.array([prepared['nodes']['x_m'][corners].mean(), prepared['nodes']['z_m'][corners].mean()])
-        owner[index] = int(_i103_np.argmin(((coordinates - center) ** 2).sum(axis=1)))
+        center = np.array([prepared['nodes']['x_m'][corners].mean(), prepared['nodes']['z_m'][corners].mean()])
+        owner[index] = int(np.argmin(((coordinates - center) ** 2).sum(axis=1)))
     cell_area = grid['spacing_x_m'] * grid['spacing_z_m']
-    area = _i103_np.bincount(owner, minlength=len(node_flat_ids)).astype(float) * cell_area
-    if _i103_np.any(area <= 0):
+    area = np.bincount(owner, minlength=len(node_flat_ids)).astype(float) * cell_area
+    if np.any(area <= 0):
         raise ValueError('A0: active source node has no uniquely assigned actual wet cell')
     nodes = prepared['nodes']
-    record = {'algorithm_version': SURFACE_DYNAMIC_PREPARE_VERSION, 'kind': 'binding', 'area_semantics': AREA_SEMANTICS, 'source_mosaic': prepared, 'source_proof_sha256': proof_identity, 'vertical_datum': vertical_datum, 'resources': _i103_asdict(resources), 'node_flat_ids': node_flat_ids, 'fine_node_ids': fine_node_ids, 'coords_xz_m': coordinates, 'edges': edges, 'boundary_mask': boundary, 'wet_cell_ids': wet_cell_ids, 'wet_cell_owner': owner, 'area_m2': area, 'bed_m': nodes['h2_m'][fine_node_ids], 'initial_stage_m': nodes['water_surface_m'][fine_node_ids], 'natural_outlets_certified': False, 'full_dynamic_wave_prepared': False}
+    record = {'algorithm_version': SURFACE_DYNAMIC_PREPARE_VERSION, 'kind': 'binding', 'area_semantics': AREA_SEMANTICS, 'source_mosaic': prepared, 'source_proof_sha256': proof_identity, 'vertical_datum': vertical_datum, 'resources': asdict(resources), 'node_flat_ids': node_flat_ids, 'fine_node_ids': fine_node_ids, 'coords_xz_m': coordinates, 'edges': edges, 'boundary_mask': boundary, 'wet_cell_ids': wet_cell_ids, 'wet_cell_owner': owner, 'area_m2': area, 'bed_m': nodes['h2_m'][fine_node_ids], 'initial_stage_m': nodes['water_surface_m'][fine_node_ids], 'natural_outlets_certified': False, 'full_dynamic_wave_prepared': False}
     sealed = _surface_dynamic_prepare_seal(record)
     validate_surface_dynamic_binding(sealed)
     return sealed
 
 def _pack_dynamic(result):
-    inputs = {field.name: getattr(result.inputs, field.name) for field in _i103_fields(result.inputs)}
-    inputs['limits'] = _i103_asdict(result.inputs.limits)
-    failed = None if result.failed_step is None else {field.name: getattr(result.failed_step, field.name) for field in _i103_fields(result.failed_step)}
+    inputs = {field.name: getattr(result.inputs, field.name) for field in fields(result.inputs)}
+    inputs['limits'] = asdict(result.inputs.limits)
+    failed = None if result.failed_step is None else {field.name: getattr(result.failed_step, field.name) for field in fields(result.failed_step)}
     return {'inputs': inputs, 'status': result.status, 'committed_steps': result.committed_steps, 'stage_m': result.stage_m, 'storage_m3': result.storage_m3, 'qedges_m3_s': result.qedges_m3_s, 'time_s': result.time_s, 'ledger_m3': result.ledger_m3, 'failed_step': failed, 'identity_sha256': result.identity_sha256}
 
 def _unpack_dynamic(record):
@@ -4657,7 +4512,7 @@ def prepare_surface_dynamic(source, *, conductance_m2_s, local_q_m3_s, tailwater
     from terrain_pipeline.surface_hydraulics import HydraulicsInput as _x95_HydraulicsInput
     from terrain_pipeline.surface_hydraulics import _preflight as _x98_preflight
     from terrain_pipeline.surface_hydraulics import evaluate as _x99_evaluate
-    if isinstance(source, _i103_Mapping) and source.get('kind') == 'binding':
+    if isinstance(source, Mapping) and source.get('kind') == 'binding':
         binding = source
         validate_surface_dynamic_binding(binding)
         if domain_id is not None or (vertical_datum is not None and vertical_datum != binding['vertical_datum']):
@@ -4665,8 +4520,8 @@ def prepare_surface_dynamic(source, *, conductance_m2_s, local_q_m3_s, tailwater
         resources = DynamicPrepareResources(**binding['resources'])
     else:
         binding = bind_surface_dynamic_source(source, vertical_datum=vertical_datum, domain_id=domain_id, resources=resources)
-    local = _i103_np.asarray(local_q_m3_s)
-    tailwater = _i103_np.asarray(tailwater_m)
+    local = np.asarray(local_q_m3_s)
+    tailwater = np.asarray(tailwater_m)
     count = len(binding['node_flat_ids'])
     if local.ndim != 2 or local.shape[1] != count:
         raise ValueError('explicit local Q[T,N] in saved node order required')
@@ -4676,11 +4531,11 @@ def prepare_surface_dynamic(source, *, conductance_m2_s, local_q_m3_s, tailwater
     estimate = _surface_fine_mosaic_size(binding) + usage['retained_bytes_upper_bound']
     if estimate * 2 > min(resources.max_retained_bytes, resources.max_working_bytes):
         raise ValueError('dynamic retained/working resource preflight')
-    boundary_stage = _i103_np.zeros((len(local) + 1, count))
+    boundary_stage = np.zeros((len(local) + 1, count))
     boundary_stage[:, binding['boundary_mask']] = tailwater
-    inputs = _x95_HydraulicsInput(bed_m=binding['bed_m'], area_m2=binding['area_m2'], initial_stage_m=binding['initial_stage_m'], edges=binding['edges'], conductance_m2_s=conductance_m2_s, local_q_m3_s=local, boundary_mask=binding['boundary_mask'], boundary_stage_m=boundary_stage, dt_s=dt_s, max_depth_m=max_depth_m, valid_mask=_i103_np.ones(count, bool), protected_mask=_i103_np.zeros(count, bool), coords_m=binding['coords_xz_m'], source=binding['identity_sha256'], datum=binding['vertical_datum'], coords='metric-xz-m', limits=limits)
+    inputs = _x95_HydraulicsInput(bed_m=binding['bed_m'], area_m2=binding['area_m2'], initial_stage_m=binding['initial_stage_m'], edges=binding['edges'], conductance_m2_s=conductance_m2_s, local_q_m3_s=local, boundary_mask=binding['boundary_mask'], boundary_stage_m=boundary_stage, dt_s=dt_s, max_depth_m=max_depth_m, valid_mask=np.ones(count, bool), protected_mask=np.zeros(count, bool), coords_m=binding['coords_xz_m'], source=binding['identity_sha256'], datum=binding['vertical_datum'], coords='metric-xz-m', limits=limits)
     dynamic = _x99_evaluate(inputs, cancel=cancel)
-    record = {'algorithm_version': SURFACE_DYNAMIC_PREPARE_VERSION, 'kind': 'dynamic', 'binding': binding, 'dynamic': _pack_dynamic(dynamic), 'status': dynamic.status, 'caller_tailwater_m': tailwater, 'resources': _i103_asdict(resources), 'natural_outlets_certified': False, 'full_dynamic_wave_prepared': False}
+    record = {'algorithm_version': SURFACE_DYNAMIC_PREPARE_VERSION, 'kind': 'dynamic', 'binding': binding, 'dynamic': _pack_dynamic(dynamic), 'status': dynamic.status, 'caller_tailwater_m': tailwater, 'resources': asdict(resources), 'natural_outlets_certified': False, 'full_dynamic_wave_prepared': False}
     sealed = _surface_dynamic_prepare_seal(record)
     validate_surface_dynamic(sealed)
     return sealed
@@ -4708,17 +4563,17 @@ def validate_surface_dynamic_binding(binding):
         payload = _payload(_plain(proof))
         flat_ids = binding['node_flat_ids']
         count = len(flat_ids)
-        if flat_ids.dtype != _i103_np.dtype('int64') or flat_ids.ndim != 1 or (not 0 < count <= 4096) or (not _i103_np.array_equal(flat_ids, _i103_np.flatnonzero(payload['active_mask']))):
+        if flat_ids.dtype != np.dtype('int64') or flat_ids.ndim != 1 or (not 0 < count <= 4096) or (not np.array_equal(flat_ids, np.flatnonzero(payload['active_mask']))):
             raise ValueError('saved active node ids not complete/unique')
         coordinates = binding['coords_xz_m']
-        if coordinates.dtype != _i103_np.dtype('float64') or coordinates.shape != (count, 2) or (not _i103_np.array_equal(coordinates, payload['world_xz_m'][flat_ids])) or (len(set(map(tuple, coordinates))) != count):
+        if coordinates.dtype != np.dtype('float64') or coordinates.shape != (count, 2) or (not np.array_equal(coordinates, payload['world_xz_m'][flat_ids])) or (len(set(map(tuple, coordinates))) != count):
             raise ValueError('saved source node coordinates invalid/duplicate')
         boundary = binding['boundary_mask']
-        if boundary.dtype != bool or boundary.shape != (count,) or (not _i103_np.array_equal(boundary, payload['outlet_mask'].ravel()[flat_ids])) or (not boundary.any()) or boundary.all():
+        if boundary.dtype != bool or boundary.shape != (count,) or (not np.array_equal(boundary, payload['outlet_mask'].ravel()[flat_ids])) or (not boundary.any()) or boundary.all():
             raise ValueError('saved boundary is not actual active outlet mask')
         edges = binding['edges']
-        edge_count = int(_i103_np.count_nonzero(payload['receiver'][flat_ids] >= 0))
-        if edges.dtype != _i103_np.dtype('int64') or edges.shape != (edge_count, 2):
+        edge_count = int(np.count_nonzero(payload['receiver'][flat_ids] >= 0))
+        if edges.dtype != np.dtype('int64') or edges.shape != (edge_count, 2):
             raise ValueError('saved graph edge shape/dtype invalid')
         edge_index = 0
         for node_id, flat_id in enumerate(flat_ids):
@@ -4729,30 +4584,30 @@ def validate_surface_dynamic_binding(binding):
                 edge_index += 1
         fine_ids = binding['fine_node_ids']
         nodes = source['nodes']
-        if fine_ids.dtype != _i103_np.dtype('int64') or fine_ids.shape != (count,) or _i103_np.any(fine_ids < 0) or _i103_np.any(fine_ids >= len(nodes['x_m'])) or (len(set(fine_ids.tolist())) != count) or (not _i103_np.array_equal(nodes['x_m'][fine_ids], coordinates[:, 0])) or (not _i103_np.array_equal(nodes['z_m'][fine_ids], coordinates[:, 1])):
+        if fine_ids.dtype != np.dtype('int64') or fine_ids.shape != (count,) or np.any(fine_ids < 0) or np.any(fine_ids >= len(nodes['x_m'])) or (len(set(fine_ids.tolist())) != count) or (not np.array_equal(nodes['x_m'][fine_ids], coordinates[:, 0])) or (not np.array_equal(nodes['z_m'][fine_ids], coordinates[:, 1])):
             raise ValueError('saved fine node mapping differs from actual source world coordinates')
-        if not _i103_np.all(nodes['wet_mask'][fine_ids]) or _i103_np.any(nodes['protected_mask'][fine_ids]):
+        if not np.all(nodes['wet_mask'][fine_ids]) or np.any(nodes['protected_mask'][fine_ids]):
             raise ValueError('active node has unknown/protected/dry source support')
-        if not _i103_np.allclose(nodes['water_surface_m'][fine_ids], payload['node_stage_m'][flat_ids], atol=1e-08, rtol=0) or not _i103_np.allclose(nodes['h2_m'][fine_ids], proof['final_plan']['arrays']['bounded_bed_m'].ravel()[flat_ids], atol=proof['inputs']['budget']['bed_match_tolerance_m'], rtol=0) or _i103_np.any(nodes['water_surface_m'][fine_ids] <= nodes['h2_m'][fine_ids]):
+        if not np.allclose(nodes['water_surface_m'][fine_ids], payload['node_stage_m'][flat_ids], atol=1e-08, rtol=0) or not np.allclose(nodes['h2_m'][fine_ids], proof['final_plan']['arrays']['bounded_bed_m'].ravel()[flat_ids], atol=proof['inputs']['budget']['bed_match_tolerance_m'], rtol=0) or np.any(nodes['water_surface_m'][fine_ids] <= nodes['h2_m'][fine_ids]):
             raise ValueError('saved node actual fine depth/stage/bed differs from source graph')
         for name, actual in (('bed_m', nodes['h2_m'][fine_ids]), ('initial_stage_m', nodes['water_surface_m'][fine_ids])):
             value = binding[name]
-            if value.dtype != _i103_np.dtype('float64') or value.shape != (count,) or (not _i103_np.array_equal(value, actual)):
+            if value.dtype != np.dtype('float64') or value.shape != (count,) or (not np.array_equal(value, actual)):
                 raise ValueError('saved node bed/stage differs from actual fine H2/water')
         wet_ids, owner = (binding['wet_cell_ids'], binding['wet_cell_owner'])
-        if wet_ids.dtype != _i103_np.dtype('int64') or wet_ids.ndim != 1 or (not _i103_np.array_equal(wet_ids, _i103_np.flatnonzero(source['wet_cells']))) or (not len(wet_ids)) or (len(wet_ids) > resources.max_wet_cells) or (len(wet_ids) * count > resources.max_assignment_work) or (owner.dtype != _i103_np.dtype('int64')) or (owner.shape != wet_ids.shape) or _i103_np.any(owner < 0) or _i103_np.any(owner >= count):
+        if wet_ids.dtype != np.dtype('int64') or wet_ids.ndim != 1 or (not np.array_equal(wet_ids, np.flatnonzero(source['wet_cells']))) or (not len(wet_ids)) or (len(wet_ids) > resources.max_wet_cells) or (len(wet_ids) * count > resources.max_assignment_work) or (owner.dtype != np.dtype('int64')) or (owner.shape != wet_ids.shape) or np.any(owner < 0) or np.any(owner >= count):
             raise ValueError('saved wet cell assignment set/resource/owner invalid')
         for index, cell_id in enumerate(wet_ids):
             corners = source['cells'][cell_id]
             center_x, center_z = (nodes['x_m'][corners].mean(), nodes['z_m'][corners].mean())
             distances = (coordinates[:, 0] - center_x) ** 2 + (coordinates[:, 1] - center_z) ** 2
             chosen = int(owner[index])
-            if _i103_np.any(distances < distances[chosen]) or _i103_np.any(distances[:chosen] == distances[chosen]):
+            if np.any(distances < distances[chosen]) or np.any(distances[:chosen] == distances[chosen]):
                 raise ValueError('saved wet cell ownership is not nearest active node with stable tie')
         cell_area = source['grid']['spacing_x_m'] * source['grid']['spacing_z_m']
-        expected_area = _i103_np.bincount(owner, minlength=count) * cell_area
+        expected_area = np.bincount(owner, minlength=count) * cell_area
         area = binding['area_m2']
-        if area.dtype != _i103_np.dtype('float64') or area.shape != (count,) or (not _i103_np.isfinite(area).all()) or _i103_np.any(area <= 0) or (not _i103_np.array_equal(area, expected_area)) or (not _i103_math.isclose(float(area.sum()), len(wet_ids) * cell_area, rel_tol=0, abs_tol=1e-08)):
+        if area.dtype != np.dtype('float64') or area.shape != (count,) or (not np.isfinite(area).all()) or np.any(area <= 0) or (not np.array_equal(area, expected_area)) or (not math.isclose(float(area.sum()), len(wet_ids) * cell_area, rel_tol=0, abs_tol=1e-08)):
             raise ValueError('saved A0/area differs from unique actual wet cell ownership')
         return True
     except (KeyError, TypeError, IndexError, AttributeError, OverflowError) as error:
@@ -4773,9 +4628,9 @@ def validate_surface_dynamic(result):
         if estimate * 2 > min(resources.max_retained_bytes, resources.max_working_bytes):
             raise ValueError('saved dynamic resource upper bound exceeded')
         for name, expected in (('bed_m', binding['bed_m']), ('area_m2', binding['area_m2']), ('initial_stage_m', binding['initial_stage_m']), ('edges', binding['edges']), ('boundary_mask', binding['boundary_mask']), ('coords_m', binding['coords_xz_m'])):
-            if not _i103_np.array_equal(getattr(inputs, name), expected):
+            if not np.array_equal(getattr(inputs, name), expected):
                 raise ValueError('dynamic input differs from source binding: ' + name)
-        if inputs.source != binding['identity_sha256'] or inputs.datum != binding['vertical_datum'] or inputs.coords != 'metric-xz-m' or (result['status'] != dynamic.status) or _i103_np.any(inputs.boundary_stage_m[:, ~inputs.boundary_mask] != 0) or (not _i103_np.array_equal(result['caller_tailwater_m'], inputs.boundary_stage_m[:, inputs.boundary_mask])):
+        if inputs.source != binding['identity_sha256'] or inputs.datum != binding['vertical_datum'] or inputs.coords != 'metric-xz-m' or (result['status'] != dynamic.status) or np.any(inputs.boundary_stage_m[:, ~inputs.boundary_mask] != 0) or (not np.array_equal(result['caller_tailwater_m'], inputs.boundary_stage_m[:, inputs.boundary_mask])):
             raise ValueError('saved dynamic provenance/status/tailwater differs')
         return True
     except (KeyError, TypeError, IndexError, AttributeError, OverflowError) as error:
@@ -4791,44 +4646,44 @@ def query_surface_dynamic(result, *, state_index=None):
 
 def save_surface_dynamic(result, path):
     validate_surface_dynamic(result)
-    destination = _i103_Path(path)
+    destination = Path(path)
     if destination.exists():
         raise FileExistsError(destination)
     arrays = {}
     tree = _surface_fine_mosaic_tree(result, arrays)
     metadata = _surface_fine_mosaic_json({'format_version': 1, 'tree': tree, 'tree_sha256': _identity(tree)})
-    descriptor, temporary = _i103_tempfile.mkstemp(prefix='.surface-dynamic-', suffix='.tmp', dir=destination.parent)
+    descriptor, temporary = tempfile.mkstemp(prefix='.surface-dynamic-', suffix='.tmp', dir=destination.parent)
     try:
-        stream = _i103_os.fdopen(descriptor, 'w+b')
+        stream = os.fdopen(descriptor, 'w+b')
         descriptor = None
         with stream:
-            with _i103_zipfile.ZipFile(stream, 'w', compression=_i103_zipfile.ZIP_STORED) as archive:
+            with zipfile.ZipFile(stream, 'w', compression=zipfile.ZIP_STORED) as archive:
                 archive.writestr('manifest.json', metadata)
                 for name, array in arrays.items():
                     with archive.open(name, 'w') as member:
-                        _i103_np.lib.format.write_array(member, _i103_np.ascontiguousarray(array), allow_pickle=False)
+                        np.lib.format.write_array(member, np.ascontiguousarray(array), allow_pickle=False)
             if stream.tell() > SURFACE_FINE_MOSAIC_MAX_BYTES:
                 raise ValueError('dynamic prepare file cap')
             stream.flush()
-            _i103_os.fsync(stream.fileno())
-        _i103_os.link(temporary, destination)
+            os.fsync(stream.fileno())
+        os.link(temporary, destination)
         return destination
     finally:
         if descriptor is not None:
-            _i103_os.close(descriptor)
-        _i103_Path(temporary).unlink(missing_ok=True)
+            os.close(descriptor)
+        Path(temporary).unlink(missing_ok=True)
 
 def load_surface_dynamic(path):
     """Static source support, ownership and dynamic equations; no generation/replay."""
-    from terrain_pipeline.artifacts.contracts import array_hash as _i105_array_hash
+    from terrain_pipeline.artifacts.contracts import array_hash
     from terrain_pipeline.surface_hydraulics import _preflight as _x98_preflight
     try:
-        with _i103_Path(path).open('rb') as retained:
-            if _i103_os.fstat(retained.fileno()).st_size > SURFACE_FINE_MOSAIC_MAX_BYTES:
+        with Path(path).open('rb') as retained:
+            if os.fstat(retained.fileno()).st_size > SURFACE_FINE_MOSAIC_MAX_BYTES:
                 raise ValueError('dynamic prepare file cap')
-            with _i103_zipfile.ZipFile(retained) as archive:
+            with zipfile.ZipFile(retained) as archive:
                 _preflight_archive(archive)
-                manifest = _i103_json.loads(archive.read('manifest.json'), object_pairs_hook=_surface_fine_mosaic_pairs, parse_constant=_surface_fine_mosaic_constant)
+                manifest = json.loads(archive.read('manifest.json'), object_pairs_hook=_surface_fine_mosaic_pairs, parse_constant=_surface_fine_mosaic_constant)
                 if set(manifest) != {'format_version', 'tree', 'tree_sha256'} or manifest['format_version'] != 1 or manifest['tree_sha256'] != _identity(manifest['tree']):
                     raise ValueError('dynamic prepare manifest identity differs')
                 tree = manifest['tree']
@@ -4863,8 +4718,8 @@ def load_surface_dynamic(path):
                     raise ValueError('unused dynamic prepare archive arrays')
                 for name, reference in references.items():
                     with archive.open(name) as member:
-                        version = _i103_np.lib.format.read_magic(member)
-                        reader = _i103_np.lib.format.read_array_header_1_0 if version == (1, 0) else _i103_np.lib.format.read_array_header_2_0
+                        version = np.lib.format.read_magic(member)
+                        reader = np.lib.format.read_array_header_1_0 if version == (1, 0) else np.lib.format.read_array_header_2_0
                         shape, fortran, dtype = reader(member)
                         if reference['shape'] != list(shape) or reference['dtype'] != dtype.str or fortran:
                             raise ValueError('NPY actual header differs from saved resource metadata')
@@ -4877,8 +4732,8 @@ def load_surface_dynamic(path):
                         if set(value) != {'$array', 'shape', 'dtype', 'sha256'} or name in used or name not in archive.namelist():
                             raise ValueError('invalid/duplicate dynamic array reference')
                         with archive.open(name) as member:
-                            array = _i103_np.load(member, allow_pickle=False)
-                        if value['shape'] != list(array.shape) or value['dtype'] != array.dtype.str or value['sha256'] != _i105_array_hash(array):
+                            array = np.load(member, allow_pickle=False)
+                        if value['shape'] != list(array.shape) or value['dtype'] != array.dtype.str or value['sha256'] != array_hash(array):
                             raise ValueError('dynamic prepare array hash/shape differs')
                         used.add(name)
                         arrays[name] = array
@@ -4893,14 +4748,14 @@ def load_surface_dynamic(path):
                     raise ValueError('unused dynamic prepare archive arrays')
         validate_surface_dynamic(result)
         return _freeze(result)
-    except (KeyError, TypeError, IndexError, AttributeError, OSError, EOFError, _i103_zipfile.BadZipFile) as error:
+    except (KeyError, TypeError, IndexError, AttributeError, OSError, EOFError, zipfile.BadZipFile) as error:
         raise ValueError('invalid dynamic prepare bundle') from error
 SURFACE_DEVELOPMENT_READINESS_VERSION = 'surface-development-readiness-v1'
 KINDS = ('dem', 'domain', 'mosaic', 'drop', 'dynamic')
 MAX_BUNDLE_BYTES = 16 * 1024 * 1024
 SURFACE_DEVELOPMENT_READINESS_MAX_MANIFEST_BYTES = 64 * 1024
 SCOPES = ('static_geometry', 'lumped_storage_linear_conductance', 'full_dynamic_wave')
-MODULES = {'dem': (_i100_dem_domain, lambda path: _i100_dem_domain.load_dem_candidate(path, verify_source=False)), 'domain': (__import__('sys').modules[__name__], lambda path: load_surface_domains(path, allow_unprepared=True)), 'mosaic': (__import__('sys').modules[__name__], lambda path: load_fine_mosaic(path, allow_unprepared=True)), 'drop': (__import__('sys').modules[__name__], load_coast_drop), 'dynamic': (__import__('sys').modules[__name__], load_surface_dynamic)}
+MODULES = {'dem': (dem_domain, lambda path: dem_domain.load_dem_candidate(path, verify_source=False)), 'domain': (__import__('sys').modules[__name__], lambda path: load_surface_domains(path, allow_unprepared=True)), 'mosaic': (__import__('sys').modules[__name__], lambda path: load_fine_mosaic(path, allow_unprepared=True)), 'drop': (__import__('sys').modules[__name__], load_coast_drop), 'dynamic': (__import__('sys').modules[__name__], load_surface_dynamic)}
 
 def _surface_development_readiness_pairs(pairs):
     result = {}
@@ -4914,13 +4769,13 @@ def _surface_development_readiness_constant(value):
     raise ValueError('nonfinite readiness JSON value: ' + value)
 
 def _digest(path, limit):
-    path = _i100_Path(path)
+    path = Path(path)
     if not path.is_file() or path.is_symlink():
         raise ValueError('missing or linked input: ' + str(path))
     size = path.stat().st_size
     if size <= 0 or size > limit:
         raise ValueError('readiness input size cap: ' + str(path))
-    digest = _i100_hashlib.sha256()
+    digest = hashlib.sha256()
     with path.open('rb') as source:
         for chunk in iter(lambda: source.read(1024 * 1024), b''):
             digest.update(chunk)
@@ -4929,10 +4784,10 @@ def _digest(path, limit):
     return (digest.hexdigest(), size)
 
 def _record(kind, path):
-    source = _i100_Path(path).absolute()
+    source = Path(path).absolute()
     for component in (source, *source.parents):
-        attributes = getattr(_i100_os.lstat(component), 'st_file_attributes', 0) if component.exists() else 0
-        if component.is_symlink() or attributes & getattr(_i100_stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0):
+        attributes = getattr(os.lstat(component), 'st_file_attributes', 0) if component.exists() else 0
+        if component.is_symlink() or attributes & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0):
             raise ValueError('linked or reparse input path: ' + str(component))
     resolved = source.resolve(strict=True)
     digest, size = _digest(resolved, MAX_BUNDLE_BYTES)
@@ -4943,7 +4798,7 @@ def _record(kind, path):
     identity = product['manifest']['identity_sha256'] if kind == 'dem' else product['identity_sha256']
     if not isinstance(identity, str) or len(identity) != 64:
         raise ValueError('invalid bundle identity')
-    module_hash, _ = _digest(_i100_Path(module.__file__), MAX_BUNDLE_BYTES)
+    module_hash, _ = _digest(Path(module.__file__), MAX_BUNDLE_BYTES)
     return (product, {'path': str(resolved), 'sha256': digest, 'bytes': size, 'identity_sha256': identity, 'module': module.__name__, 'module_sha256': module_hash})
 
 def _diagnose(products, scope):
@@ -4957,7 +4812,7 @@ def _diagnose(products, scope):
     if dem is None:
         blockers.append('dem_bundle_missing')
     else:
-        unknown = int(_i100_np.count_nonzero(dem['arrays']['unknown_mask']))
+        unknown = int(np.count_nonzero(dem['arrays']['unknown_mask']))
         facts['dem_unknown_cells'] = unknown
         facts['dem_source_identity'] = dem['manifest']['identity_sha256']
         blockers.append('dem_source_replay_not_performed_and_observation_validator_unsupported')
@@ -4981,7 +4836,7 @@ def _diagnose(products, scope):
     if mosaic is None:
         blockers.append('mosaic_bundle_missing')
     else:
-        missing = int(_i100_np.count_nonzero(_i100_np.asarray(mosaic['cell_owner']) < 0))
+        missing = int(np.count_nonzero(np.asarray(mosaic['cell_owner']) < 0))
         facts['mosaic_missing_cells'] = missing
         facts['mosaic_source_identity'] = mosaic['source_identity']
         facts['mosaic_proof_ids'] = sorted(mosaic['proofs'])
@@ -5049,37 +4904,37 @@ def prepare_readiness(paths, *, dynamic_scope='lumped_storage_linear_conductance
 
 def _canonical_json(value):
     try:
-        return _i100_json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False)
+        return json.dumps(value, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False)
     except (TypeError, ValueError) as error:
         raise ValueError('invalid readiness JSON types') from error
 
 def save_readiness(manifest, path):
-    target = _i100_Path(path)
+    target = Path(path)
     if target.exists():
         raise FileExistsError(target)
     validated = load_readiness_dict(manifest)
-    payload = (_i100_json.dumps(validated, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False) + '\n').encode('utf-8')
+    payload = (json.dumps(validated, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False) + '\n').encode('utf-8')
     if len(payload) > SURFACE_DEVELOPMENT_READINESS_MAX_MANIFEST_BYTES:
         raise ValueError('readiness manifest size cap')
-    descriptor, temporary = _i100_tempfile.mkstemp(prefix='.readiness-', suffix='.tmp', dir=target.parent)
+    descriptor, temporary = tempfile.mkstemp(prefix='.readiness-', suffix='.tmp', dir=target.parent)
     try:
-        with _i100_os.fdopen(descriptor, 'wb') as output:
+        with os.fdopen(descriptor, 'wb') as output:
             output.write(payload)
             output.flush()
-            _i100_os.fsync(output.fileno())
-        stored = _i100_json.loads(_i100_Path(temporary).read_text(encoding='utf-8'), object_pairs_hook=_surface_development_readiness_pairs, parse_constant=_surface_development_readiness_constant)
+            os.fsync(output.fileno())
+        stored = json.loads(Path(temporary).read_text(encoding='utf-8'), object_pairs_hook=_surface_development_readiness_pairs, parse_constant=_surface_development_readiness_constant)
         if _canonical_json(stored) != _canonical_json(validated):
             raise ValueError('readiness temporary validation failed')
-        _i100_os.link(temporary, target)
+        os.link(temporary, target)
     finally:
-        _i100_Path(temporary).unlink(missing_ok=True)
+        Path(temporary).unlink(missing_ok=True)
 
 def load_readiness_dict(manifest):
     if not isinstance(manifest, dict) or set(manifest) != {'format', 'dynamic_scope', 'bundles', 'diagnosis'} or manifest['format'] != SURFACE_DEVELOPMENT_READINESS_VERSION or (manifest['dynamic_scope'] not in SCOPES) or (not isinstance(manifest['bundles'], dict)) or (not manifest['bundles']) or set(manifest['bundles']) - set(KINDS):
         raise ValueError('invalid readiness manifest schema')
     paths = {}
     for kind, binding in manifest['bundles'].items():
-        if not isinstance(binding, dict) or set(binding) != {'path', 'sha256', 'bytes', 'identity_sha256', 'module', 'module_sha256'} or (not isinstance(binding['path'], str)) or (not _i100_Path(binding['path']).is_absolute()):
+        if not isinstance(binding, dict) or set(binding) != {'path', 'sha256', 'bytes', 'identity_sha256', 'module', 'module_sha256'} or (not isinstance(binding['path'], str)) or (not Path(binding['path']).is_absolute()):
             raise ValueError('invalid readiness bundle binding')
         paths[kind] = binding['path']
     current = _evaluate(paths, manifest['dynamic_scope'])
@@ -5088,9 +4943,9 @@ def load_readiness_dict(manifest):
     return current
 
 def load_readiness(path):
-    source = _i100_Path(path)
+    source = Path(path)
     _digest(source, SURFACE_DEVELOPMENT_READINESS_MAX_MANIFEST_BYTES)
-    manifest = _i100_json.loads(source.read_text(encoding='utf-8'), object_pairs_hook=_surface_development_readiness_pairs, parse_constant=_surface_development_readiness_constant)
+    manifest = json.loads(source.read_text(encoding='utf-8'), object_pairs_hook=_surface_development_readiness_pairs, parse_constant=_surface_development_readiness_constant)
     return load_readiness_dict(manifest)
 SURFACE_DOMAIN_MOSAIC_VERSION = 'surface-domain-mosaic-v1'
 SOURCE_KINDS = ('accepted_domain_proof', 'original_candidate_h0_dry_bilinear')
@@ -5110,28 +4965,28 @@ def _grid(domain_meshes):
     if any((mesh['grid']['spacing_x_m'] != spacing_x or mesh['grid']['spacing_z_m'] != spacing_z for mesh in domain_meshes)):
         raise ValueError('domain precision mismatch')
     dimensions = [(bbox[1] - bbox[0]) / spacing_x, (bbox[3] - bbox[2]) / spacing_z]
-    if any((not _i101_math.isclose(value, round(value), abs_tol=1e-08, rel_tol=0) for value in dimensions)):
+    if any((not math.isclose(value, round(value), abs_tol=1e-08, rel_tol=0) for value in dimensions)):
         raise ValueError('incompatible domain grid envelope')
-    if any((not _i101_math.isclose((mesh['grid']['origin_x_m'] - bbox[0]) / spacing_x, round((mesh['grid']['origin_x_m'] - bbox[0]) / spacing_x), abs_tol=1e-08, rel_tol=0) or not _i101_math.isclose((mesh['grid']['origin_z_m'] - bbox[2]) / spacing_z, round((mesh['grid']['origin_z_m'] - bbox[2]) / spacing_z), abs_tol=1e-08, rel_tol=0) for mesh in domain_meshes)):
+    if any((not math.isclose((mesh['grid']['origin_x_m'] - bbox[0]) / spacing_x, round((mesh['grid']['origin_x_m'] - bbox[0]) / spacing_x), abs_tol=1e-08, rel_tol=0) or not math.isclose((mesh['grid']['origin_z_m'] - bbox[2]) / spacing_z, round((mesh['grid']['origin_z_m'] - bbox[2]) / spacing_z), abs_tol=1e-08, rel_tol=0) for mesh in domain_meshes)):
         raise ValueError('domain origins not aligned')
     return {'coordinate_system': 'metric-xz-m', 'origin_x_m': bbox[0], 'origin_z_m': bbox[2], 'spacing_x_m': spacing_x, 'spacing_z_m': spacing_z, 'shape_cells_zx': [round(dimensions[1]), round(dimensions[0])], 'bbox_xz_m': bbox}
 
 def _extension_value(candidate, x, z, indices, weights):
     inputs = candidate['inputs']
     shape = inputs['height_m'].shape
-    _support_check(indices, weights, shape, _i101_np.asarray(x), _i101_np.asarray(z), _candidate_grid(candidate))
+    _support_check(indices, weights, shape, np.asarray(x), np.asarray(z), _candidate_grid(candidate))
     positive = indices[weights > 0]
-    if not _i101_np.all(inputs['valid_mask'].ravel()[positive]) or not _i101_np.all(inputs['land_mask'].ravel()[positive]) or _i101_np.any(inputs['ocean_mask'].ravel()[positive]) or _i101_np.any(inputs['domain_labels'].ravel()[positive] <= 0):
+    if not np.all(inputs['valid_mask'].ravel()[positive]) or not np.all(inputs['land_mask'].ravel()[positive]) or np.any(inputs['ocean_mask'].ravel()[positive]) or np.any(inputs['domain_labels'].ravel()[positive] <= 0):
         raise ValueError('dry extension requires valid known original land support')
-    height = float(_i101_np.dot(inputs['height_m'].ravel()[indices], weights))
-    if not _i101_math.isfinite(height):
+    height = float(np.dot(inputs['height_m'].ravel()[indices], weights))
+    if not math.isfinite(height):
         raise ValueError('dry extension H0 is not finite')
-    return (height, bool(_i101_np.any(inputs['protected_mask'].ravel()[positive])))
+    return (height, bool(np.any(inputs['protected_mask'].ravel()[positive])))
 
 def _check_node(nodes, node_id, values, seen, tolerance=1e-08):
     for name, value in values.items():
         previous = nodes[name][node_id]
-        if seen[node_id] and (previous != value if isinstance(value, (bool, _i101_np.bool_)) else abs(previous - value) > tolerance):
+        if seen[node_id] and (previous != value if isinstance(value, (bool, np.bool_)) else abs(previous - value) > tolerance):
             raise ValueError('shared seam conflict in H0/H2/wet/stage/protection')
         nodes[name][node_id] = value
     seen[node_id] = True
@@ -5142,34 +4997,34 @@ def _domain_owner(record, cells, nodes, geometry_owner):
     labels = inputs['domain_labels']
     center_x = nodes['x_m'][cells].mean(axis=1)
     center_z = nodes['z_m'][cells].mean(axis=1)
-    column = _i101_np.floor((center_x - inputs['origin_x_m']) / inputs['spacing_x_m'] + 0.5).astype(int)
-    row = _i101_np.floor((center_z - inputs['origin_z_m']) / inputs['spacing_z_m'] + 0.5).astype(int)
-    if _i101_np.any(row < 0) or _i101_np.any(row >= labels.shape[0]) or _i101_np.any(column < 0) or _i101_np.any(column >= labels.shape[1]):
+    column = np.floor((center_x - inputs['origin_x_m']) / inputs['spacing_x_m'] + 0.5).astype(int)
+    row = np.floor((center_z - inputs['origin_z_m']) / inputs['spacing_z_m'] + 0.5).astype(int)
+    if np.any(row < 0) or np.any(row >= labels.shape[0]) or np.any(column < 0) or np.any(column >= labels.shape[1]):
         raise ValueError('cell center outside original candidate')
     owners = labels[row, column]
     for source_id, domain in enumerate(record['evaluation']['domains']):
-        if _i101_np.any(owners[geometry_owner == source_id] != domain['domain_id']):
+        if np.any(owners[geometry_owner == source_id] != domain['domain_id']):
             raise ValueError('domain cell center label mismatch')
-    if _i101_np.any(owners <= 0):
+    if np.any(owners <= 0):
         raise ValueError('extension has no hydrologic domain owner')
-    return owners.astype(_i101_np.int64)
+    return owners.astype(np.int64)
 
 def _assemble(record, cancel=None):
     grid, meshes, candidate = (record['grid'], record['domain_meshes'], record['evaluation']['candidate'])
     rows, columns = grid['shape_cells_zx']
     count, node_count = (rows * columns, (rows + 1) * (columns + 1))
     cells, triangles = _mesh(grid)
-    nodes = {name: _i101_np.zeros(node_count, bool if name.endswith('mask') else float) for name in ('x_m', 'z_m', 'h0_m', 'h2_m', 'wet_mask', 'water_surface_m', 'protected_mask')}
-    nodes['x_m'] = _i101_np.tile(grid['origin_x_m'] + _i101_np.arange(columns + 1) * grid['spacing_x_m'], rows + 1)
-    nodes['z_m'] = _i101_np.repeat(grid['origin_z_m'] + _i101_np.arange(rows + 1) * grid['spacing_z_m'], columns + 1)
-    owner = _i101_np.full(count, -1, _i101_np.int64)
-    contributors = {'indices': _i101_np.zeros((count, 4, 4), _i101_np.int64), 'weights': _i101_np.zeros((count, 4, 4), float)}
+    nodes = {name: np.zeros(node_count, bool if name.endswith('mask') else float) for name in ('x_m', 'z_m', 'h0_m', 'h2_m', 'wet_mask', 'water_surface_m', 'protected_mask')}
+    nodes['x_m'] = np.tile(grid['origin_x_m'] + np.arange(columns + 1) * grid['spacing_x_m'], rows + 1)
+    nodes['z_m'] = np.repeat(grid['origin_z_m'] + np.arange(rows + 1) * grid['spacing_z_m'], columns + 1)
+    owner = np.full(count, -1, np.int64)
+    contributors = {'indices': np.zeros((count, 4, 4), np.int64), 'weights': np.zeros((count, 4, 4), float)}
     for source_id, mesh in enumerate(meshes):
         source_grid = mesh['grid']
         source_rows, source_columns = source_grid['shape_cells_zx']
         left = (source_grid['origin_x_m'] - grid['origin_x_m']) / grid['spacing_x_m']
         top = (source_grid['origin_z_m'] - grid['origin_z_m']) / grid['spacing_z_m']
-        if not _i101_math.isclose(left, round(left), abs_tol=1e-08) or not _i101_math.isclose(top, round(top), abs_tol=1e-08):
+        if not math.isclose(left, round(left), abs_tol=1e-08) or not math.isclose(top, round(top), abs_tol=1e-08):
             raise ValueError('incompatible domain grid origin')
         if source_grid['spacing_x_m'] != grid['spacing_x_m'] or source_grid['spacing_z_m'] != grid['spacing_z_m']:
             raise ValueError('domain precision mismatch')
@@ -5182,9 +5037,9 @@ def _assemble(record, cancel=None):
                 owner[target_cell] = source_id
                 contributors['indices'][target_cell] = mesh['contributors']['indices'][source_cell]
                 contributors['weights'][target_cell] = mesh['contributors']['weights'][source_cell]
-    extension = _i101_np.flatnonzero(owner < 0)
+    extension = np.flatnonzero(owner < 0)
     owner[extension] = len(meshes)
-    seen = _i101_np.zeros(node_count, bool)
+    seen = np.zeros(node_count, bool)
     for cell_id, cell in enumerate(cells):
         if cell_id % columns == 0:
             _surface_fine_mosaic_cancel(cancel)
@@ -5209,15 +5064,15 @@ def _assemble(record, cancel=None):
                 source_node = source_row * (source_grid['shape_cells_zx'][1] + 1) + source_column
                 values = {name: mesh['nodes'][name][source_node] for name in ('h0_m', 'h2_m', 'wet_mask', 'water_surface_m', 'protected_mask')}
             _check_node(nodes, node_id, values, seen)
-    if _i101_np.any(~seen):
+    if np.any(~seen):
         raise ValueError('unowned nodes')
     wet_cells = nodes['wet_mask'][cells].all(axis=1)
-    if _i101_np.any(wet_cells[extension]) or _i101_np.any(_i101_np.abs(nodes['h0_m'][cells[extension]] - nodes['h2_m'][cells[extension]]) > 1e-08):
+    if np.any(wet_cells[extension]) or np.any(np.abs(nodes['h0_m'][cells[extension]] - nodes['h2_m'][cells[extension]]) > 1e-08):
         raise ValueError('extension wet or cut')
     output = {'nodes': nodes, 'cells': cells, 'triangles': triangles, 'cell_owner': owner.reshape(rows, columns), 'hydrologic_domain_owner': _domain_owner(record, cells, nodes, owner).reshape(rows, columns), 'contributors': contributors, 'wet_cells': wet_cells}
     area = grid['spacing_x_m'] * grid['spacing_z_m']
     cut = float(((nodes['h0_m'] - nodes['h2_m'])[triangles].mean(axis=1) * area / 2).sum())
-    wet_triangles = triangles[_i101_np.repeat(wet_cells, 2)]
+    wet_triangles = triangles[np.repeat(wet_cells, 2)]
     water = float(((nodes['water_surface_m'] - nodes['h2_m'])[wet_triangles].mean(axis=1) * area / 2).sum())
     output['summary'] = {'unique_cell_area_m2': count * area, 'unique_cut_volume_m3': cut, 'actual_wet_water_volume_m3': water, 'q_outgoing_m3_s': sum((mesh['summary']['q_outgoing_m3_s'] for mesh in meshes)), 'q_incoming_m3_s': sum((mesh['summary']['q_incoming_m3_s'] for mesh in meshes)), 'q_local_m3_s': sum((mesh['summary']['q_local_m3_s'] for mesh in meshes))}
     output['extension_cell_count'] = len(extension)
@@ -5239,7 +5094,7 @@ def prepare_domain_mosaic(evaluation, *, resources=MosaicResources(), cancel=Non
         fine = domain['recovery']['inputs']['fine']
         declared.append({'grid': {'origin_x_m': fine['origin_x_m'], 'origin_z_m': fine['origin_z_m'], 'spacing_x_m': fine['spacing_x_m'], 'spacing_z_m': fine['spacing_z_m'], 'bbox_xz_m': [fine['origin_x_m'], fine['origin_x_m'] + (fine['shape_zx'][1] - 1) * fine['spacing_x_m'], fine['origin_z_m'], fine['origin_z_m'] + (fine['shape_zx'][0] - 1) * fine['spacing_z_m']]}})
     preflight_grid = _grid(declared)
-    preflight_cells = _i101_math.prod(preflight_grid['shape_cells_zx'])
+    preflight_cells = math.prod(preflight_grid['shape_cells_zx'])
     if preflight_cells > resources.max_cells or _surface_fine_mosaic_size(evaluation) + preflight_cells * 800 > min(resources.max_retained_bytes, resources.max_working_bytes):
         raise ValueError('domain mosaic resource preflight')
     meshes = []
@@ -5248,7 +5103,7 @@ def prepare_domain_mosaic(evaluation, *, resources=MosaicResources(), cancel=Non
         mesh = prepare_fine_mosaic((DomainFineSource(domain['recovery'], domain['domain_id']),), metric_grid={'coordinate_system': 'metric-xz-m'}, vertical_datum=inputs['vertical_datum'], source_identity=candidate['identity_sha256'] + ':domain:' + str(domain['domain_id']), sea_level_elevation_m=inputs['sea_level_elevation_m'], resources=resources, cancel=cancel)
         meshes.append(mesh)
     grid = _grid(meshes)
-    count = _i101_math.prod(grid['shape_cells_zx'])
+    count = math.prod(grid['shape_cells_zx'])
     if count > resources.max_cells or _surface_fine_mosaic_size({'evaluation': evaluation, 'domain_meshes': meshes}) + count * 800 > min(resources.max_retained_bytes, resources.max_working_bytes):
         raise ValueError('domain mosaic resource preflight')
     record = {'algorithm_version': SURFACE_DOMAIN_MOSAIC_VERSION, 'status': 'prepared', 'scope': 'declared_rectangular_node_envelope', 'evaluation': _plain(evaluation), 'candidate_identity_sha256': candidate['identity_sha256'], 'domain_meshes': [_plain(mesh) for mesh in meshes], 'source_kinds': list(SOURCE_KINDS), 'grid': grid, 'resources': vars(resources), 'declared_node_envelope_complete': True, 'physical_footprint_complete': False, 'natural_outlets_certified': False, 'full_domain_mosaic_prepared': False}
@@ -5296,25 +5151,25 @@ def validate_domain_mosaic(result):
             raise ValueError('declared envelope differs from saved domains')
         nodes, cells, triangles = (record['nodes'], record['cells'], record['triangles'])
         count = rows * columns
-        if record['cell_owner'].dtype != _i101_np.int64 or record['cell_owner'].shape != (rows, columns) or cells.shape != (count, 4) or (cells.dtype != _i101_np.int64) or (triangles.shape != (2 * count, 3)) or (triangles.dtype != _i101_np.int64):
+        if record['cell_owner'].dtype != np.int64 or record['cell_owner'].shape != (rows, columns) or cells.shape != (count, 4) or (cells.dtype != np.int64) or (triangles.shape != (2 * count, 3)) or (triangles.dtype != np.int64):
             raise ValueError('invalid saved topology')
         indices, weights = (record['contributors']['indices'], record['contributors']['weights'])
-        if indices.shape != (count, 4, 4) or weights.shape != indices.shape or indices.dtype != _i101_np.int64 or (weights.dtype != _i101_np.float64):
+        if indices.shape != (count, 4, 4) or weights.shape != indices.shape or indices.dtype != np.int64 or (weights.dtype != np.float64):
             raise ValueError('invalid contributor arrays')
         for cell_id, cell in enumerate(cells):
             top_left = cell_id // columns * (columns + 1) + cell_id % columns
             if tuple(cell) != (top_left, top_left + 1, top_left + columns + 2, top_left + columns + 1) or tuple(triangles[2 * cell_id]) != tuple(cell[[0, 1, 2]]) or tuple(triangles[2 * cell_id + 1]) != tuple(cell[[0, 2, 3]]):
                 raise ValueError('invalid unique cell/triangle topology')
         node_count = (rows + 1) * (columns + 1)
-        expected_x = _i101_np.tile(record['grid']['origin_x_m'] + _i101_np.arange(columns + 1) * record['grid']['spacing_x_m'], rows + 1)
-        expected_z = _i101_np.repeat(record['grid']['origin_z_m'] + _i101_np.arange(rows + 1) * record['grid']['spacing_z_m'], columns + 1)
-        if nodes['x_m'].dtype != _i101_np.float64 or nodes['z_m'].dtype != _i101_np.float64 or nodes['x_m'].shape != (node_count,) or (nodes['z_m'].shape != (node_count,)) or (not _i101_np.array_equal(nodes['x_m'], expected_x)) or (not _i101_np.array_equal(nodes['z_m'], expected_z)):
+        expected_x = np.tile(record['grid']['origin_x_m'] + np.arange(columns + 1) * record['grid']['spacing_x_m'], rows + 1)
+        expected_z = np.repeat(record['grid']['origin_z_m'] + np.arange(rows + 1) * record['grid']['spacing_z_m'], columns + 1)
+        if nodes['x_m'].dtype != np.float64 or nodes['z_m'].dtype != np.float64 or nodes['x_m'].shape != (node_count,) or (nodes['z_m'].shape != (node_count,)) or (not np.array_equal(nodes['x_m'], expected_x)) or (not np.array_equal(nodes['z_m'], expected_z)):
             raise ValueError('invalid saved node coordinates')
         for name in ('h0_m', 'h2_m', 'wet_mask', 'water_surface_m', 'protected_mask'):
-            if nodes[name].shape != (node_count,) or nodes[name].dtype != (bool if name.endswith('mask') else _i101_np.float64) or (not _i101_np.isfinite(nodes[name]).all()):
+            if nodes[name].shape != (node_count,) or nodes[name].dtype != (bool if name.endswith('mask') else np.float64) or (not np.isfinite(nodes[name]).all()):
                 raise ValueError('invalid saved node fields')
-        seen = _i101_np.zeros(node_count, bool)
-        expected_owner = _i101_np.full(count, len(record['domain_meshes']), _i101_np.int64)
+        seen = np.zeros(node_count, bool)
+        expected_owner = np.full(count, len(record['domain_meshes']), np.int64)
         for source_id, mesh in enumerate(record['domain_meshes']):
             source_grid = mesh['grid']
             top = round((source_grid['origin_z_m'] - record['grid']['origin_z_m']) / record['grid']['spacing_z_m'])
@@ -5326,9 +5181,9 @@ def validate_domain_mosaic(result):
                     if expected_owner[cell_id] != len(record['domain_meshes']):
                         raise ValueError('overlapping saved domain footprint')
                     expected_owner[cell_id] = source_id
-        if not _i101_np.array_equal(record['cell_owner'].ravel(), expected_owner):
+        if not np.array_equal(record['cell_owner'].ravel(), expected_owner):
             raise ValueError('saved cell owner differs from domains')
-        if record['hydrologic_domain_owner'].dtype != _i101_np.int64 or record['hydrologic_domain_owner'].shape != (rows, columns) or (not _i101_np.array_equal(record['hydrologic_domain_owner'].ravel(), _domain_owner(record, cells, nodes, expected_owner))):
+        if record['hydrologic_domain_owner'].dtype != np.int64 or record['hydrologic_domain_owner'].shape != (rows, columns) or (not np.array_equal(record['hydrologic_domain_owner'].ravel(), _domain_owner(record, cells, nodes, expected_owner))):
             raise ValueError('saved hydrologic domain owner differs from candidate labels')
         candidate = evaluation['candidate']
         for cell_id, cell in enumerate(cells):
@@ -5346,27 +5201,27 @@ def validate_domain_mosaic(result):
                     cell_top = round((nodes['z_m'][cell[0]] - source_grid['origin_z_m']) / source_grid['spacing_z_m'])
                     cell_left = round((nodes['x_m'][cell[0]] - source_grid['origin_x_m']) / source_grid['spacing_x_m'])
                     source_cell = cell_top * source_grid['shape_cells_zx'][1] + cell_left
-                    if not _i101_np.array_equal(indices[cell_id, corner], mesh['contributors']['indices'][source_cell, corner]) or not _i101_np.array_equal(weights[cell_id, corner], mesh['contributors']['weights'][source_cell, corner]):
+                    if not np.array_equal(indices[cell_id, corner], mesh['contributors']['indices'][source_cell, corner]) or not np.array_equal(weights[cell_id, corner], mesh['contributors']['weights'][source_cell, corner]):
                         raise ValueError('saved domain contributor differs')
                     source_node = source_row * (source_grid['shape_cells_zx'][1] + 1) + source_column
                     values = {name: mesh['nodes'][name][source_node] for name in ('h0_m', 'h2_m', 'wet_mask', 'water_surface_m', 'protected_mask')}
                 for name, value in values.items():
-                    if nodes[name][node_id] != value if isinstance(value, (bool, _i101_np.bool_)) else abs(nodes[name][node_id] - value) > 1e-08:
+                    if nodes[name][node_id] != value if isinstance(value, (bool, np.bool_)) else abs(nodes[name][node_id] - value) > 1e-08:
                         raise ValueError('saved node disagrees with domain/extension support')
                 seen[node_id] = True
-        if not _i101_np.all(seen) or type(record['extension_cell_count']) is not int or record['extension_cell_count'] != int(_i101_np.count_nonzero(expected_owner == len(record['domain_meshes']))):
+        if not np.all(seen) or type(record['extension_cell_count']) is not int or record['extension_cell_count'] != int(np.count_nonzero(expected_owner == len(record['domain_meshes']))):
             raise ValueError('incomplete saved node envelope')
         wet_cells = nodes['wet_mask'][cells].all(axis=1)
-        if record['wet_cells'].dtype != bool or record['wet_cells'].shape != (count,) or (not _i101_np.array_equal(record['wet_cells'], wet_cells)) or _i101_np.any(wet_cells[expected_owner == len(record['domain_meshes'])]):
+        if record['wet_cells'].dtype != bool or record['wet_cells'].shape != (count,) or (not np.array_equal(record['wet_cells'], wet_cells)) or np.any(wet_cells[expected_owner == len(record['domain_meshes'])]):
             raise ValueError('extension contains wet cells')
         area = record['grid']['spacing_x_m'] * record['grid']['spacing_z_m']
         cut = float(((nodes['h0_m'] - nodes['h2_m'])[triangles].mean(axis=1) * area / 2).sum())
-        wet_triangles = triangles[_i101_np.repeat(wet_cells, 2)]
+        wet_triangles = triangles[np.repeat(wet_cells, 2)]
         water = float(((nodes['water_surface_m'] - nodes['h2_m'])[wet_triangles].mean(axis=1) * area / 2).sum())
         expected_summary = {'unique_cell_area_m2': count * area, 'unique_cut_volume_m3': cut, 'actual_wet_water_volume_m3': water}
         for name in ('q_outgoing_m3_s', 'q_incoming_m3_s', 'q_local_m3_s'):
             expected_summary[name] = sum((mesh['summary'][name] for mesh in record['domain_meshes']))
-        if set(record['summary']) != set(expected_summary) or any((not _i101_np.isfinite(record['summary'][name]) or not _i101_np.isclose(record['summary'][name], value, rtol=1e-12, atol=1e-09) for name, value in expected_summary.items())):
+        if set(record['summary']) != set(expected_summary) or any((not np.isfinite(record['summary'][name]) or not np.isclose(record['summary'][name], value, rtol=1e-12, atol=1e-09) for name, value in expected_summary.items())):
             raise ValueError('saved volume or Q ledger differs')
         return True
     except (KeyError, TypeError, IndexError, AttributeError, OverflowError) as error:
@@ -5374,39 +5229,39 @@ def validate_domain_mosaic(result):
 
 def save_domain_mosaic(result, path):
     validate_domain_mosaic(result)
-    destination = _i101_Path(path)
+    destination = Path(path)
     if destination.exists():
         raise FileExistsError(destination)
     arrays = {}
     tree = _surface_fine_mosaic_tree(result, arrays)
     manifest = {'format_version': 3, 'tree': tree, 'tree_sha256': _identity(tree)}
-    descriptor, temporary_name = _i101_tempfile.mkstemp(prefix='.' + destination.name + '-', suffix='.tmp', dir=destination.parent)
-    temporary = _i101_Path(temporary_name)
+    descriptor, temporary_name = tempfile.mkstemp(prefix='.' + destination.name + '-', suffix='.tmp', dir=destination.parent)
+    temporary = Path(temporary_name)
     try:
-        with _i101_os.fdopen(descriptor, 'w+b') as stream:
-            with _i101_zipfile.ZipFile(stream, 'w', compression=_i101_zipfile.ZIP_STORED) as archive:
+        with os.fdopen(descriptor, 'w+b') as stream:
+            with zipfile.ZipFile(stream, 'w', compression=zipfile.ZIP_STORED) as archive:
                 archive.writestr('manifest.json', _surface_fine_mosaic_json(manifest))
                 for name, array in arrays.items():
-                    with _i101_io.BytesIO() as payload:
-                        _i101_np.save(payload, _i101_np.ascontiguousarray(array), allow_pickle=False)
+                    with io.BytesIO() as payload:
+                        np.save(payload, np.ascontiguousarray(array), allow_pickle=False)
                         archive.writestr(name, payload.getvalue())
             stream.flush()
-            _i101_os.fsync(stream.fileno())
-        with _i101_zipfile.ZipFile(temporary) as archive:
+            os.fsync(stream.fileno())
+        with zipfile.ZipFile(temporary) as archive:
             _preflight_archive(archive)
-        _i101_os.link(temporary, destination)
+        os.link(temporary, destination)
         return destination
     finally:
         temporary.unlink(missing_ok=True)
 
 def load_domain_mosaic(path):
-    from terrain_pipeline.artifacts.contracts import array_hash as _i105_array_hash
+    from terrain_pipeline.artifacts.contracts import array_hash
     try:
-        with _i101_Path(path).open('rb') as retained, _i101_zipfile.ZipFile(retained) as archive:
-            if _i101_os.fstat(retained.fileno()).st_size > SURFACE_FINE_MOSAIC_MAX_BYTES:
+        with Path(path).open('rb') as retained, zipfile.ZipFile(retained) as archive:
+            if os.fstat(retained.fileno()).st_size > SURFACE_FINE_MOSAIC_MAX_BYTES:
                 raise ValueError('domain mosaic file byte cap')
             _preflight_archive(archive)
-            manifest = _i101_json.loads(archive.read('manifest.json'), object_pairs_hook=_surface_fine_mosaic_pairs, parse_constant=_surface_fine_mosaic_constant)
+            manifest = json.loads(archive.read('manifest.json'), object_pairs_hook=_surface_fine_mosaic_pairs, parse_constant=_surface_fine_mosaic_constant)
             if set(manifest) != {'format_version', 'tree', 'tree_sha256'} or manifest['format_version'] != 3 or manifest['tree_sha256'] != _identity(manifest['tree']):
                 raise ValueError('domain mosaic manifest mismatch')
             tree = manifest['tree']
@@ -5418,7 +5273,7 @@ def load_domain_mosaic(path):
             for name in archive.namelist():
                 if name.endswith('.npy'):
                     with archive.open(name) as stream:
-                        arrays[name] = _i101_np.load(stream, allow_pickle=False)
+                        arrays[name] = np.load(stream, allow_pickle=False)
             used = set()
 
             def decode(value):
@@ -5427,7 +5282,7 @@ def load_domain_mosaic(path):
                     if set(value) != {'$array', 'dtype', 'shape', 'sha256'} or name in used or name not in arrays:
                         raise ValueError('invalid/duplicate array reference')
                     array = arrays[name]
-                    if value['dtype'] != array.dtype.str or value['shape'] != list(array.shape) or value['sha256'] != _i105_array_hash(array):
+                    if value['dtype'] != array.dtype.str or value['shape'] != list(array.shape) or value['sha256'] != array_hash(array):
                         raise ValueError('array hash/shape mismatch')
                     used.add(name)
                     return array
@@ -5441,13 +5296,13 @@ def load_domain_mosaic(path):
                 raise ValueError('unreferenced arrays')
         validate_domain_mosaic(result)
         return _freeze(result)
-    except (OSError, KeyError, TypeError, _i101_json.JSONDecodeError, _i101_zipfile.BadZipFile, EOFError) as error:
+    except (OSError, KeyError, TypeError, json.JSONDecodeError, zipfile.BadZipFile, EOFError) as error:
         raise ValueError('invalid domain mosaic bundle') from error
 SURFACE_MULTIDOMAIN_DYNAMIC_VERSION = 'surface-multidomain-dynamic-v1'
 from terrain_pipeline.surface_hydraulics import LEDGER_COLUMNS as _x101_LEDGER_COLUMNS
 LEDGER_COLUMNS = _x101_LEDGER_COLUMNS
 
-@_i107_dataclass(frozen=True)
+@dataclass(frozen=True)
 class ForestResources:
     max_domains: int = 64
     max_wet_cells: int = 100000
@@ -5457,7 +5312,7 @@ class ForestResources:
 
     def __post_init__(self):
         ceilings = (64, 100000, 2000000, SURFACE_FINE_MOSAIC_MAX_BYTES, SURFACE_FINE_MOSAIC_MAX_BYTES)
-        for field, ceiling in zip(_i107_fields(self), ceilings):
+        for field, ceiling in zip(fields(self), ceilings):
             value = getattr(self, field.name)
             if type(value) is not int or not 0 < value <= ceiling:
                 raise ValueError('invalid forest resource: ' + field.name)
@@ -5488,38 +5343,38 @@ def _layout(bindings, ids):
     for binding in bindings:
         offsets.append(offsets[-1] + len(binding['node_flat_ids']))
         edge_offsets.append(edge_offsets[-1] + len(binding['edges']))
-    keys = _i107_np.concatenate([_i107_np.column_stack((_i107_np.full(len(binding['node_flat_ids']), domain_id, _i107_np.int64), binding['node_flat_ids'])) for domain_id, binding in zip(ids, bindings)])
-    edges = _i107_np.concatenate([binding['edges'] + offsets[index] for index, binding in enumerate(bindings)]).reshape(-1, 2)
-    return (_i107_np.asarray(offsets, _i107_np.int64), _i107_np.asarray(edge_offsets, _i107_np.int64), keys, edges)
+    keys = np.concatenate([np.column_stack((np.full(len(binding['node_flat_ids']), domain_id, np.int64), binding['node_flat_ids'])) for domain_id, binding in zip(ids, bindings)])
+    edges = np.concatenate([binding['edges'] + offsets[index] for index, binding in enumerate(bindings)]).reshape(-1, 2)
+    return (np.asarray(offsets, np.int64), np.asarray(edge_offsets, np.int64), keys, edges)
 
 def _input(bindings, offsets, edges, conductance_m2_s, local_q_m3_s, tailwater_m, dt_s, max_depth_m, limits, source, datum):
     from terrain_pipeline.surface_hydraulics import _preflight as _x102_preflight
     from terrain_pipeline.surface_hydraulics import HydraulicsInput as _x103_HydraulicsInput
     count = int(offsets[-1])
-    boundary = _i107_np.concatenate([binding['boundary_mask'] for binding in bindings])
-    local = _i107_np.asarray(local_q_m3_s)
-    tailwater = _i107_np.asarray(tailwater_m)
+    boundary = np.concatenate([binding['boundary_mask'] for binding in bindings])
+    local = np.asarray(local_q_m3_s)
+    tailwater = np.asarray(tailwater_m)
     if local.ndim != 2 or local.shape[1] != count or local.shape[0] < 1:
         raise ValueError('explicit local Q[T,globalN] required')
     if tailwater.shape != (len(local) + 1, int(boundary.sum())):
         raise ValueError('explicit tailwater[T+1,all outlets] required')
     _x102_preflight(count, len(edges), len(local), limits)
-    boundary_stage = _i107_np.zeros((len(local) + 1, count))
+    boundary_stage = np.zeros((len(local) + 1, count))
     boundary_stage[:, boundary] = tailwater
-    return _x103_HydraulicsInput(bed_m=_i107_np.concatenate([binding['bed_m'] for binding in bindings]), area_m2=_i107_np.concatenate([binding['area_m2'] for binding in bindings]), initial_stage_m=_i107_np.concatenate([binding['initial_stage_m'] for binding in bindings]), edges=edges, conductance_m2_s=conductance_m2_s, local_q_m3_s=local, boundary_mask=boundary, boundary_stage_m=boundary_stage, dt_s=dt_s, max_depth_m=max_depth_m, valid_mask=_i107_np.ones(count, bool), protected_mask=_i107_np.zeros(count, bool), coords_m=_i107_np.concatenate([binding['coords_xz_m'] for binding in bindings]), source=source, datum=datum, coords='metric-xz-m', limits=limits)
+    return _x103_HydraulicsInput(bed_m=np.concatenate([binding['bed_m'] for binding in bindings]), area_m2=np.concatenate([binding['area_m2'] for binding in bindings]), initial_stage_m=np.concatenate([binding['initial_stage_m'] for binding in bindings]), edges=edges, conductance_m2_s=conductance_m2_s, local_q_m3_s=local, boundary_mask=boundary, boundary_stage_m=boundary_stage, dt_s=dt_s, max_depth_m=max_depth_m, valid_mask=np.ones(count, bool), protected_mask=np.zeros(count, bool), coords_m=np.concatenate([binding['coords_xz_m'] for binding in bindings]), source=source, datum=datum, coords='metric-xz-m', limits=limits)
 
 def _domain_ledgers(dynamic, offsets, edge_offsets):
     inputs = dynamic.inputs
-    rows = _i107_np.empty((dynamic.committed_steps, len(offsets) - 1, 6))
+    rows = np.empty((dynamic.committed_steps, len(offsets) - 1, 6))
     for step in range(dynamic.committed_steps):
         for index in range(len(offsets) - 1):
             start, stop = (int(offsets[index]), int(offsets[index + 1]))
             first, last = (int(edge_offsets[index]), int(edge_offsets[index + 1]))
-            net = _i107_np.zeros(stop - start)
+            net = np.zeros(stop - start)
             edges = inputs.edges[first:last] - start
             flux = dynamic.qedges_m3_s[step, first:last]
-            _i107_np.add.at(net, edges[:, 0], -flux)
-            _i107_np.add.at(net, edges[:, 1], flux)
+            np.add.at(net, edges[:, 0], -flux)
+            np.add.at(net, edges[:, 1], flux)
             before = float(dynamic.storage_m3[step, start:stop].sum())
             after = float(dynamic.storage_m3[step + 1, start:stop].sum())
             boundary = inputs.boundary_mask[start:stop]
@@ -5561,25 +5416,25 @@ def validate_surface_multidomain_dynamic(record):
         offsets, edge_offsets, keys, edges = _layout(bindings, ids)
         for name, expected in (('node_offsets', offsets), ('edge_offsets', edge_offsets), ('node_keys', keys), ('edges', edges)):
             actual = record[name]
-            if actual.dtype != _i107_np.dtype('int64') or not _i107_np.array_equal(actual, expected):
+            if actual.dtype != np.dtype('int64') or not np.array_equal(actual, expected):
                 raise ValueError('forest mapping differs: ' + name)
         dynamic = _unpack_dynamic(record['dynamic'])
         usage = _x104_validate(dynamic)
         inputs = dynamic.inputs
         if inputs.source != record['evaluation']['identity_sha256'] or inputs.datum != datum:
             raise ValueError('global source/datum mismatch')
-        for name, expected in (('bed_m', _i107_np.concatenate([item['bed_m'] for item in bindings])), ('area_m2', _i107_np.concatenate([item['area_m2'] for item in bindings])), ('initial_stage_m', _i107_np.concatenate([item['initial_stage_m'] for item in bindings])), ('boundary_mask', _i107_np.concatenate([item['boundary_mask'] for item in bindings])), ('coords_m', _i107_np.concatenate([item['coords_xz_m'] for item in bindings])), ('edges', edges)):
-            if not _i107_np.array_equal(getattr(inputs, name), expected):
+        for name, expected in (('bed_m', np.concatenate([item['bed_m'] for item in bindings])), ('area_m2', np.concatenate([item['area_m2'] for item in bindings])), ('initial_stage_m', np.concatenate([item['initial_stage_m'] for item in bindings])), ('boundary_mask', np.concatenate([item['boundary_mask'] for item in bindings])), ('coords_m', np.concatenate([item['coords_xz_m'] for item in bindings])), ('edges', edges)):
+            if not np.array_equal(getattr(inputs, name), expected):
                 raise ValueError('global input differs from source: ' + name)
-        if inputs.coords != 'metric-xz-m' or not _i107_np.all(inputs.valid_mask) or _i107_np.any(inputs.protected_mask) or (record['dynamic']['status'] != dynamic.status):
+        if inputs.coords != 'metric-xz-m' or not np.all(inputs.valid_mask) or np.any(inputs.protected_mask) or (record['dynamic']['status'] != dynamic.status):
             raise ValueError('global input geometry/status differs')
-        if _i107_np.any(inputs.boundary_stage_m[:, ~inputs.boundary_mask] != 0):
+        if np.any(inputs.boundary_stage_m[:, ~inputs.boundary_mask] != 0):
             raise ValueError('non-boundary tailwater')
         expected = _domain_ledgers(dynamic, offsets, edge_offsets)
         actual = record['domain_ledger_m3']
-        if actual.dtype != _i107_np.dtype('float64') or actual.shape != expected.shape or (not _i107_np.allclose(actual, expected, atol=1e-10, rtol=0)):
+        if actual.dtype != np.dtype('float64') or actual.shape != expected.shape or (not np.allclose(actual, expected, atol=1e-10, rtol=0)):
             raise ValueError('per-domain ledger differs')
-        if not _i107_np.allclose(actual.sum(axis=1), dynamic.ledger_m3, atol=1e-10, rtol=0):
+        if not np.allclose(actual.sum(axis=1), dynamic.ledger_m3, atol=1e-10, rtol=0):
             raise ValueError('domain ledgers do not sum to global ledger')
         if _surface_fine_mosaic_size(record) + usage['resources']['retained_bytes_upper_bound'] > resources.max_working_bytes:
             raise ValueError('forest dynamic working bytes exceeded')
@@ -5599,10 +5454,10 @@ def prepare_surface_multidomain_dynamic(evaluation, *, conductance_m2_s, local_q
     edge_count = 0
     for entry in evaluation['domains']:
         payload = _payload(_plain(entry['recovery']))
-        active = _i107_np.flatnonzero(payload['active_mask'])
+        active = np.flatnonzero(payload['active_mask'])
         node_count += len(active)
-        edge_count += int(_i107_np.count_nonzero(payload['receiver'][active] >= 0))
-    usage = _x102_preflight(node_count, edge_count, len(_i107_np.asarray(local_q_m3_s)), limits)
+        edge_count += int(np.count_nonzero(payload['receiver'][active] >= 0))
+    usage = _x102_preflight(node_count, edge_count, len(np.asarray(local_q_m3_s)), limits)
     if _surface_fine_mosaic_size(evaluation) + usage['retained_bytes_upper_bound'] > resources.max_working_bytes:
         raise ValueError('forest planned working bytes exceeded')
     datum = evaluation['candidate']['inputs']['vertical_datum']
@@ -5621,12 +5476,12 @@ def prepare_surface_multidomain_dynamic(evaluation, *, conductance_m2_s, local_q
         if _surface_fine_mosaic_size({'evaluation': evaluation, 'bindings': bindings}) * 2 > resources.max_working_bytes:
             raise ValueError('forest binding working bytes exceeded')
     offsets, edge_offsets, keys, edges = _layout(bindings, ids)
-    usage = _x102_preflight(len(keys), len(edges), len(_i107_np.asarray(local_q_m3_s)), limits)
+    usage = _x102_preflight(len(keys), len(edges), len(np.asarray(local_q_m3_s)), limits)
     if (_surface_fine_mosaic_size({'evaluation': evaluation, 'bindings': bindings}) + usage['retained_bytes_upper_bound']) * 2 > resources.max_working_bytes:
         raise ValueError('forest dynamic working bytes exceeded')
     inputs = _input(bindings, offsets, edges, conductance_m2_s, local_q_m3_s, tailwater_m, dt_s, max_depth_m, limits, evaluation['identity_sha256'], datum)
     dynamic = _x106_evaluate(inputs, cancel=cancel)
-    record = {'algorithm_version': SURFACE_MULTIDOMAIN_DYNAMIC_VERSION, 'kind': 'forest', 'evaluation': evaluation, 'bindings': bindings, 'resources': _i107_asdict(resources), 'domain_ids': ids, 'node_offsets': offsets, 'edge_offsets': edge_offsets, 'node_keys': keys, 'edges': edges, 'dynamic': _pack_dynamic(dynamic), 'domain_ledger_m3': _domain_ledgers(dynamic, offsets, edge_offsets), 'natural_outlets_certified': False, 'full_dynamic_wave_prepared': False}
+    record = {'algorithm_version': SURFACE_MULTIDOMAIN_DYNAMIC_VERSION, 'kind': 'forest', 'evaluation': evaluation, 'bindings': bindings, 'resources': asdict(resources), 'domain_ids': ids, 'node_offsets': offsets, 'edge_offsets': edge_offsets, 'node_keys': keys, 'edges': edges, 'dynamic': _pack_dynamic(dynamic), 'domain_ledger_m3': _domain_ledgers(dynamic, offsets, edge_offsets), 'natural_outlets_certified': False, 'full_dynamic_wave_prepared': False}
     sealed = _surface_dynamic_prepare_seal(record)
     validate_surface_multidomain_dynamic(sealed)
     return sealed
@@ -5641,43 +5496,43 @@ def query_surface_multidomain_dynamic(record, *, state_index=None):
 
 def save_surface_multidomain_dynamic(record, path):
     validate_surface_multidomain_dynamic(record)
-    destination = _i107_Path(path)
+    destination = Path(path)
     if destination.exists():
         raise FileExistsError(destination)
     arrays = {}
     tree = _surface_fine_mosaic_tree(record, arrays)
     manifest = _surface_fine_mosaic_json({'format_version': 1, 'tree': tree, 'tree_sha256': _identity(tree)})
-    descriptor, temporary = _i107_tempfile.mkstemp(prefix='.forest-', suffix='.tmp', dir=destination.parent)
+    descriptor, temporary = tempfile.mkstemp(prefix='.forest-', suffix='.tmp', dir=destination.parent)
     try:
-        stream = _i107_os.fdopen(descriptor, 'w+b')
+        stream = os.fdopen(descriptor, 'w+b')
         descriptor = None
         with stream:
-            with _i107_zipfile.ZipFile(stream, 'w', compression=_i107_zipfile.ZIP_STORED) as archive:
+            with zipfile.ZipFile(stream, 'w', compression=zipfile.ZIP_STORED) as archive:
                 archive.writestr('manifest.json', manifest)
                 for name, array in arrays.items():
                     with archive.open(name, 'w') as member:
-                        _i107_np.lib.format.write_array(member, _i107_np.ascontiguousarray(array), version=(1, 0), allow_pickle=False)
+                        np.lib.format.write_array(member, np.ascontiguousarray(array), version=(1, 0), allow_pickle=False)
             if stream.tell() > SURFACE_FINE_MOSAIC_MAX_BYTES:
                 raise ValueError('forest bundle cap')
             stream.flush()
-            _i107_os.fsync(stream.fileno())
-        _i107_os.link(temporary, destination)
+            os.fsync(stream.fileno())
+        os.link(temporary, destination)
         return destination
     finally:
         if descriptor is not None:
-            _i107_os.close(descriptor)
-        _i107_Path(temporary).unlink(missing_ok=True)
+            os.close(descriptor)
+        Path(temporary).unlink(missing_ok=True)
 
 def load_surface_multidomain_dynamic(path):
     """Bounded static ZIP/NPY read; never bind, prepare or advance."""
-    from terrain_pipeline.artifacts.contracts import array_hash as _i105_array_hash
+    from terrain_pipeline.artifacts.contracts import array_hash
     from terrain_pipeline.surface_hydraulics import _preflight as _x102_preflight
     try:
-        with _i107_Path(path).open('rb') as retained, _i107_zipfile.ZipFile(retained) as archive:
-            if _i107_os.fstat(retained.fileno()).st_size > SURFACE_FINE_MOSAIC_MAX_BYTES:
+        with Path(path).open('rb') as retained, zipfile.ZipFile(retained) as archive:
+            if os.fstat(retained.fileno()).st_size > SURFACE_FINE_MOSAIC_MAX_BYTES:
                 raise ValueError('forest bundle cap')
             _preflight_archive(archive)
-            manifest = _i107_json.loads(archive.read('manifest.json'), object_pairs_hook=_surface_fine_mosaic_pairs, parse_constant=_surface_fine_mosaic_constant)
+            manifest = json.loads(archive.read('manifest.json'), object_pairs_hook=_surface_fine_mosaic_pairs, parse_constant=_surface_fine_mosaic_constant)
             if set(manifest) != {'format_version', 'tree', 'tree_sha256'} or manifest['format_version'] != 1 or manifest['tree_sha256'] != _identity(manifest['tree']):
                 raise ValueError('forest manifest identity mismatch')
             tree = manifest['tree']
@@ -5711,17 +5566,17 @@ def load_surface_multidomain_dynamic(path):
                 raise ValueError('missing/unused array')
             for name, reference in references.items():
                 with archive.open(name) as member:
-                    if _i107_np.lib.format.read_magic(member) != (1, 0):
+                    if np.lib.format.read_magic(member) != (1, 0):
                         raise ValueError('NPY v1 required')
-                    shape, fortran, dtype = _i107_np.lib.format.read_array_header_1_0(member, max_header_size=8192)
-                    if list(shape) != reference['shape'] or dtype.str != reference['dtype'] or fortran or dtype.hasobject or (dtype.kind not in 'biuf') or (member.tell() + int(_i107_np.prod(shape, dtype=_i107_np.int64)) * dtype.itemsize != archive.getinfo(name).file_size):
+                    shape, fortran, dtype = np.lib.format.read_array_header_1_0(member, max_header_size=8192)
+                    if list(shape) != reference['shape'] or dtype.str != reference['dtype'] or fortran or dtype.hasobject or (dtype.kind not in 'biuf') or (member.tell() + int(np.prod(shape, dtype=np.int64)) * dtype.itemsize != archive.getinfo(name).file_size):
                         raise ValueError('array header differs')
 
             def decode(value):
                 if isinstance(value, dict) and '$array' in value:
                     with archive.open(value['$array']) as member:
-                        array = _i107_np.load(member, allow_pickle=False)
-                    if _i105_array_hash(array) != value['sha256']:
+                        array = np.load(member, allow_pickle=False)
+                    if array_hash(array) != value['sha256']:
                         raise ValueError('array hash differs')
                     return array
                 if isinstance(value, dict):
@@ -5732,11 +5587,11 @@ def load_surface_multidomain_dynamic(path):
             record = decode(tree)
         validate_surface_multidomain_dynamic(record)
         return _freeze(record)
-    except (OSError, KeyError, TypeError, IndexError, AttributeError, EOFError, _i107_zipfile.BadZipFile) as error:
+    except (OSError, KeyError, TypeError, IndexError, AttributeError, EOFError, zipfile.BadZipFile) as error:
         raise ValueError('invalid forest bundle') from error
 SURFACE_ENGINEERING_PREPARE_VERSION = 'surface-engineering-prepare-v1'
 
-@_i104_dataclass(frozen=True)
+@dataclass(frozen=True)
 class EngineeringResources:
     max_retained_bytes: int = SURFACE_FINE_MOSAIC_MAX_BYTES
     max_working_bytes: int = SURFACE_FINE_MOSAIC_MAX_BYTES
@@ -5771,21 +5626,21 @@ def _size(record):
 
 def _strict_header(header):
     try:
-        expression = _i104_ast.parse(header.decode('latin1').strip(), mode='eval').body
-        if not isinstance(expression, _i104_ast.Dict) or len(expression.keys) != 3:
+        expression = ast.parse(header.decode('latin1').strip(), mode='eval').body
+        if not isinstance(expression, ast.Dict) or len(expression.keys) != 3:
             raise ValueError('NPY header dictionary required')
-        keys = [_i104_ast.literal_eval(key) for key in expression.keys]
+        keys = [ast.literal_eval(key) for key in expression.keys]
         if any((type(key) is not str for key in keys)) or set(keys) != {'descr', 'fortran_order', 'shape'}:
             raise ValueError('NPY header duplicate/unknown keys')
-        values = {key: _i104_ast.literal_eval(value) for key, value in zip(keys, expression.values)}
+        values = {key: ast.literal_eval(value) for key, value in zip(keys, expression.values)}
         if type(values['descr']) is not str or type(values['fortran_order']) is not bool or values['fortran_order'] is not False or (type(values['shape']) is not tuple) or (len(values['shape']) > 4) or any((type(size) is not int or not 0 <= size <= 1000000 for size in values['shape'])):
             raise ValueError('NPY strict header types')
-        return (values['shape'], values['fortran_order'], _i104_np.dtype(values['descr']))
+        return (values['shape'], values['fortran_order'], np.dtype(values['descr']))
     except (SyntaxError, TypeError, UnicodeError, RecursionError) as error:
         raise ValueError('invalid NPY header') from error
 
 def _planned_bytes(evaluation, outlets, local_q, variable_forcing):
-    from terrain_pipeline import surface_hydraulics as _i107_hydraulics
+    from terrain_pipeline import surface_hydraulics as hydraulics
     source = _size(evaluation)
     declared = []
     fine_cells = nodes = edges = 0
@@ -5796,30 +5651,30 @@ def _planned_bytes(evaluation, outlets, local_q, variable_forcing):
         fine_cells += (rows - 1) * (columns - 1)
         declared.append({'grid': {'origin_x_m': fine['origin_x_m'], 'origin_z_m': fine['origin_z_m'], 'spacing_x_m': fine['spacing_x_m'], 'spacing_z_m': fine['spacing_z_m'], 'bbox_xz_m': [fine['origin_x_m'], fine['origin_x_m'] + (columns - 1) * fine['spacing_x_m'], fine['origin_z_m'], fine['origin_z_m'] + (rows - 1) * fine['spacing_z_m']]}})
         payload = _payload(entry['recovery'])
-        active = _i104_np.flatnonzero(payload['active_mask'])
+        active = np.flatnonzero(payload['active_mask'])
         nodes += len(active)
-        edges += int(_i104_np.count_nonzero(payload['receiver'][active] >= 0))
+        edges += int(np.count_nonzero(payload['receiver'][active] >= 0))
         supplied = outlets[entry['domain_id']]
         attachment = supplied['attachment']
         record = {'prepared': attachment.prepared, 'domain_id': attachment.domain_id, 'cross_section_xz_m': attachment.cross_section_xz_m, 'center_index': attachment.center_index, 'datum': attachment.datum}
-        usage = _preflight(record, _source_record(supplied['corridor']), _source_record(supplied['sea']), _i104_np.asarray(supplied['stations_z_m']), DropResources())
+        usage = _preflight(record, _source_record(supplied['corridor']), _source_record(supplied['sea']), np.asarray(supplied['stations_z_m']), DropResources())
         drop_bytes += usage['retained_bytes_upper_bound']
-    cells = _i104_math.prod(_grid(declared)['shape_cells_zx'])
-    local = _i104_np.asarray(local_q)
+    cells = math.prod(_grid(declared)['shape_cells_zx'])
+    local = np.asarray(local_q)
     if local.ndim != 2 or local.shape[1] != nodes or (not len(local)):
         raise ValueError('explicit global local Q required')
-    dynamic = _i107_hydraulics._preflight(nodes, edges, len(local), _i107_hydraulics.ResourceLimits())
+    dynamic = hydraulics._preflight(nodes, edges, len(local), hydraulics.ResourceLimits())
     mosaic_bytes = 2 * source + (cells + fine_cells) * 800
     forest_bytes = (len(declared) + 1) * source + fine_cells * 800 + dynamic['retained_bytes_upper_bound']
     retained = source + mosaic_bytes + drop_bytes + forest_bytes
     if variable_forcing is not None:
-        variable_local = _i104_np.asarray(variable_forcing['local_q_m3_s'])
+        variable_local = np.asarray(variable_forcing['local_q_m3_s'])
         if variable_local.ndim != 2 or variable_local.shape[1] != nodes or (not len(variable_local)):
             raise ValueError('explicit variable global local Q required')
         steps = len(variable_local)
         retained += forest_bytes + fine_cells * 6 * 32 + (steps + 1) * nodes * 32
         retained += steps * (edges + 6 * len(declared) + nodes) * 16
-        retained += _size({key: _i104_asdict(value) if key == 'resources' else value for key, value in variable_forcing.items()})
+        retained += _size({key: asdict(value) if key == 'resources' else value for key, value in variable_forcing.items()})
     return (retained, retained * 2)
 
 def compose_surface_engineering(evaluation, domain_mosaic, drops, dynamic_forest, *, variable_storage=None, resources=EngineeringResources(), cancel=None):
@@ -5831,7 +5686,7 @@ def compose_surface_engineering(evaluation, domain_mosaic, drops, dynamic_forest
     source_size = _size({'evaluation': evaluation, 'mosaic': domain_mosaic, 'drops': drops, 'forest': dynamic_forest, 'variable_storage': variable_storage})
     if source_size > resources.max_retained_bytes or source_size * 2 > resources.max_working_bytes:
         raise ValueError('engineering retained preflight')
-    record = {'algorithm_version': SURFACE_ENGINEERING_PREPARE_VERSION, 'status': 'prepared', 'evaluation': evaluation, 'domain_mosaic': domain_mosaic, 'drops': list(drops), 'dynamic_forest': dynamic_forest, 'variable_storage': variable_storage, 'domain_ids': ids, 'resources': _i104_asdict(resources), 'declared_node_envelope_complete': True, 'physical_footprint_complete': False, 'natural_outlets_certified': False, 'full_dynamic_wave_prepared': False, 'ready_for_3d': False}
+    record = {'algorithm_version': SURFACE_ENGINEERING_PREPARE_VERSION, 'status': 'prepared', 'evaluation': evaluation, 'domain_mosaic': domain_mosaic, 'drops': list(drops), 'dynamic_forest': dynamic_forest, 'variable_storage': variable_storage, 'domain_ids': ids, 'resources': asdict(resources), 'declared_node_envelope_complete': True, 'physical_footprint_complete': False, 'natural_outlets_certified': False, 'full_dynamic_wave_prepared': False, 'ready_for_3d': False}
     sealed = _freeze({**record, 'identity_sha256': fingerprint(record)})
     validate_surface_engineering(sealed)
     _cancel(cancel)
@@ -5849,7 +5704,7 @@ def prepare_surface_engineering(evaluation, outlets, *, conductance_m2_s, local_
         raise ValueError('explicit same-source outlets and resources required')
     if variable_forcing is not None and (not isinstance(variable_forcing, dict) or not {'conductance_m2_s', 'local_q_m3_s', 'tailwater_m', 'dt_s', 'max_depth_m'} <= set(variable_forcing) or set(variable_forcing) - {'conductance_m2_s', 'local_q_m3_s', 'tailwater_m', 'dt_s', 'max_depth_m', 'resources'}):
         raise ValueError('explicit variable forcing required')
-    input_size = _size({'evaluation': evaluation, 'outlets': [{'attachment': outlets[domain_id]['attachment'].prepared, 'corridor': _source_record(outlets[domain_id]['corridor']), 'sea': _source_record(outlets[domain_id]['sea']), 'stations': _i104_np.asarray(outlets[domain_id]['stations_z_m'])} for domain_id in ids], 'conductance': _i104_np.asarray(conductance_m2_s), 'local': _i104_np.asarray(local_q_m3_s), 'tailwater': _i104_np.asarray(tailwater_m)})
+    input_size = _size({'evaluation': evaluation, 'outlets': [{'attachment': outlets[domain_id]['attachment'].prepared, 'corridor': _source_record(outlets[domain_id]['corridor']), 'sea': _source_record(outlets[domain_id]['sea']), 'stations': np.asarray(outlets[domain_id]['stations_z_m'])} for domain_id in ids], 'conductance': np.asarray(conductance_m2_s), 'local': np.asarray(local_q_m3_s), 'tailwater': np.asarray(tailwater_m)})
     if input_size > resources.max_retained_bytes or input_size * 2 > resources.max_working_bytes:
         raise ValueError('engineering working preflight')
     retained, working = _planned_bytes(evaluation, outlets, local_q_m3_s, variable_forcing)
@@ -5914,13 +5769,13 @@ def validate_surface_engineering(result):
         terminal = drop['attachment']
         if type(attachment['domain_id']) is not int or type(attachment['center_index']) is not int or type(terminal['terminal_node']) is not int or any((type(value) is not int for value in drop['usage'].values())):
             raise ValueError('strict outlet integer identity required')
-        if attachment['domain_id'] != domain_id or attachment['datum'] != datum or attachment['prepared']['identity_sha256'] != identity or (terminal['recovery_sha256'] != entry['recovery']['identity_sha256']) or (drop['inputs']['sea']['sea_level_m'] != sea_level) or (drop['inputs']['corridor']['sea_level_m'] != sea_level) or (not _i104_np.allclose(terminal['sea_water_xyz_m'][:, 1], sea_level, atol=1e-09, rtol=0)):
+        if attachment['domain_id'] != domain_id or attachment['datum'] != datum or attachment['prepared']['identity_sha256'] != identity or (terminal['recovery_sha256'] != entry['recovery']['identity_sha256']) or (drop['inputs']['sea']['sea_level_m'] != sea_level) or (drop['inputs']['corridor']['sea_level_m'] != sea_level) or (not np.allclose(terminal['sea_water_xyz_m'][:, 1], sea_level, atol=1e-09, rtol=0)):
             raise ValueError('mixed domain/proof/datum/sea outlet')
         binding = dynamic_forest['bindings'][ids.index(domain_id)]
-        boundary = _i104_np.flatnonzero(binding['boundary_mask'])
+        boundary = np.flatnonzero(binding['boundary_mask'])
         center = attachment['center_index']
         river = terminal['river_water_xyz_m'][center]
-        if binding['source_proof_sha256'] != terminal['recovery_sha256'] or len(boundary) != 1 or (not _i104_np.allclose(binding['coords_xz_m'][boundary[0]], river[[0, 2]], atol=1e-09, rtol=0)) or (not _i104_np.isclose(binding['initial_stage_m'][boundary[0]], river[1], atol=1e-09, rtol=0)):
+        if binding['source_proof_sha256'] != terminal['recovery_sha256'] or len(boundary) != 1 or (not np.allclose(binding['coords_xz_m'][boundary[0]], river[[0, 2]], atol=1e-09, rtol=0)) or (not np.isclose(binding['initial_stage_m'][boundary[0]], river[1], atol=1e-09, rtol=0)):
             raise ValueError('forest/drop terminal geometry or stage mismatch')
     if result['variable_storage'] is not None:
         import terrain_pipeline.surface_domain as variable
@@ -5943,7 +5798,7 @@ def query_surface_engineering(result, *, state_index=None, variable_state_index=
 
 def save_surface_engineering(result, path):
     validate_surface_engineering(result)
-    destination = _i104_Path(path)
+    destination = Path(path)
     if destination.exists():
         raise FileExistsError(destination)
     arrays = {}
@@ -5951,33 +5806,33 @@ def save_surface_engineering(result, path):
     metadata = _json({'format': SURFACE_ENGINEERING_PREPARE_VERSION + '-npy-v1', 'tree': tree}).encode('ascii')
     if len(arrays) + 1 > result['resources']['max_archive_members'] or len(metadata) > 8 * 1024 * 1024 or _size(result) > result['resources']['max_retained_bytes'] or (_size(result) * 2 > result['resources']['max_working_bytes']):
         raise ValueError('engineering archive metadata/member cap')
-    descriptor, temporary = _i104_tempfile.mkstemp(prefix='.engineering-', dir=destination.parent)
+    descriptor, temporary = tempfile.mkstemp(prefix='.engineering-', dir=destination.parent)
     try:
-        with _i104_os.fdopen(descriptor, 'w+b') as stream:
-            with _i104_zipfile.ZipFile(stream, 'w', compression=_i104_zipfile.ZIP_STORED) as archive:
+        with os.fdopen(descriptor, 'w+b') as stream:
+            with zipfile.ZipFile(stream, 'w', compression=zipfile.ZIP_STORED) as archive:
                 archive.writestr('metadata.json', metadata)
                 for name, array in arrays.items():
                     with archive.open(name, 'w') as member:
-                        _i104_np.lib.format.write_array(member, array, version=(1, 0), allow_pickle=False)
+                        np.lib.format.write_array(member, array, version=(1, 0), allow_pickle=False)
             if stream.tell() > SURFACE_FINE_MOSAIC_MAX_BYTES:
                 raise ValueError('engineering file cap')
             stream.flush()
-            _i104_os.fsync(stream.fileno())
-        _i104_os.link(temporary, destination)
+            os.fsync(stream.fileno())
+        os.link(temporary, destination)
     finally:
-        _i104_Path(temporary).unlink(missing_ok=True)
+        Path(temporary).unlink(missing_ok=True)
     return destination
 
 def load_surface_engineering(path):
     """Preflight every ZIP/NPY header before allocating nested array payloads."""
-    with _i104_Path(path).open('rb') as retained, _i104_zipfile.ZipFile(retained) as archive:
-        if _i104_os.fstat(retained.fileno()).st_size > SURFACE_FINE_MOSAIC_MAX_BYTES:
+    with Path(path).open('rb') as retained, zipfile.ZipFile(retained) as archive:
+        if os.fstat(retained.fileno()).st_size > SURFACE_FINE_MOSAIC_MAX_BYTES:
             raise ValueError('engineering file cap')
         infos = archive.infolist()
         names = [info.filename for info in infos]
-        if len(names) > 2048 or len(names) != len(set(names)) or any((info.compress_type != _i104_zipfile.ZIP_STORED or info.flag_bits & 1 for info in infos)) or (sum((info.file_size for info in infos)) > SURFACE_FINE_MOSAIC_MAX_BYTES) or ('metadata.json' not in names) or (archive.getinfo('metadata.json').file_size > 8 * 1024 * 1024):
+        if len(names) > 2048 or len(names) != len(set(names)) or any((info.compress_type != zipfile.ZIP_STORED or info.flag_bits & 1 for info in infos)) or (sum((info.file_size for info in infos)) > SURFACE_FINE_MOSAIC_MAX_BYTES) or ('metadata.json' not in names) or (archive.getinfo('metadata.json').file_size > 8 * 1024 * 1024):
             raise ValueError('engineering ZIP preflight')
-        metadata = _i104_json.loads(archive.read('metadata.json'), object_pairs_hook=_pairs, parse_constant=_constant)
+        metadata = json.loads(archive.read('metadata.json'), object_pairs_hook=_pairs, parse_constant=_constant)
         if set(metadata) != {'format', 'tree'} or metadata['format'] != SURFACE_ENGINEERING_PREPARE_VERSION + '-npy-v1':
             raise ValueError('engineering metadata mismatch')
         references = {}
@@ -5988,11 +5843,11 @@ def load_surface_engineering(path):
             if isinstance(value, dict) and '$array' in value:
                 name = value['$array']
                 shape = value['shape']
-                if set(value) != {'$array', 'shape', 'dtype', 'sha256'} or not isinstance(name, str) or name in references or (not name.startswith('array_')) or (not name.endswith('.npy')) or ('/' in name) or ('\\' in name) or (not isinstance(shape, list)) or (len(shape) > 4) or any((type(size) is not int or size < 0 or size > 1000000 for size in shape)) or (_i104_math.prod(shape) > 1000000):
+                if set(value) != {'$array', 'shape', 'dtype', 'sha256'} or not isinstance(name, str) or name in references or (not name.startswith('array_')) or (not name.endswith('.npy')) or ('/' in name) or ('\\' in name) or (not isinstance(shape, list)) or (len(shape) > 4) or any((type(size) is not int or size < 0 or size > 1000000 for size in shape)) or (math.prod(shape) > 1000000):
                     raise ValueError('engineering array reference cap')
                 if not isinstance(value['dtype'], str) or not isinstance(value['sha256'], str) or len(value['sha256']) != 64 or any((character not in '0123456789abcdef' for character in value['sha256'])):
                     raise ValueError('engineering dtype/hash metadata mismatch')
-                dtype = _i104_np.dtype(value['dtype'])
+                dtype = np.dtype(value['dtype'])
                 if dtype.kind not in 'bifu' or dtype.itemsize > 8:
                     raise ValueError('pickle/object or unsupported dtype')
                 references[name] = value
@@ -6010,7 +5865,7 @@ def load_surface_engineering(path):
             raise ValueError('engineering saved resource preflight')
         for name, reference in references.items():
             with archive.open(name) as member:
-                if _i104_np.lib.format.read_magic(member) != (1, 0):
+                if np.lib.format.read_magic(member) != (1, 0):
                     raise ValueError('NPY v1 required')
                 length = member.read(2)
                 if len(length) != 2 or int.from_bytes(length, 'little') > 2038:
@@ -6019,12 +5874,12 @@ def load_surface_engineering(path):
                 if len(header) != int.from_bytes(length, 'little'):
                     raise ValueError('truncated NPY header')
                 shape, fortran, dtype = _strict_header(header)
-                if list(shape) != reference['shape'] or dtype.str != reference['dtype'] or dtype.kind not in 'bifu' or fortran or (member.tell() + _i104_math.prod(shape) * dtype.itemsize != archive.getinfo(name).file_size):
+                if list(shape) != reference['shape'] or dtype.str != reference['dtype'] or dtype.kind not in 'bifu' or fortran or (member.tell() + math.prod(shape) * dtype.itemsize != archive.getinfo(name).file_size):
                     raise ValueError('NPY header/payload mismatch')
         arrays = {}
         for name, reference in references.items():
             with archive.open(name) as member:
-                array = _i104_np.load(member, allow_pickle=False)
+                array = np.load(member, allow_pickle=False)
             if _array_hash(array) != reference['sha256']:
                 raise ValueError('engineering array hash mismatch')
             arrays[name] = array
@@ -6044,7 +5899,7 @@ SURFACE_LAND_COVERAGE_VERSION = 'surface-land-coverage-v1'
 INTERPRETATION = 'clamped_engineering_interpretation'
 SOURCE_ID = '381e60743e03cee6859c5cce46cb6337c8ea601ed5eb4cc1258e18cf51092860'
 
-@_i106_dataclass(frozen=True)
+@dataclass(frozen=True)
 class CoverageResources:
     max_retained_bytes: int = SURFACE_FINE_MOSAIC_MAX_BYTES
     max_working_bytes: int = SURFACE_FINE_MOSAIC_MAX_BYTES
@@ -6077,10 +5932,10 @@ def _source_gate(source):
         raise ValueError('unsupported fixed land source geometry')
 
 def _topology():
-    rows, columns = _i106_np.indices((70, 140))
+    rows, columns = np.indices((70, 140))
     first = (rows * 141 + columns).ravel()
-    cells = _i106_np.column_stack((first, first + 1, first + 142, first + 141)).astype(_i106_np.int64)
-    triangles = _i106_np.empty((19600, 3), _i106_np.int64)
+    cells = np.column_stack((first, first + 1, first + 142, first + 141)).astype(np.int64)
+    triangles = np.empty((19600, 3), np.int64)
     triangles[0::2] = cells[:, [0, 1, 2]]
     triangles[1::2] = cells[:, [0, 2, 3]]
     return (cells, triangles)
@@ -6088,49 +5943,49 @@ def _topology():
 def _algebra(source):
     inputs = source['evaluation']['candidate']['inputs']
     mesh = source['domain_mosaic']
-    xz = _i106_np.column_stack((_i106_np.tile(_i106_np.arange(5.0, 146.0), 71), _i106_np.repeat(_i106_np.arange(5.0, 76.0), 141)))
-    clamped = _i106_np.column_stack((_i106_np.clip(xz[:, 0], 10.0, 140.0), _i106_np.clip(xz[:, 1], 10.0, 70.0)))
+    xz = np.column_stack((np.tile(np.arange(5.0, 146.0), 71), np.repeat(np.arange(5.0, 76.0), 141)))
+    clamped = np.column_stack((np.clip(xz[:, 0], 10.0, 140.0), np.clip(xz[:, 1], 10.0, 70.0)))
     coordinates = clamped / 10.0
-    left = _i106_np.floor(coordinates[:, 0]).astype(_i106_np.int64)
-    top = _i106_np.floor(coordinates[:, 1]).astype(_i106_np.int64)
+    left = np.floor(coordinates[:, 0]).astype(np.int64)
+    top = np.floor(coordinates[:, 1]).astype(np.int64)
     fraction_x = coordinates[:, 0] - left
     fraction_z = coordinates[:, 1] - top
-    indices = _i106_np.column_stack((top * 16 + left, top * 16 + left + 1, (top + 1) * 16 + left, (top + 1) * 16 + left + 1))
-    weights = _i106_np.column_stack(((1 - fraction_x) * (1 - fraction_z), fraction_x * (1 - fraction_z), (1 - fraction_x) * fraction_z, fraction_x * fraction_z))
+    indices = np.column_stack((top * 16 + left, top * 16 + left + 1, (top + 1) * 16 + left, (top + 1) * 16 + left + 1))
+    weights = np.column_stack(((1 - fraction_x) * (1 - fraction_z), fraction_x * (1 - fraction_z), (1 - fraction_x) * fraction_z, fraction_x * fraction_z))
     positive = weights > 0
     valid_land = inputs['valid_mask'].ravel()[indices] & inputs['land_mask'].ravel()[indices]
     protected_support = inputs['protected_mask'].ravel()[indices]
-    if _i106_np.any(positive & ~valid_land):
+    if np.any(positive & ~valid_land):
         raise ValueError('positive interpolation support is not valid land')
     h0 = (inputs['height_m'].ravel()[indices] * weights).sum(axis=1)
-    protected = _i106_np.any(positive & protected_support, axis=1)
+    protected = np.any(positive & protected_support, axis=1)
     h2 = h0.copy()
-    water = _i106_np.zeros(10011)
-    wet = _i106_np.zeros(10011, bool)
-    old_ids = (_i106_np.arange(5, 66)[:, None] * 141 + _i106_np.arange(5, 136)[None, :]).ravel()
-    if not _i106_np.allclose(h0[old_ids], mesh['nodes']['h0_m'], atol=1e-12, rtol=0):
+    water = np.zeros(10011)
+    wet = np.zeros(10011, bool)
+    old_ids = (np.arange(5, 66)[:, None] * 141 + np.arange(5, 136)[None, :]).ravel()
+    if not np.allclose(h0[old_ids], mesh['nodes']['h0_m'], atol=1e-12, rtol=0):
         raise ValueError('original candidate H0 differs from interior source')
     for target, name in ((h0, 'h0_m'), (h2, 'h2_m'), (water, 'water_surface_m'), (wet, 'wet_mask'), (protected, 'protected_mask')):
         target[old_ids] = mesh['nodes'][name]
-    strip_domain = _i106_np.zeros(10011, _i106_np.int64)
-    bank = _i106_np.zeros(10011, bool)
+    strip_domain = np.zeros(10011, np.int64)
+    bank = np.zeros(10011, bool)
     for domain_id, drop in zip((1, 2), source['drops']):
         bed = drop['arrays']['bed_xyz_m'].reshape(21, 4, 3)
         drop_water = drop['arrays']['water_xyz_m'].reshape(21, 4, 3)
         left_x = 38 if domain_id == 1 else 108
-        if not _i106_np.array_equal(bed[:, :, 0], _i106_np.tile(_i106_np.arange(left_x, left_x + 4), (21, 1))):
+        if not np.array_equal(bed[:, :, 0], np.tile(np.arange(left_x, left_x + 4), (21, 1))):
             raise ValueError('actual outlet strip mismatch')
         for station in range(6):
-            node_ids = (65 + station) * 141 + _i106_np.arange(left_x - 5, left_x - 1)
+            node_ids = (65 + station) * 141 + np.arange(left_x - 5, left_x - 1)
             if station == 0:
-                if not _i106_np.array_equal(h2[node_ids], bed[0, :, 1]) or not _i106_np.array_equal(water[node_ids], drop_water[0, :, 1]) or (not _i106_np.all(wet[node_ids])):
+                if not np.array_equal(h2[node_ids], bed[0, :, 1]) or not np.array_equal(water[node_ids], drop_water[0, :, 1]) or (not np.all(wet[node_ids])):
                     raise ValueError('original row70 does not match actual full-width drop')
             else:
                 h2[node_ids] = bed[station, :, 1]
                 water[node_ids] = drop_water[station, :, 1]
                 wet[node_ids] = True
             strip_domain[node_ids] = domain_id
-        bank_x = _i106_np.array([35, 36, 37, 42, 43]) + (domain_id - 1) * 70
+        bank_x = np.array([35, 36, 37, 42, 43]) + (domain_id - 1) * 70
         original_bank_ids = 65 * 141 + bank_x - 5
         delta = h0[original_bank_ids] - h2[original_bank_ids]
         for station in range(1, 6):
@@ -6138,14 +5993,14 @@ def _algebra(source):
             h2[node_ids] = h0[node_ids] - delta * (1 - station / 5.0)
             bank[node_ids] = True
     cells, triangles = _topology()
-    interior = _i106_np.zeros((70, 140), bool)
+    interior = np.zeros((70, 140), bool)
     interior[5:65, 5:135] = True
     interior = interior.ravel()
-    owners = _i106_np.tile(_i106_np.where(_i106_np.arange(140) < 70, 1, 2), 70).astype(_i106_np.int64)
-    if not _i106_np.array_equal(owners[interior], mesh['hydrologic_domain_owner'].ravel()):
+    owners = np.tile(np.where(np.arange(140) < 70, 1, 2), 70).astype(np.int64)
+    if not np.array_equal(owners[interior], mesh['hydrologic_domain_owner'].ravel()):
         raise ValueError('interior domain ownership changed')
     old_to_land = old_ids[mesh['triangles']]
-    if not _i106_np.array_equal(triangles[_i106_np.repeat(interior, 2)], old_to_land):
+    if not np.array_equal(triangles[np.repeat(interior, 2)], old_to_land):
         raise ValueError('interior triangle topology changed')
     nodes = {'xz_m': xz, 'h0_m': h0, 'h2_m': h2, 'water_surface_m': water, 'wet_mask': wet, 'protected_mask': protected}
     audit = {'clamped_xz_m': clamped, 'indices': indices, 'weights': weights, 'positive_mask': positive, 'valid_land_support': valid_land, 'protected_support': protected_support, 'interior_node_ids': old_ids, 'interior_cell_mask': interior, 'engineering_strip_domain': strip_domain, 'dry_cut_bank_mask': bank}
@@ -6155,21 +6010,21 @@ def _algebra(source):
         bed = drop['arrays']['bed_xyz_m'][20:]
         drop_water = drop['arrays']['water_xyz_m'][20:]
         source_triangles = drop['arrays']['triangles'][30:]
-        boundary_ids = 70 * 141 + _i106_np.arange(left_x - 5, left_x - 1)
-        outside.append({'domain_id': domain_id, 'source_drop_sha256': drop['identity_sha256'], 'source_node_ids': _i106_np.arange(20, 84, dtype=_i106_np.int64), 'source_triangle_ids': _i106_np.arange(30, 120, dtype=_i106_np.int64), 'bed_xyz_m': bed, 'water_xyz_m': drop_water, 'triangles': source_triangles - 20, 'shared_land_node_ids': boundary_ids.astype(_i106_np.int64), 'terminal_q_m3_s': drop['attachment']['terminal_q_m3_s']})
+        boundary_ids = 70 * 141 + np.arange(left_x - 5, left_x - 1)
+        outside.append({'domain_id': domain_id, 'source_drop_sha256': drop['identity_sha256'], 'source_node_ids': np.arange(20, 84, dtype=np.int64), 'source_triangle_ids': np.arange(30, 120, dtype=np.int64), 'bed_xyz_m': bed, 'water_xyz_m': drop_water, 'triangles': source_triangles - 20, 'shared_land_node_ids': boundary_ids.astype(np.int64), 'terminal_q_m3_s': drop['attachment']['terminal_q_m3_s']})
     return (nodes, cells, triangles, owners, audit, outside)
 
 def _ledger(nodes, cells, triangles, audit, outside):
     cut = nodes['h0_m'] - nodes['h2_m']
-    if _i106_np.any(~_i106_np.isfinite(cut)) or _i106_np.min(cut) < -1e-10 or _i106_np.max(cut) > 4.0 + 1e-10 or _i106_np.any(nodes['protected_mask'] & (cut > 1e-10)) or _i106_np.any(nodes['wet_mask'] & (nodes['water_surface_m'] < nodes['h2_m'] - 1e-10)) or _i106_np.any(nodes['water_surface_m'][~nodes['wet_mask']] != 0):
+    if np.any(~np.isfinite(cut)) or np.min(cut) < -1e-10 or np.max(cut) > 4.0 + 1e-10 or np.any(nodes['protected_mask'] & (cut > 1e-10)) or np.any(nodes['wet_mask'] & (nodes['water_surface_m'] < nodes['h2_m'] - 1e-10)) or np.any(nodes['water_surface_m'][~nodes['wet_mask']] != 0):
         raise ValueError('land cut/depth/protection/water violation')
     volumes = (cut[triangles].mean(axis=1) * 0.5).reshape(-1, 2).sum(axis=1)
     inner = float(volumes[audit['interior_cell_mask']].sum())
     outer = float(volumes[~audit['interior_cell_mask']].sum())
     if outer > 100.0 + 1e-09:
         raise ValueError('outer land cut budget exceeded: ' + str(outer))
-    wet_cells = _i106_np.all(nodes['wet_mask'][cells], axis=1)
-    wet_triangles = triangles[_i106_np.repeat(wet_cells, 2)]
+    wet_cells = np.all(nodes['wet_mask'][cells], axis=1)
+    wet_triangles = triangles[np.repeat(wet_cells, 2)]
     water_volume = float(((nodes['water_surface_m'] - nodes['h2_m'])[wet_triangles].mean(axis=1) * 0.5).sum())
     outside_water = 0.0
     for outlet in outside:
@@ -6186,7 +6041,7 @@ def prepare_surface_land_coverage(source, *, resources=CoverageResources(), canc
     _surface_land_coverage_cancel(cancel)
     nodes, cells, triangles, owners, audit, outside = _algebra(source)
     ledger = _ledger(nodes, cells, triangles, audit, outside)
-    result = {'algorithm_version': SURFACE_LAND_COVERAGE_VERSION, 'status': 'prepared', 'interpretation': INTERPRETATION, 'source': source, 'source_identity_sha256': source['identity_sha256'], 'resources': _i106_asdict(resources), 'grid': {'bbox_xz_m': [5.0, 145.0, 5.0, 75.0], 'shape_nodes_zx': [71, 141], 'spacing_m': 1.0}, 'nodes': nodes, 'cells': cells, 'triangles': triangles, 'domain_owner': owners, 'audit': audit, 'outside_outlets': outside, 'ledger': ledger, 'land_pixel_footprint_represented': True, 'natural_outlets_certified': False, 'general_cross_precision': False, 'dynamic_fine': False, 'ready_for_3d': False, 'full_dynamic_wave_prepared': False, 'phase': 'original_land_clamped_h0_with_engineering_bed_water', 'dynamic_boundary_z_m': 70.0, 'static_geometry_coast_z_m': 75.0, 'outlet_dynamic_storage_included': False}
+    result = {'algorithm_version': SURFACE_LAND_COVERAGE_VERSION, 'status': 'prepared', 'interpretation': INTERPRETATION, 'source': source, 'source_identity_sha256': source['identity_sha256'], 'resources': asdict(resources), 'grid': {'bbox_xz_m': [5.0, 145.0, 5.0, 75.0], 'shape_nodes_zx': [71, 141], 'spacing_m': 1.0}, 'nodes': nodes, 'cells': cells, 'triangles': triangles, 'domain_owner': owners, 'audit': audit, 'outside_outlets': outside, 'ledger': ledger, 'land_pixel_footprint_represented': True, 'natural_outlets_certified': False, 'general_cross_precision': False, 'dynamic_fine': False, 'ready_for_3d': False, 'full_dynamic_wave_prepared': False, 'phase': 'original_land_clamped_h0_with_engineering_bed_water', 'dynamic_boundary_z_m': 70.0, 'static_geometry_coast_z_m': 75.0, 'outlet_dynamic_storage_included': False}
     result['identity_sha256'] = fingerprint(result)
     sealed = _freeze(result)
     validate_surface_land_coverage(sealed)
@@ -6194,8 +6049,8 @@ def prepare_surface_land_coverage(source, *, resources=CoverageResources(), canc
     return sealed
 
 def _equal(actual, expected):
-    if isinstance(expected, _i106_np.ndarray):
-        if not isinstance(actual, _i106_np.ndarray) or actual.dtype != expected.dtype or actual.shape != expected.shape or (not _i106_np.array_equal(actual, expected)):
+    if isinstance(expected, np.ndarray):
+        if not isinstance(actual, np.ndarray) or actual.dtype != expected.dtype or actual.shape != expected.shape or (not np.array_equal(actual, expected)):
             raise ValueError('saved coverage array differs from source algebra')
     elif hasattr(expected, 'items'):
         if not hasattr(actual, 'items') or set(actual) != set(expected):
@@ -6228,73 +6083,73 @@ def _surface_land_coverage_static_geometry(record):
     for name in ('positive_mask', 'valid_land_support', 'protected_support'):
         specs.append((audit[name], (10011, 4), 'bool'))
     for array, shape, dtype in specs:
-        if not isinstance(array, _i106_np.ndarray) or array.shape != shape or array.dtype != _i106_np.dtype(dtype) or (not _i106_np.all(_i106_np.isfinite(array))):
+        if not isinstance(array, np.ndarray) or array.shape != shape or array.dtype != np.dtype(dtype) or (not np.all(np.isfinite(array))):
             raise ValueError('strict coverage shape/dtype/finite check')
     xz = nodes['xz_m']
-    node_number = _i106_np.arange(10011)
-    if not _i106_np.array_equal(xz[:, 0], node_number % 141 + 5.0) or not _i106_np.array_equal(xz[:, 1], node_number // 141 + 5.0):
+    node_number = np.arange(10011)
+    if not np.array_equal(xz[:, 0], node_number % 141 + 5.0) or not np.array_equal(xz[:, 1], node_number // 141 + 5.0):
         raise ValueError('saved node coordinates/order')
-    cell_number = _i106_np.arange(9800)
+    cell_number = np.arange(9800)
     start = cell_number // 140 * 141 + cell_number % 140
-    if not _i106_np.array_equal(cells[:, 0], start) or not _i106_np.array_equal(cells[:, 1], start + 1) or (not _i106_np.array_equal(cells[:, 2], start + 142)) or (not _i106_np.array_equal(cells[:, 3], start + 141)) or (not _i106_np.array_equal(triangles[0::2], cells[:, [0, 1, 2]])) or (not _i106_np.array_equal(triangles[1::2], cells[:, [0, 2, 3]])):
+    if not np.array_equal(cells[:, 0], start) or not np.array_equal(cells[:, 1], start + 1) or (not np.array_equal(cells[:, 2], start + 142)) or (not np.array_equal(cells[:, 3], start + 141)) or (not np.array_equal(triangles[0::2], cells[:, [0, 1, 2]])) or (not np.array_equal(triangles[1::2], cells[:, [0, 2, 3]])):
         raise ValueError('saved unique land topology')
-    if not _i106_np.array_equal(record['domain_owner'], _i106_np.where(cell_number % 140 < 70, 1, 2)):
+    if not np.array_equal(record['domain_owner'], np.where(cell_number % 140 < 70, 1, 2)):
         raise ValueError('saved unique domain owner')
     clamped = audit['clamped_xz_m']
-    if not _i106_np.array_equal(clamped[:, 0], _i106_np.clip(xz[:, 0], 10.0, 140.0)) or not _i106_np.array_equal(clamped[:, 1], _i106_np.clip(xz[:, 1], 10.0, 70.0)):
+    if not np.array_equal(clamped[:, 0], np.clip(xz[:, 0], 10.0, 140.0)) or not np.array_equal(clamped[:, 1], np.clip(xz[:, 1], 10.0, 70.0)):
         raise ValueError('saved clamp algebra')
     indices, weights = (audit['indices'], audit['weights'])
-    left = _i106_np.floor(clamped[:, 0] / 10).astype(_i106_np.int64)
-    top = _i106_np.floor(clamped[:, 1] / 10).astype(_i106_np.int64)
+    left = np.floor(clamped[:, 0] / 10).astype(np.int64)
+    top = np.floor(clamped[:, 1] / 10).astype(np.int64)
     fraction_x = clamped[:, 0] / 10 - left
     fraction_z = clamped[:, 1] / 10 - top
     expected_indices = (top * 16 + left, top * 16 + left + 1, (top + 1) * 16 + left, (top + 1) * 16 + left + 1)
     expected_weights = ((1 - fraction_x) * (1 - fraction_z), fraction_x * (1 - fraction_z), (1 - fraction_x) * fraction_z, fraction_x * fraction_z)
     for corner in range(4):
-        if not _i106_np.array_equal(indices[:, corner], expected_indices[corner]) or not _i106_np.array_equal(weights[:, corner], expected_weights[corner]):
+        if not np.array_equal(indices[:, corner], expected_indices[corner]) or not np.array_equal(weights[:, corner], expected_weights[corner]):
             raise ValueError('saved stencil algebra')
     positive = weights > 0
     valid = inputs['valid_mask'].ravel()[indices] & inputs['land_mask'].ravel()[indices]
     protected_support = inputs['protected_mask'].ravel()[indices]
-    if not _i106_np.array_equal(audit['positive_mask'], positive) or not _i106_np.array_equal(audit['valid_land_support'], valid) or _i106_np.any(positive & ~valid) or (not _i106_np.array_equal(audit['protected_support'], protected_support)):
+    if not np.array_equal(audit['positive_mask'], positive) or not np.array_equal(audit['valid_land_support'], valid) or np.any(positive & ~valid) or (not np.array_equal(audit['protected_support'], protected_support)):
         raise ValueError('saved positive land/protection support')
     interior_nodes = (xz[:, 0] >= 10) & (xz[:, 0] <= 140) & (xz[:, 1] >= 10) & (xz[:, 1] <= 70)
     old_ids = audit['interior_node_ids']
-    if not _i106_np.array_equal(old_ids, _i106_np.flatnonzero(interior_nodes)):
+    if not np.array_equal(old_ids, np.flatnonzero(interior_nodes)):
         raise ValueError('saved interior node mapping')
     corner_xz = xz[cells[:, 0]]
     interior_cells = (corner_xz[:, 0] >= 10) & (corner_xz[:, 0] < 140) & (corner_xz[:, 1] >= 10) & (corner_xz[:, 1] < 70)
-    if not _i106_np.array_equal(audit['interior_cell_mask'], interior_cells) or not _i106_np.array_equal(triangles[_i106_np.repeat(interior_cells, 2)], old_ids[mesh['triangles']]) or (not _i106_np.array_equal(record['domain_owner'][interior_cells], mesh['hydrologic_domain_owner'].ravel())):
+    if not np.array_equal(audit['interior_cell_mask'], interior_cells) or not np.array_equal(triangles[np.repeat(interior_cells, 2)], old_ids[mesh['triangles']]) or (not np.array_equal(record['domain_owner'][interior_cells], mesh['hydrologic_domain_owner'].ravel())):
         raise ValueError('saved interior cells/triangles changed')
     original_h0 = (inputs['height_m'].ravel()[indices] * weights).sum(axis=1)
-    if not _i106_np.allclose(nodes['h0_m'], original_h0, atol=1e-12, rtol=0):
+    if not np.allclose(nodes['h0_m'], original_h0, atol=1e-12, rtol=0):
         raise ValueError('original land H0 algebra')
     for name in ('h0_m', 'h2_m', 'water_surface_m', 'wet_mask', 'protected_mask'):
-        if not _i106_np.array_equal(nodes[name][old_ids], mesh['nodes'][name]):
+        if not np.array_equal(nodes[name][old_ids], mesh['nodes'][name]):
             raise ValueError('saved interior array changed')
-    if not _i106_np.array_equal(nodes['protected_mask'], _i106_np.any(positive & protected_support, axis=1)):
+    if not np.array_equal(nodes['protected_mask'], np.any(positive & protected_support, axis=1)):
         raise ValueError('saved protected nodal support')
     strips = audit['engineering_strip_domain']
     bank = audit['dry_cut_bank_mask']
-    expected_strip = _i106_np.where((xz[:, 1] >= 70) & (xz[:, 0] >= 38) & (xz[:, 0] <= 41), 1, _i106_np.where((xz[:, 1] >= 70) & (xz[:, 0] >= 108) & (xz[:, 0] <= 111), 2, 0))
-    bank_x = _i106_np.isin(xz[:, 0], [35, 36, 37, 42, 43, 105, 106, 107, 112, 113])
-    if not _i106_np.array_equal(strips, expected_strip) or not _i106_np.array_equal(bank, bank_x & (xz[:, 1] > 70)):
+    expected_strip = np.where((xz[:, 1] >= 70) & (xz[:, 0] >= 38) & (xz[:, 0] <= 41), 1, np.where((xz[:, 1] >= 70) & (xz[:, 0] >= 108) & (xz[:, 0] <= 111), 2, 0))
+    bank_x = np.isin(xz[:, 0], [35, 36, 37, 42, 43, 105, 106, 107, 112, 113])
+    if not np.array_equal(strips, expected_strip) or not np.array_equal(bank, bank_x & (xz[:, 1] > 70)):
         raise ValueError('saved engineered strip/bank audit')
     dry = ~interior_nodes & (strips == 0) & ~bank
-    if not _i106_np.array_equal(nodes['h2_m'][dry], nodes['h0_m'][dry]) or _i106_np.any(nodes['wet_mask'][dry]) or _i106_np.any(nodes['water_surface_m'][dry] != 0):
+    if not np.array_equal(nodes['h2_m'][dry], nodes['h0_m'][dry]) or np.any(nodes['wet_mask'][dry]) or np.any(nodes['water_surface_m'][dry] != 0):
         raise ValueError('dry outer rim algebra')
     for domain_id, drop, outlet in zip((1, 2), source['drops'], record['outside_outlets']):
-        selected = _i106_np.flatnonzero(strips == domain_id)
-        source_ids = (xz[selected, 1].astype(_i106_np.int64) - 70) * 4 + xz[selected, 0].astype(_i106_np.int64) - (38 if domain_id == 1 else 108)
-        if not _i106_np.array_equal(nodes['h2_m'][selected], drop['arrays']['bed_xyz_m'][source_ids, 1]) or not _i106_np.array_equal(nodes['water_surface_m'][selected], drop['arrays']['water_xyz_m'][source_ids, 1]) or (not _i106_np.all(nodes['wet_mask'][selected])):
+        selected = np.flatnonzero(strips == domain_id)
+        source_ids = (xz[selected, 1].astype(np.int64) - 70) * 4 + xz[selected, 0].astype(np.int64) - (38 if domain_id == 1 else 108)
+        if not np.array_equal(nodes['h2_m'][selected], drop['arrays']['bed_xyz_m'][source_ids, 1]) or not np.array_equal(nodes['water_surface_m'][selected], drop['arrays']['water_xyz_m'][source_ids, 1]) or (not np.all(nodes['wet_mask'][selected])):
             raise ValueError('saved actual drop bed/water algebra')
-        selected_bank = _i106_np.flatnonzero(bank & (xz[:, 0] < 75 if domain_id == 1 else xz[:, 0] > 75))
-        original_ids = 65 * 141 + xz[selected_bank, 0].astype(_i106_np.int64) - 5
+        selected_bank = np.flatnonzero(bank & (xz[:, 0] < 75 if domain_id == 1 else xz[:, 0] > 75))
+        original_ids = 65 * 141 + xz[selected_bank, 0].astype(np.int64) - 5
         delta = nodes['h0_m'][original_ids] - nodes['h2_m'][original_ids]
         expected_bed = nodes['h0_m'][selected_bank] - delta * (1 - (xz[selected_bank, 1] - 70) / 5.0)
-        if not _i106_np.array_equal(nodes['h2_m'][selected_bank], expected_bed) or _i106_np.any(nodes['wet_mask'][selected_bank]) or _i106_np.any(nodes['water_surface_m'][selected_bank] != 0):
+        if not np.array_equal(nodes['h2_m'][selected_bank], expected_bed) or np.any(nodes['wet_mask'][selected_bank]) or np.any(nodes['water_surface_m'][selected_bank] != 0):
             raise ValueError('saved tapered bank algebra')
-        expected_outlet = {'domain_id': domain_id, 'source_drop_sha256': drop['identity_sha256'], 'source_node_ids': _i106_np.arange(20, 84, dtype=_i106_np.int64), 'source_triangle_ids': _i106_np.arange(30, 120, dtype=_i106_np.int64), 'bed_xyz_m': drop['arrays']['bed_xyz_m'][20:], 'water_xyz_m': drop['arrays']['water_xyz_m'][20:], 'triangles': drop['arrays']['triangles'][30:] - 20, 'shared_land_node_ids': selected[-4:].astype(_i106_np.int64), 'terminal_q_m3_s': drop['attachment']['terminal_q_m3_s']}
+        expected_outlet = {'domain_id': domain_id, 'source_drop_sha256': drop['identity_sha256'], 'source_node_ids': np.arange(20, 84, dtype=np.int64), 'source_triangle_ids': np.arange(30, 120, dtype=np.int64), 'bed_xyz_m': drop['arrays']['bed_xyz_m'][20:], 'water_xyz_m': drop['arrays']['water_xyz_m'][20:], 'triangles': drop['arrays']['triangles'][30:] - 20, 'shared_land_node_ids': selected[-4:].astype(np.int64), 'terminal_q_m3_s': drop['attachment']['terminal_q_m3_s']}
         _equal(outlet, expected_outlet)
 
 def validate_surface_land_coverage(record):
@@ -6319,9 +6174,9 @@ def validate_surface_land_coverage(record):
         _equal(record['ledger'], _ledger(nodes, cells, triangles, audit, outside))
         for outlet in record['outside_outlets']:
             ids = outlet['shared_land_node_ids']
-            bed = _i106_np.column_stack((nodes['xz_m'][ids, 0], nodes['h2_m'][ids], nodes['xz_m'][ids, 1]))
-            water = _i106_np.column_stack((nodes['xz_m'][ids, 0], nodes['water_surface_m'][ids], nodes['xz_m'][ids, 1]))
-            if not _i106_np.array_equal(bed, outlet['bed_xyz_m'][:4]) or not _i106_np.array_equal(water, outlet['water_xyz_m'][:4]):
+            bed = np.column_stack((nodes['xz_m'][ids, 0], nodes['h2_m'][ids], nodes['xz_m'][ids, 1]))
+            water = np.column_stack((nodes['xz_m'][ids, 0], nodes['water_surface_m'][ids], nodes['xz_m'][ids, 1]))
+            if not np.array_equal(bed, outlet['bed_xyz_m'][:4]) or not np.array_equal(water, outlet['water_xyz_m'][:4]):
                 raise ValueError('cropped drop shared boundary mismatch')
         return True
     except (KeyError, TypeError, IndexError, AttributeError, OverflowError) as error:
@@ -6333,7 +6188,7 @@ def query_surface_land_coverage(record):
 
 def save_surface_land_coverage(record, path):
     validate_surface_land_coverage(record)
-    destination = _i106_Path(path)
+    destination = Path(path)
     if destination.exists():
         raise FileExistsError(destination)
     arrays = {}
@@ -6343,32 +6198,32 @@ def save_surface_land_coverage(record, path):
     archive_bound = len(metadata) + sum((array.nbytes + 2048 + 256 for array in arrays.values())) + 256
     if archive_bound > record['resources']['max_retained_bytes'] or archive_bound * 3 > record['resources']['max_working_bytes']:
         raise ValueError('coverage archive byte preflight')
-    descriptor, temporary = _i106_tempfile.mkstemp(prefix='.land-coverage-', dir=destination.parent)
+    descriptor, temporary = tempfile.mkstemp(prefix='.land-coverage-', dir=destination.parent)
     try:
-        with _i106_os.fdopen(descriptor, 'w+b') as stream:
-            with _i106_zipfile.ZipFile(stream, 'w', compression=_i106_zipfile.ZIP_STORED) as archive:
+        with os.fdopen(descriptor, 'w+b') as stream:
+            with zipfile.ZipFile(stream, 'w', compression=zipfile.ZIP_STORED) as archive:
                 archive.writestr('metadata.json', metadata)
                 for name, array in arrays.items():
                     with archive.open(name, 'w') as member:
-                        _i106_np.lib.format.write_array(member, array, version=(1, 0), allow_pickle=False)
+                        np.lib.format.write_array(member, array, version=(1, 0), allow_pickle=False)
             stream.flush()
-            _i106_os.fsync(stream.fileno())
-        _i106_os.link(temporary, destination)
+            os.fsync(stream.fileno())
+        os.link(temporary, destination)
     finally:
-        _i106_Path(temporary).unlink(missing_ok=True)
+        Path(temporary).unlink(missing_ok=True)
     return destination
 
 def load_surface_land_coverage(path):
     """Bound every metadata and NPY header before loading any array payload."""
-    with _i106_Path(path).open('rb') as stream:
-        if _i106_os.fstat(stream.fileno()).st_size > SURFACE_FINE_MOSAIC_MAX_BYTES:
+    with Path(path).open('rb') as stream:
+        if os.fstat(stream.fileno()).st_size > SURFACE_FINE_MOSAIC_MAX_BYTES:
             raise ValueError('coverage file cap')
-        with _i106_zipfile.ZipFile(stream) as archive:
+        with zipfile.ZipFile(stream) as archive:
             infos = archive.infolist()
             names = [info.filename for info in infos]
-            if len(names) > 2048 or len(names) != len(set(names)) or 'metadata.json' not in names or any((info.compress_type != _i106_zipfile.ZIP_STORED or info.flag_bits & 1 for info in infos)) or (sum((info.file_size for info in infos)) > SURFACE_FINE_MOSAIC_MAX_BYTES) or (archive.getinfo('metadata.json').file_size > 8 * 1024 * 1024):
+            if len(names) > 2048 or len(names) != len(set(names)) or 'metadata.json' not in names or any((info.compress_type != zipfile.ZIP_STORED or info.flag_bits & 1 for info in infos)) or (sum((info.file_size for info in infos)) > SURFACE_FINE_MOSAIC_MAX_BYTES) or (archive.getinfo('metadata.json').file_size > 8 * 1024 * 1024):
                 raise ValueError('coverage ZIP preflight')
-            metadata = _i106_json.loads(archive.read('metadata.json'), object_pairs_hook=_pairs, parse_constant=_constant)
+            metadata = json.loads(archive.read('metadata.json'), object_pairs_hook=_pairs, parse_constant=_constant)
             if set(metadata) != {'format', 'tree'} or metadata['format'] != SURFACE_LAND_COVERAGE_VERSION + '-npy-v1':
                 raise ValueError('coverage archive format')
             references = {}
@@ -6380,9 +6235,9 @@ def load_surface_land_coverage(path):
                     if set(value) != {'$array', 'shape', 'dtype', 'sha256'}:
                         raise ValueError('coverage array reference schema')
                     name, shape = (value['$array'], value['shape'])
-                    if not isinstance(name, str) or name in references or (not name.startswith('array_')) or (not name.endswith('.npy')) or ('/' in name) or ('\\' in name) or (not isinstance(shape, list)) or (len(shape) > 4) or any((type(size) is not int or not 0 <= size <= 1000000 for size in shape)) or (_i106_math.prod(shape) > 1000000) or (not isinstance(value['dtype'], str)) or (not isinstance(value['sha256'], str)) or (len(value['sha256']) != 64) or any((character not in '0123456789abcdef' for character in value['sha256'])):
+                    if not isinstance(name, str) or name in references or (not name.startswith('array_')) or (not name.endswith('.npy')) or ('/' in name) or ('\\' in name) or (not isinstance(shape, list)) or (len(shape) > 4) or any((type(size) is not int or not 0 <= size <= 1000000 for size in shape)) or (math.prod(shape) > 1000000) or (not isinstance(value['dtype'], str)) or (not isinstance(value['sha256'], str)) or (len(value['sha256']) != 64) or any((character not in '0123456789abcdef' for character in value['sha256'])):
                         raise ValueError('coverage array reference cap')
-                    dtype = _i106_np.dtype(value['dtype'])
+                    dtype = np.dtype(value['dtype'])
                     if dtype.kind not in 'bifu' or dtype.itemsize > 8:
                         raise ValueError('coverage unsupported/object dtype')
                     references[name] = value
@@ -6399,7 +6254,7 @@ def load_surface_land_coverage(path):
                 raise ValueError('coverage saved resource preflight')
             for name, reference in references.items():
                 with archive.open(name) as member:
-                    if _i106_np.lib.format.read_magic(member) != (1, 0):
+                    if np.lib.format.read_magic(member) != (1, 0):
                         raise ValueError('coverage NPY v1 required')
                     length = member.read(2)
                     if len(length) != 2 or int.from_bytes(length, 'little') > 2038:
@@ -6408,12 +6263,12 @@ def load_surface_land_coverage(path):
                     if len(header) != int.from_bytes(length, 'little'):
                         raise ValueError('coverage truncated header')
                     shape, fortran, dtype = _strict_header(header)
-                    if list(shape) != reference['shape'] or dtype.str != reference['dtype'] or fortran or (member.tell() + _i106_math.prod(shape) * dtype.itemsize != archive.getinfo(name).file_size):
+                    if list(shape) != reference['shape'] or dtype.str != reference['dtype'] or fortran or (member.tell() + math.prod(shape) * dtype.itemsize != archive.getinfo(name).file_size):
                         raise ValueError('coverage NPY payload/header mismatch')
             arrays = {}
             for name, reference in references.items():
                 with archive.open(name) as member:
-                    array = _i106_np.load(member, allow_pickle=False)
+                    array = np.load(member, allow_pickle=False)
                 if _array_hash(array) != reference['sha256']:
                     raise ValueError('coverage array hash mismatch')
                 arrays[name] = array
@@ -6433,7 +6288,7 @@ SCHEMA = 'surface-network-large-benchmark-v1'
 STATIC_SCHEMA = 'surface-network-large-static-D4-v1'
 DYNAMIC_SCHEMA = 'surface-network-large-one-step-storage-v1'
 
-@_i109_dataclass(frozen=True)
+@dataclass(frozen=True)
 class LargeBenchmarkBudget:
     tile_cells: int = 256
     max_cells: int = 16777216
@@ -6442,7 +6297,7 @@ class LargeBenchmarkBudget:
     forcing_interval_s: float = 900.0
 
 def _finite_positive(value, name):
-    if type(value) not in (int, float) or not _i109_np.isfinite(value) or value <= 0:
+    if type(value) not in (int, float) or not np.isfinite(value) or value <= 0:
         raise ValueError(name + ' must be finite and positive')
 
 def validate_budget(budget):
@@ -6457,28 +6312,28 @@ def validate_budget(budget):
         raise ValueError('tile span outside bounded range')
 
 def _load_npz(path):
-    with _i109_np.load(path, mmap_mode='r', allow_pickle=False) as archive:
+    with np.load(path, mmap_mode='r', allow_pickle=False) as archive:
         keys = set(archive.files)
         if keys != {'elevation_m'}:
             raise ValueError('Terrain Diffusion NPZ must contain elevation_m only')
-        return _i109_np.asarray(archive['elevation_m'])
+        return np.asarray(archive['elevation_m'])
 
 def load_terrain_diffusion_height(path, *, expected_sha256=None):
-    path = _i109_Path(path)
+    path = Path(path)
     if not path.is_file() or path.stat().st_size > 2 * 1024 ** 3:
         raise ValueError('missing or oversized Terrain Diffusion height input')
-    digest = _i109_hashlib.sha256(path.read_bytes()).hexdigest()
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
     if expected_sha256 is not None and digest != expected_sha256:
         raise ValueError('Terrain Diffusion height hash mismatch')
     if path.suffix == '.npy':
-        height = _i109_np.load(path, mmap_mode='r', allow_pickle=False)
+        height = np.load(path, mmap_mode='r', allow_pickle=False)
     elif path.suffix == '.npz':
         height = _load_npz(path)
     else:
         raise ValueError('only .npy or .npz Terrain Diffusion height inputs are supported')
-    if not isinstance(height, _i109_np.ndarray) or height.ndim != 2 or height.shape[0] != height.shape[1] or (height.shape[0] < 1024):
+    if not isinstance(height, np.ndarray) or height.ndim != 2 or height.shape[0] != height.shape[1] or (height.shape[0] < 1024):
         raise ValueError('square Terrain Diffusion height grid of at least 1024 cells required')
-    if height.dtype not in (_i109_np.dtype('float32'), _i109_np.dtype('float64')) or not _i109_np.isfinite(height).all():
+    if height.dtype not in (np.dtype('float32'), np.dtype('float64')) or not np.isfinite(height).all():
         raise ValueError('Terrain Diffusion height must be finite float32/float64')
     return {'height_m': height, 'source_sha256': digest, 'shape': list(height.shape), 'source_format': 'terrain_diffusion_height_m_raw_no_fill_no_route'}
 
@@ -6495,8 +6350,8 @@ def _tile_records(shape, tile_cells):
 
 def _deterministic_receiver(height):
     rows, columns = height.shape
-    receiver = _i109_np.full(height.size, -1, _i109_np.int64)
-    grid = _i109_np.arange(height.size, dtype=_i109_np.int64).reshape(height.shape)
+    receiver = np.full(height.size, -1, np.int64)
+    grid = np.arange(height.size, dtype=np.int64).reshape(height.shape)
     candidates = ((-1, 0), (0, -1), (0, 1), (1, 0))
     for row in range(1, rows - 1):
         for column in range(1, columns - 1):
@@ -6513,28 +6368,28 @@ def _deterministic_receiver(height):
 
 def prepare_large_static(height_m, *, spacing_m=30.0, origin_m_xz=(0.0, 0.0), budget=LargeBenchmarkBudget()):
     validate_budget(budget)
-    if not isinstance(height_m, _i109_np.ndarray) or height_m.ndim != 2 or height_m.shape[0] != height_m.shape[1] or (height_m.shape[0] < 1024):
+    if not isinstance(height_m, np.ndarray) or height_m.ndim != 2 or height_m.shape[0] != height_m.shape[1] or (height_m.shape[0] < 1024):
         raise ValueError('large square height grid required')
-    if height_m.dtype not in (_i109_np.dtype('float32'), _i109_np.dtype('float64')) or not _i109_np.isfinite(height_m).all():
+    if height_m.dtype not in (np.dtype('float32'), np.dtype('float64')) or not np.isfinite(height_m).all():
         raise ValueError('height must be finite Terrain Diffusion float data')
     if height_m.size > budget.max_cells:
         raise ValueError('large static cell budget exceeded')
     _finite_positive(spacing_m, 'spacing_m')
-    origin = _i109_np.asarray(origin_m_xz, dtype=_i109_np.float64)
-    if origin.shape != (2,) or not _i109_np.isfinite(origin).all():
+    origin = np.asarray(origin_m_xz, dtype=np.float64)
+    if origin.shape != (2,) or not np.isfinite(origin).all():
         raise ValueError('origin must contain two finite coordinates')
     records = _tile_records(height_m.shape, budget.tile_cells)
     if len(records) > budget.max_tiles:
         raise ValueError('tile count budget exceeded')
     receiver = _deterministic_receiver(height_m)
     rows, columns = height_m.shape
-    tile_id = _i109_np.empty(height_m.size, _i109_np.int32)
+    tile_id = np.empty(height_m.size, np.int32)
     for record in records:
         tile_id.reshape(height_m.shape)[record['row0']:record['row1'], record['column0']:record['column1']] = record['tile_id']
-    receiver_tile = _i109_np.where(receiver >= 0, tile_id[receiver], -1).astype(_i109_np.int32)
-    crossings = _i109_np.flatnonzero((receiver >= 0) & (tile_id != receiver_tile))
+    receiver_tile = np.where(receiver >= 0, tile_id[receiver], -1).astype(np.int32)
+    crossings = np.flatnonzero((receiver >= 0) & (tile_id != receiver_tile))
     tile_pairs = sorted({(int(tile_id[index]), int(receiver_tile[index])) for index in crossings})
-    outlets = _i109_np.flatnonzero(receiver < 0).astype(_i109_np.int64)
+    outlets = np.flatnonzero(receiver < 0).astype(np.int64)
     edge_faces = []
     for record in records:
         tile = record['tile_id']
@@ -6545,7 +6400,7 @@ def prepare_large_static(height_m, *, spacing_m=30.0, origin_m_xz=(0.0, 0.0), bu
             column_touch = record['column1'] == other['column0'] and max(record['row0'], other['row0']) < min(record['row1'], other['row1'])
             if row_touch or column_touch:
                 edge_faces.append((tile, other['tile_id']))
-    return {'arrays': {'height_m': _i109_np.asarray(height_m), 'receiver': receiver, 'tile_id': tile_id, 'receiver_tile_id': receiver_tile, 'outlet_cell': outlets, 'crossing_donor': crossings.astype(_i109_np.int64)}, 'metadata': {'schema': STATIC_SCHEMA, 'shape': [rows, columns], 'spacing_m': float(spacing_m), 'origin_m_xz': origin.tolist(), 'tile_cells': budget.tile_cells, 'tile_count': len(records), 'tiles': records, 'shared_tile_edges': [list(pair) for pair in edge_faces], 'cross_tile_receiver_pairs': [list(pair) for pair in tile_pairs], 'outlet_definition': 'receiver=-1: boundary or deterministic local terminal; not natural outlet certification', 'memory_model': 'full receiver/tile ownership arrays plus one-step tile working set', 'source_evolution': 'raw Terrain Diffusion H0 only; no fill/cut/reassembled regional surface'}}
+    return {'arrays': {'height_m': np.asarray(height_m), 'receiver': receiver, 'tile_id': tile_id, 'receiver_tile_id': receiver_tile, 'outlet_cell': outlets, 'crossing_donor': crossings.astype(np.int64)}, 'metadata': {'schema': STATIC_SCHEMA, 'shape': [rows, columns], 'spacing_m': float(spacing_m), 'origin_m_xz': origin.tolist(), 'tile_cells': budget.tile_cells, 'tile_count': len(records), 'tiles': records, 'shared_tile_edges': [list(pair) for pair in edge_faces], 'cross_tile_receiver_pairs': [list(pair) for pair in tile_pairs], 'outlet_definition': 'receiver=-1: boundary or deterministic local terminal; not natural outlet certification', 'memory_model': 'full receiver/tile ownership arrays plus one-step tile working set', 'source_evolution': 'raw Terrain Diffusion H0 only; no fill/cut/reassembled regional surface'}}
 
 def validate_large_static(static):
     arrays, meta = (static['arrays'], static['metadata'])
@@ -6555,14 +6410,14 @@ def validate_large_static(static):
     height, receiver, tile_id, receiver_tile = (arrays[key] for key in ('height_m', 'receiver', 'tile_id', 'receiver_tile_id'))
     if height.shape != shape or receiver.shape != (height.size,) or tile_id.shape != receiver.shape or (receiver_tile.shape != receiver.shape):
         raise ValueError('large static shapes')
-    if not _i109_np.isfinite(height).all() or receiver.dtype != _i109_np.int64 or tile_id.dtype != _i109_np.int32 or (receiver_tile.dtype != _i109_np.int32):
+    if not np.isfinite(height).all() or receiver.dtype != np.int64 or tile_id.dtype != np.int32 or (receiver_tile.dtype != np.int32):
         raise ValueError('large static dtypes/finite')
-    if _i109_np.any((receiver < -1) | (receiver >= height.size)) or not _i109_np.array_equal(receiver_tile, _i109_np.where(receiver >= 0, tile_id[_i109_np.maximum(receiver, 0)], -1)):
+    if np.any((receiver < -1) | (receiver >= height.size)) or not np.array_equal(receiver_tile, np.where(receiver >= 0, tile_id[np.maximum(receiver, 0)], -1)):
         raise ValueError('receiver tile ownership mismatch')
-    donors = _i109_np.flatnonzero(receiver >= 0)
-    if donors.size and (not _i109_np.all(height.ravel()[receiver[donors]] < height.ravel()[donors])):
+    donors = np.flatnonzero(receiver >= 0)
+    if donors.size and (not np.all(height.ravel()[receiver[donors]] < height.ravel()[donors])):
         raise ValueError('receiver must be strict downhill')
-    if not _i109_np.array_equal(arrays['outlet_cell'], _i109_np.flatnonzero(receiver < 0)) or not _i109_np.array_equal(arrays['crossing_donor'], _i109_np.flatnonzero((receiver >= 0) & (tile_id != receiver_tile))):
+    if not np.array_equal(arrays['outlet_cell'], np.flatnonzero(receiver < 0)) or not np.array_equal(arrays['crossing_donor'], np.flatnonzero((receiver >= 0) & (tile_id != receiver_tile))):
         raise ValueError('large outlet/crossing audit')
     return {'cells': int(height.size), 'tile_count': meta['tile_count'], 'outlet_count': int(arrays['outlet_cell'].size), 'cross_tile_edge_count': int(arrays['crossing_donor'].size), 'verified': True}
 
@@ -6575,8 +6430,8 @@ def run_one_step_storage(static, *, forcing_m3_s=0.0, duration_s=None):
     height = arrays['height_m']
     tile_ids = arrays['tile_id']
     count = meta['tile_count']
-    volumes = _i109_np.bincount(tile_ids, minlength=count).astype(_i109_np.float64) * forcing_m3_s * duration
-    return {'metadata': {'schema': DYNAMIC_SCHEMA, 'duration_s': float(duration), 'forcing_m3_s': float(forcing_m3_s), 'input_scope': 'uniform source into flat cells; no momentum, no channel cross-section, no long-run routing'}, 'arrays': {'tile_input_volume_m3': volumes, 'total_input_volume_m3': _i109_np.asarray(volumes.sum())}}
+    volumes = np.bincount(tile_ids, minlength=count).astype(np.float64) * forcing_m3_s * duration
+    return {'metadata': {'schema': DYNAMIC_SCHEMA, 'duration_s': float(duration), 'forcing_m3_s': float(forcing_m3_s), 'input_scope': 'uniform source into flat cells; no momentum, no channel cross-section, no long-run routing'}, 'arrays': {'tile_input_volume_m3': volumes, 'total_input_volume_m3': np.asarray(volumes.sum())}}
 SURFACE_NETWORK_TILES_VERSION = 'surface-network-tiles-v1'
 SURFACE_NETWORK_TILES_MAX_MANIFEST_BYTES = 4 * 1024 * 1024
 MAX_FILE_BYTES = 64 * 1024 * 1024
@@ -6588,7 +6443,7 @@ MAX_SOURCE_BYTES = 512 * 1024 * 1024
 SOURCE_FILES = {'manifest.json', 'hydro.npz', 'base/manifest.json', 'base/arrays.npz', 'derived/manifest.json', 'derived/arrays.npz'}
 
 def _surface_network_tiles_plain(value):
-    if isinstance(value, (dict, _i112_MappingProxyType)):
+    if isinstance(value, (dict, MappingProxyType)):
         return {key: _surface_network_tiles_plain(child) for key, child in value.items()}
     if isinstance(value, (tuple, list)):
         return [_surface_network_tiles_plain(child) for child in value]
@@ -6614,16 +6469,16 @@ def _records(records, fields, shape=None):
         dimensions = record['shape']
         if not isinstance(dimensions, (list, tuple)) or not dimensions or any((type(count) is not int or count < 1 for count in dimensions)) or (shape is not None and tuple(dimensions) != tuple(shape)):
             raise ValueError('invalid array dimensions')
-        dtype = _i112_np.dtype(record['dtype'])
+        dtype = np.dtype(record['dtype'])
         if dtype.hasobject or dtype.kind not in 'bifu' or dtype.itemsize > 8:
             raise ValueError('invalid array dtype')
-        if name.endswith('mask') and dtype != _i112_np.dtype(bool):
+        if name.endswith('mask') and dtype != np.dtype(bool):
             raise ValueError('invalid mask dtype')
         if name in ('receiver', 'order') and dtype.kind not in 'iu':
             raise ValueError('graph indices must be integers')
         if not isinstance(record['sha256'], str) or len(record['sha256']) != 64:
             raise ValueError('invalid array hash')
-        total_bytes += _i112_math.prod(dimensions) * dtype.itemsize
+        total_bytes += math.prod(dimensions) * dtype.itemsize
     if total_bytes > MAX_FILE_BYTES:
         raise ValueError('array byte bound exceeded')
 
@@ -6641,29 +6496,29 @@ def _invalid_constant(value):
 def _surface_network_tiles_json(path):
     if not path.is_file() or path.stat().st_size > SURFACE_NETWORK_TILES_MAX_MANIFEST_BYTES:
         raise ValueError('missing or oversized manifest')
-    return _i112_json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=_surface_network_tiles_pairs, parse_constant=_invalid_constant)
+    return json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=_surface_network_tiles_pairs, parse_constant=_invalid_constant)
 
 def _write_json(path, value):
-    from terrain_pipeline.artifacts.contracts import canonical_json as _i112_canonical_json
-    data = _i112_canonical_json(value)
+    from terrain_pipeline.artifacts.contracts import canonical_json
+    data = canonical_json(value)
     if len(data.encode('utf-8')) > SURFACE_NETWORK_TILES_MAX_MANIFEST_BYTES:
         raise ValueError('manifest exceeds bound')
     temporary = path.with_suffix('.tmp')
     with temporary.open('x', encoding='utf-8') as stream:
         stream.write(data)
         stream.flush()
-        _i112_os.fsync(stream.fileno())
-    _i112_os.replace(temporary, path)
+        os.fsync(stream.fileno())
+    os.replace(temporary, path)
 
 def _surface_network_tiles_record(array):
-    return {'dtype': array.dtype.str, 'shape': list(array.shape), 'sha256': _i112_hashlib.sha256(_i112_np.ascontiguousarray(array).tobytes()).hexdigest()}
+    return {'dtype': array.dtype.str, 'shape': list(array.shape), 'sha256': hashlib.sha256(np.ascontiguousarray(array).tobytes()).hexdigest()}
 
 def _read_arrays(path, records, limit=MAX_FILE_BYTES):
     _records(records, set(records))
     _reject_link_chain(path)
     if not path.is_file() or path.stat().st_size > limit:
         raise ValueError('missing or oversized array file')
-    with _i112_zipfile.ZipFile(path) as archive:
+    with zipfile.ZipFile(path) as archive:
         entries = archive.infolist()
         if sum((entry.file_size for entry in entries)) > limit:
             raise ValueError('total uncompressed array byte bound exceeded')
@@ -6671,21 +6526,21 @@ def _read_arrays(path, records, limit=MAX_FILE_BYTES):
             raise ValueError('array members mismatch')
         for entry in entries:
             record = records[entry.filename[:-4]]
-            if entry.file_size > limit or entry.compress_type != _i112_zipfile.ZIP_STORED:
+            if entry.file_size > limit or entry.compress_type != zipfile.ZIP_STORED:
                 raise ValueError('array exceeds bound or is compressed')
             with archive.open(entry) as stream:
-                version = _i112_np.lib.format.read_magic(stream)
+                version = np.lib.format.read_magic(stream)
                 if version not in ((1, 0), (2, 0)):
                     raise ValueError('unsupported array header')
-                reader = _i112_np.lib.format.read_array_header_1_0 if version == (1, 0) else _i112_np.lib.format.read_array_header_2_0
+                reader = np.lib.format.read_array_header_1_0 if version == (1, 0) else np.lib.format.read_array_header_2_0
                 shape, fortran, dtype = reader(stream, max_header_size=10000)
-                if fortran or dtype.kind not in 'bifu' or dtype.hasobject or (tuple(shape) != tuple(record['shape'])) or (dtype.str != record['dtype']) or (_i112_math.prod(shape) * dtype.itemsize != entry.file_size - stream.tell()):
+                if fortran or dtype.kind not in 'bifu' or dtype.hasobject or (tuple(shape) != tuple(record['shape'])) or (dtype.str != record['dtype']) or (math.prod(shape) * dtype.itemsize != entry.file_size - stream.tell()):
                     raise ValueError('array header mismatch')
-        with _i112_np.load(path, allow_pickle=False) as archive:
+        with np.load(path, allow_pickle=False) as archive:
             arrays = {name: _surface_network_consumer_immutable(archive[name]) for name in records}
     if {name: _surface_network_tiles_record(array) for name, array in arrays.items()} != _surface_network_tiles_plain(records):
         raise ValueError('array payload mismatch')
-    return _i112_MappingProxyType(arrays)
+    return MappingProxyType(arrays)
 
 def _geometry(arrays, grid, bounds, source_manifest, graph):
     z0, z1, x0, x1 = bounds
@@ -6694,18 +6549,18 @@ def _geometry(arrays, grid, bounds, source_manifest, graph):
         raise ValueError('tile geometry fields or shape mismatch')
     if any((arrays[name].dtype != bool for name in GEOMETRY if name.endswith('mask'))):
         raise ValueError('invalid mask type')
-    if any((not _i112_np.isfinite(arrays[name]).all() for name in GEOMETRY if not name.endswith('mask'))):
+    if any((not np.isfinite(arrays[name]).all() for name in GEOMETRY if not name.endswith('mask'))):
         raise ValueError('nonfinite geometry')
     h0, h1, h2 = (arrays[name] for name in ('source_surface_m', 'valley_surface_m', 'final_surface_m'))
     for name, expected in (('valley_cut_m', h0 - h1), ('bed_cut_m', h1 - h2), ('total_cut_m', h0 - h2)):
-        if _i112_np.any(arrays[name] < -1e-09) or not _i112_np.allclose(arrays[name], expected, rtol=0, atol=1e-09):
+        if np.any(arrays[name] < -1e-09) or not np.allclose(arrays[name], expected, rtol=0, atol=1e-09):
             raise ValueError('H0/H1/H2 cut mismatch')
     wet, water = (arrays['wet_mask'], arrays['water_surface_m'])
     domain, protected, legal = (arrays[name] for name in ('domain_mask', 'protected_mask', 'legal_outlet_mask'))
-    if _i112_np.any(water[~wet] != 0) or _i112_np.any(water[wet] <= h2[wet]) or _i112_np.any((wet | (arrays['total_cut_m'] > 1e-09) | legal) & (~domain | protected)):
+    if np.any(water[~wet] != 0) or np.any(water[wet] <= h2[wet]) or np.any((wet | (arrays['total_cut_m'] > 1e-09) | legal) & (~domain | protected)):
         raise ValueError('invalid water, domain or protected geometry')
     rows, columns = grid['shape_zx']
-    boundary = _i112_np.zeros(shape, bool)
+    boundary = np.zeros(shape, bool)
     if z0 == 0:
         boundary[0] = True
     if z1 == rows:
@@ -6714,33 +6569,33 @@ def _geometry(arrays, grid, bounds, source_manifest, graph):
         boundary[:, 0] = True
     if x1 == columns:
         boundary[:, -1] = True
-    if _i112_np.any(wet & boundary & ~legal):
+    if np.any(wet & boundary & ~legal):
         raise ValueError('undeclared wet boundary')
     inputs = source_manifest['proof']['inputs']
-    if _i112_np.any(arrays['bed_cut_m'] > inputs['budget']['max_bed_cut_m'] + 1e-09) or _i112_np.any(arrays['valley_cut_m'] > inputs['valley_recipe']['max_valley_depth_m'] + 1e-09):
+    if np.any(arrays['bed_cut_m'] > inputs['budget']['max_bed_cut_m'] + 1e-09) or np.any(arrays['valley_cut_m'] > inputs['valley_recipe']['max_valley_depth_m'] + 1e-09):
         raise ValueError('actual tile cut exceeds original depth budget')
     minimum_depth = inputs['inundation_recipe']['min_water_depth_m']
-    if _i112_np.any(wet & (water - h2 < minimum_depth - 1e-09)):
+    if np.any(wet & (water - h2 < minimum_depth - 1e-09)):
         raise ValueError('actual wet depth below original minimum')
     threshold = max(0.5, minimum_depth * 10)
     for axis in (0, 1):
         before = (slice(None, -1), slice(None)) if axis == 0 else (slice(None), slice(None, -1))
         after = (slice(1, None), slice(None)) if axis == 0 else (slice(None), slice(1, None))
-        if _i112_np.any(wet[before] & wet[after] & (_i112_np.abs(water[before] - water[after]) > threshold + 1e-09)):
+        if np.any(wet[before] & wet[after] & (np.abs(water[before] - water[after]) > threshold + 1e-09)):
             raise ValueError('adjacent wet stage transition exceeds original threshold')
     positions = graph['world_xz_m']
-    columns = _i112_np.rint((positions[:, 0] - grid['origin_x_m']) / grid['spacing_x_m']).astype(int)
-    rows = _i112_np.rint((positions[:, 1] - grid['origin_z_m']) / grid['spacing_z_m']).astype(int)
+    columns = np.rint((positions[:, 0] - grid['origin_x_m']) / grid['spacing_x_m']).astype(int)
+    rows = np.rint((positions[:, 1] - grid['origin_z_m']) / grid['spacing_z_m']).astype(int)
     inside = (rows >= z0) & (rows < z1) & (columns >= x0) & (columns < x1)
     active = graph['active_mask']
     selected = inside & active
     local_rows, local_columns = (rows[selected] - z0, columns[selected] - x0)
-    if not _i112_np.all(wet[local_rows, local_columns]) or not _i112_np.allclose(water[local_rows, local_columns], graph['node_stage_m'][selected], atol=1e-08, rtol=0):
+    if not np.all(wet[local_rows, local_columns]) or not np.allclose(water[local_rows, local_columns], graph['node_stage_m'][selected], atol=1e-08, rtol=0):
         raise ValueError('tile active node wet/stage differs from graph')
     outlets = inside & active & graph['outlet_mask']
-    if not _i112_np.all(legal[rows[outlets] - z0, columns[outlets] - x0]):
+    if not np.all(legal[rows[outlets] - z0, columns[outlets] - x0]):
         raise ValueError('tile active outlet lacks legal boundary')
-    for donor in _i112_np.flatnonzero(active & (graph['receiver'] >= 0)):
+    for donor in np.flatnonzero(active & (graph['receiver'] >= 0)):
         target = int(graph['receiver'][donor])
         if max(rows[donor], rows[target]) < z0 or min(rows[donor], rows[target]) >= z1 or max(columns[donor], columns[target]) < x0 or (min(columns[donor], columns[target]) >= x1):
             continue
@@ -6791,15 +6646,15 @@ def _source_files(source, staging, source_manifest):
             if _file_hash(path) != expected:
                 raise ValueError('staged source file differs')
         else:
-            _i112_shutil.copyfile(source / name, path)
+            shutil.copyfile(source / name, path)
         if _file_hash(path) != expected:
             raise ValueError('source file changed during copy')
     return copied
 
 def _prepare_unlocked(source_path, destination_path, *, tile_cells=64, max_tiles=None, cancel=None, resume=False):
     """Return False when paused; return destination after a complete atomic publication."""
-    from terrain_pipeline.artifacts.contracts import digest as _i112_digest
-    source, destination = (_i112_Path(source_path), _i112_Path(destination_path))
+    from terrain_pipeline.artifacts.contracts import digest
+    source, destination = (Path(source_path), Path(destination_path))
     staging = destination.with_name(destination.name + '.staging')
     for path in (source, destination, staging):
         _reject_link_chain(path)
@@ -6813,7 +6668,7 @@ def _prepare_unlocked(source_path, destination_path, *, tile_cells=64, max_tiles
     delivery = load_surface_network_delivery(source)
     source_manifest = _surface_network_tiles_json(source / 'manifest.json')
     grid = source_manifest['grid']
-    if _i112_math.ceil((grid['shape_zx'][0] - 1) / tile_cells) * _i112_math.ceil((grid['shape_zx'][1] - 1) / tile_cells) > MAX_TILES:
+    if math.ceil((grid['shape_zx'][0] - 1) / tile_cells) * math.ceil((grid['shape_zx'][1] - 1) / tile_cells) > MAX_TILES:
         raise ValueError('tile count bound exceeded')
     specs = list(_tile_specs(grid, tile_cells))
     recipe = {'tile_cells': tile_cells, 'grid': grid, 'source_content_id': source_manifest['content_id'], 'source_manifest': source_manifest, 'source_manifest_sha256': _file_hash(source / 'manifest.json'), 'source_windows': [{field: _surface_network_tiles_record(delivery['geometry'][field][bounds[0]:bounds[1], bounds[2]:bounds[3]]) for field in GEOMETRY} for bounds in specs]}
@@ -6840,10 +6695,10 @@ def _prepare_unlocked(source_path, destination_path, *, tile_cells=64, max_tiles
         raise ValueError('staged source identity differs')
     graph_path = staging / 'graph.npz'
     if not graph_path.exists():
-        _i112_np.savez(graph_path, **delivery['centerline'])
+        np.savez(graph_path, **delivery['centerline'])
     graph_records = {name: _surface_network_tiles_record(array) for name, array in delivery['centerline'].items()}
     graph = _read_arrays(graph_path, graph_records)
-    if any((not _i112_np.array_equal(graph[name], delivery['centerline'][name]) for name in GRAPH)):
+    if any((not np.array_equal(graph[name], delivery['centerline'][name]) for name in GRAPH)):
         raise ValueError('staged graph differs from source')
     expected_names = {f'{index:06d}.npz': (index, bounds) for index, bounds in enumerate(specs)}
     if set(progress['completed']) - set(expected_names):
@@ -6857,7 +6712,7 @@ def _prepare_unlocked(source_path, destination_path, *, tile_cells=64, max_tiles
         arrays = _read_arrays(path, expected['arrays'])
         proof = _read_arrays(staging / 'proof' / name, recipe['source_windows'][index])
         _geometry(arrays, grid, bounds, source_manifest, graph)
-        if any((not _i112_np.array_equal(arrays[field], proof[field]) or not _i112_np.array_equal(arrays[field], delivery['geometry'][field][bounds[0]:bounds[1], bounds[2]:bounds[3]]) for field in GEOMETRY)):
+        if any((not np.array_equal(arrays[field], proof[field]) or not np.array_equal(arrays[field], delivery['geometry'][field][bounds[0]:bounds[1], bounds[2]:bounds[3]]) for field in GEOMETRY)):
             raise ValueError('completed tile differs from source; resume refused')
     done = 0
     for index, bounds in enumerate(specs):
@@ -6875,18 +6730,18 @@ def _prepare_unlocked(source_path, destination_path, *, tile_cells=64, max_tiles
         proof_path = staging / 'proof' / name
         _reject_link_chain(proof_path)
         with proof_path.with_suffix('.tmp').open('wb') as stream:
-            _i112_np.savez(stream, **arrays)
-        _i112_os.replace(proof_path.with_suffix('.tmp'), proof_path)
+            np.savez(stream, **arrays)
+        os.replace(proof_path.with_suffix('.tmp'), proof_path)
         temporary = path.with_suffix('.tmp')
         with temporary.open('wb') as stream:
-            _i112_np.savez(stream, **arrays)
-        _i112_os.replace(temporary, path)
+            np.savez(stream, **arrays)
+        os.replace(temporary, path)
         progress['completed'][name] = {'sha256': _file_hash(path), 'arrays': {field: _surface_network_tiles_record(array) for field, array in arrays.items()}}
         _write_json(staging / 'progress.json', progress)
         done += 1
     tiles = [{'path': f'tiles/{index:06d}.npz', 'bounds': bounds, 'proof_sha256': _file_hash(staging / 'proof' / f'{index:06d}.npz'), **progress['completed'][f'{index:06d}.npz']} for index, bounds in enumerate(specs)]
     manifest = {'version': SURFACE_NETWORK_TILES_VERSION, 'recipe': recipe, 'tiles': tiles, 'graph': {'path': 'graph.npz', 'sha256': _file_hash(graph_path), 'arrays': graph_records}, 'source_files': {name: _file_hash(copied / name) for name in sorted(SOURCE_FILES)}, 'limits': {'max_window_cells': MAX_WINDOW_CELLS, 'max_cache_bytes': MAX_CACHE_BYTES, 'max_file_bytes': MAX_FILE_BYTES}}
-    manifest['content_id'] = _i112_digest(manifest)
+    manifest['content_id'] = digest(manifest)
     if cancel is not None and cancel():
         return False
     _write_json(staging / 'manifest.json', manifest)
@@ -6899,19 +6754,19 @@ def _prepare_unlocked(source_path, destination_path, *, tile_cells=64, max_tiles
         return False
     if destination.exists():
         raise FileExistsError(destination)
-    _i112_os.rename(staging, destination)
+    os.rename(staging, destination)
     return destination
 
 def prepare_surface_network_tiles(source_path, destination_path, *, tile_cells=64, max_tiles=None, cancel=None, resume=False):
     """Validate a delivery and prepare bounded tiles; resume uses exclusive staging access."""
-    destination = _i112_Path(destination_path)
+    destination = Path(destination_path)
     _tile_size(tile_cells)
     if max_tiles is not None and (type(max_tiles) is not int or max_tiles < 1):
         raise ValueError('invalid work budget')
     if type(resume) is not bool or (cancel is not None and (not callable(cancel))):
         raise ValueError('invalid resume/cancel argument')
     staging = destination.with_name(destination.name + '.staging')
-    source = _i112_Path(source_path).resolve()
+    source = Path(source_path).resolve()
     if destination.resolve().is_relative_to(source) or staging.resolve().is_relative_to(source):
         raise ValueError('destination must not be inside the immutable source')
     _reject_link_chain(destination)
@@ -6920,7 +6775,7 @@ def prepare_surface_network_tiles(source_path, destination_path, *, tile_cells=6
         raise FileExistsError(destination)
     staging.mkdir(exist_ok=True)
     lock = staging / '.prepare.lock'
-    token = _i112_uuid.uuid4().hex
+    token = uuid.uuid4().hex
     owned = False
     try:
         with lock.open('x') as stream:
@@ -6959,12 +6814,12 @@ class SurfaceNetworkTiles:
             raise ValueError('source window file hash mismatch')
         if index in self._cache:
             return self._cache[index]
-        size = sum((_i112_math.prod(record['shape']) * _i112_np.dtype(record['dtype']).itemsize for record in tile['arrays'].values()))
+        size = sum((math.prod(record['shape']) * np.dtype(record['dtype']).itemsize for record in tile['arrays'].values()))
         if size > MAX_CACHE_BYTES:
             raise ValueError('tile exceeds cache bound')
         arrays = _read_arrays(path, tile['arrays'])
         proof = _read_arrays(proof_path, recipe['source_windows'][index])
-        if any((not _i112_np.array_equal(arrays[name], proof[name]) for name in GEOMETRY)):
+        if any((not np.array_equal(arrays[name], proof[name]) for name in GEOMETRY)):
             raise ValueError('tile differs from validated source window')
         _geometry(arrays, recipe['grid'], tile['bounds'], recipe['source_manifest'], self.centerline)
         size = sum((array.nbytes for array in arrays.values()))
@@ -6979,15 +6834,15 @@ class SurfaceNetworkTiles:
 
 def load_surface_network_tiles(path, *, allow_staging=False):
     """Load the index and graph only; tiles are validated when accessed."""
-    from terrain_pipeline.artifacts.contracts import digest as _i112_digest
-    directory = _i112_Path(path)
+    from terrain_pipeline.artifacts.contracts import digest
+    directory = Path(path)
     _reject_link_chain(directory)
     if not allow_staging and ((directory / '.prepare.lock').exists() or ((directory / 'progress.json').exists() and directory.name.endswith('.staging'))):
         raise ValueError('unfinished tile staging directory')
     manifest = _surface_network_tiles_json(directory / 'manifest.json')
     if set(manifest) != {'version', 'recipe', 'tiles', 'graph', 'source_files', 'limits', 'content_id'} or manifest['version'] != SURFACE_NETWORK_TILES_VERSION:
         raise ValueError('invalid tile manifest')
-    if _i112_digest({key: value for key, value in manifest.items() if key != 'content_id'}) != manifest['content_id']:
+    if digest({key: value for key, value in manifest.items() if key != 'content_id'}) != manifest['content_id']:
         raise ValueError('tile manifest identity mismatch')
     recipe = manifest['recipe']
     if set(recipe) != {'tile_cells', 'grid', 'source_content_id', 'source_manifest', 'source_manifest_sha256', 'source_windows'}:
@@ -6995,19 +6850,19 @@ def load_surface_network_tiles(path, *, allow_staging=False):
     source_manifest = recipe['source_manifest']
     if set(manifest['source_files']) != SOURCE_FILES or manifest['source_files']['manifest.json'] != recipe['source_manifest_sha256'] or {name: value for name, value in manifest['source_files'].items() if name != 'manifest.json'} != source_manifest['files']:
         raise ValueError('source file identity chain mismatch')
-    if source_manifest.get('content_id') != recipe['source_content_id'] or _i112_digest({key: value for key, value in source_manifest.items() if key != 'content_id'}) != recipe['source_content_id'] or source_manifest.get('grid') != recipe['grid']:
+    if source_manifest.get('content_id') != recipe['source_content_id'] or digest({key: value for key, value in source_manifest.items() if key != 'content_id'}) != recipe['source_content_id'] or source_manifest.get('grid') != recipe['grid']:
         raise ValueError('source identity chain mismatch')
     grid = recipe['grid']
-    if type(recipe['tile_cells']) is not int or not 1 <= recipe['tile_cells'] <= 255 or len(grid['shape_zx']) != 2 or any((type(count) is not int or count < 2 for count in grid['shape_zx'])) or (_i112_math.prod(grid['shape_zx']) > 1000000) or any((isinstance(grid[name], bool) or not isinstance(grid[name], (int, float)) or (not _i112_math.isfinite(grid[name])) or (name.startswith('spacing') and grid[name] <= 0) for name in ('origin_x_m', 'origin_z_m', 'spacing_x_m', 'spacing_z_m'))):
+    if type(recipe['tile_cells']) is not int or not 1 <= recipe['tile_cells'] <= 255 or len(grid['shape_zx']) != 2 or any((type(count) is not int or count < 2 for count in grid['shape_zx'])) or (math.prod(grid['shape_zx']) > 1000000) or any((isinstance(grid[name], bool) or not isinstance(grid[name], (int, float)) or (not math.isfinite(grid[name])) or (name.startswith('spacing') and grid[name] <= 0) for name in ('origin_x_m', 'origin_z_m', 'spacing_x_m', 'spacing_z_m'))):
         raise ValueError('invalid tile grid')
     inputs = source_manifest['proof']['inputs']
     for name in ('budget', 'valley_recipe', 'stage_recipe', 'inundation_recipe'):
-        if any((isinstance(value, bool) or not isinstance(value, (int, float)) or (not _i112_math.isfinite(value)) or (value < 0) for value in inputs[name].values())):
+        if any((isinstance(value, bool) or not isinstance(value, (int, float)) or (not math.isfinite(value)) or (value < 0) for value in inputs[name].values())):
             raise ValueError('invalid original numeric constraint')
     if source_manifest['proof']['accepted'] is not True or source_manifest['proof']['status'] != 'accepted':
         raise ValueError('source is not an accepted delivery')
     _tile_size(recipe['tile_cells'])
-    if _i112_math.ceil((grid['shape_zx'][0] - 1) / recipe['tile_cells']) * _i112_math.ceil((grid['shape_zx'][1] - 1) / recipe['tile_cells']) > MAX_TILES:
+    if math.ceil((grid['shape_zx'][0] - 1) / recipe['tile_cells']) * math.ceil((grid['shape_zx'][1] - 1) / recipe['tile_cells']) > MAX_TILES:
         raise ValueError('tile count bound exceeded')
     specs = list(_tile_specs(grid, recipe['tile_cells']))
     if len(manifest['tiles']) != len(specs) or len(recipe['source_windows']) != len(specs):
@@ -7038,25 +6893,25 @@ def load_surface_network_tiles(path, *, allow_staging=False):
         raise ValueError('graph identity mismatch')
     graph = _read_arrays(directory / 'graph.npz', graph_info['arrays'])
     count = graph['receiver'].size
-    if count > 250000 or graph['world_xz_m'].shape != (count, 2) or any((graph[name].shape != (count,) for name in GRAPH - {'world_xz_m'})) or any((graph[name].dtype != bool for name in ('active_mask', 'outlet_mask'))) or (not _i112_np.isfinite(graph['world_xz_m']).all()) or any((not _i112_np.isfinite(graph[name]).all() for name in ('discharge_m3_s', 'local_discharge_m3_s', 'node_stage_m'))) or _i112_np.any(graph['discharge_m3_s'] < 0) or _i112_np.any(graph['local_discharge_m3_s'] < -1e-08) or _i112_np.any((graph['receiver'] < -1) | (graph['receiver'] >= count)) or (not _i112_np.array_equal(graph['outlet_mask'], graph['receiver'] == -1)) or (not _i112_np.array_equal(_i112_np.sort(graph['order']), _i112_np.arange(count))):
+    if count > 250000 or graph['world_xz_m'].shape != (count, 2) or any((graph[name].shape != (count,) for name in GRAPH - {'world_xz_m'})) or any((graph[name].dtype != bool for name in ('active_mask', 'outlet_mask'))) or (not np.isfinite(graph['world_xz_m']).all()) or any((not np.isfinite(graph[name]).all() for name in ('discharge_m3_s', 'local_discharge_m3_s', 'node_stage_m'))) or np.any(graph['discharge_m3_s'] < 0) or np.any(graph['local_discharge_m3_s'] < -1e-08) or np.any((graph['receiver'] < -1) | (graph['receiver'] >= count)) or (not np.array_equal(graph['outlet_mask'], graph['receiver'] == -1)) or (not np.array_equal(np.sort(graph['order']), np.arange(count))):
         raise ValueError('invalid coarse graph size')
     local = graph['discharge_m3_s'].copy()
-    donors = _i112_np.flatnonzero(graph['receiver'] >= 0)
-    rank = _i112_np.empty(count, dtype=int)
-    rank[graph['order']] = _i112_np.arange(count)
-    if _i112_np.any(rank[graph['receiver'][donors]] >= rank[donors]):
+    donors = np.flatnonzero(graph['receiver'] >= 0)
+    rank = np.empty(count, dtype=int)
+    rank[graph['order']] = np.arange(count)
+    if np.any(rank[graph['receiver'][donors]] >= rank[donors]):
         raise ValueError('coarse graph order is not topological')
     positions = graph['world_xz_m']
-    if len(_i112_np.unique(positions, axis=0)) != count:
+    if len(np.unique(positions, axis=0)) != count:
         raise ValueError('duplicate graph coordinates')
     for axis, origin, spacing, length in ((0, grid['origin_x_m'], grid['spacing_x_m'], grid['shape_zx'][1]), (1, grid['origin_z_m'], grid['spacing_z_m'], grid['shape_zx'][0])):
         indices = (positions[:, axis] - origin) / spacing
-        if _i112_np.any((indices < 0) | (indices > length - 1)) or not _i112_np.allclose(indices, _i112_np.rint(indices), rtol=0, atol=1e-08):
+        if np.any((indices < 0) | (indices > length - 1)) or not np.allclose(indices, np.rint(indices), rtol=0, atol=1e-08):
             raise ValueError('coarse graph is not on the fine grid')
-    if _i112_np.any(graph['active_mask'][donors] & ~graph['active_mask'][graph['receiver'][donors]]) or _i112_np.any(graph['node_stage_m'][~graph['active_mask']] != 0):
+    if np.any(graph['active_mask'][donors] & ~graph['active_mask'][graph['receiver'][donors]]) or np.any(graph['node_stage_m'][~graph['active_mask']] != 0):
         raise ValueError('invalid active graph/stage')
-    _i112_np.subtract.at(local, graph['receiver'][donors], graph['discharge_m3_s'][donors])
-    if not _i112_np.allclose(local, graph['local_discharge_m3_s'], atol=1e-08, rtol=0):
+    np.subtract.at(local, graph['receiver'][donors], graph['discharge_m3_s'][donors])
+    if not np.allclose(local, graph['local_discharge_m3_s'], atol=1e-08, rtol=0):
         raise ValueError('coarse graph Q mismatch')
     return SurfaceNetworkTiles(directory, manifest, graph)
 
@@ -7066,10 +6921,10 @@ def slice_surface_network_tiles(store, z_slice, x_slice):
         if not isinstance(part, slice) or part.step not in (None, 1) or type(part.start) is not int or (type(part.stop) is not int) or (not 0 <= part.start < part.stop <= length):
             raise ValueError('window requires bounded unit-step slices')
     shape = (z_slice.stop - z_slice.start, x_slice.stop - x_slice.start)
-    if _i112_math.prod(shape) > MAX_WINDOW_CELLS:
+    if math.prod(shape) > MAX_WINDOW_CELLS:
         raise ValueError('window cell bound exceeded')
-    result = {name: _i112_np.empty(shape, dtype=_i112_np.dtype(store.manifest['tiles'][0]['arrays'][name]['dtype'])) for name in GEOMETRY}
-    covered = _i112_np.zeros(shape, bool)
+    result = {name: np.empty(shape, dtype=np.dtype(store.manifest['tiles'][0]['arrays'][name]['dtype'])) for name in GEOMETRY}
+    covered = np.zeros(shape, bool)
     for index, tile in enumerate(store.manifest['tiles']):
         z0, z1, x0, x1 = tile['bounds']
         top, bottom = (max(z0, z_slice.start), min(z1, z_slice.stop))
@@ -7077,18 +6932,18 @@ def slice_surface_network_tiles(store, z_slice, x_slice):
         if top >= bottom or left >= right:
             continue
         arrays = store._tile(index)
-        target = _i112_np.s_[top - z_slice.start:bottom - z_slice.start, left - x_slice.start:right - x_slice.start]
-        source = _i112_np.s_[top - z0:bottom - z0, left - x0:right - x0]
+        target = np.s_[top - z_slice.start:bottom - z_slice.start, left - x_slice.start:right - x_slice.start]
+        source = np.s_[top - z0:bottom - z0, left - x0:right - x0]
         overlap = covered[target]
         for name in GEOMETRY:
-            if _i112_np.any(overlap) and (not _i112_np.array_equal(result[name][target][overlap], arrays[name][source][overlap])):
+            if np.any(overlap) and (not np.array_equal(result[name][target][overlap], arrays[name][source][overlap])):
                 raise ValueError('shared tile seam mismatch')
             result[name][target] = arrays[name][source]
         covered[target] = True
     if not covered.all():
         raise ValueError('tile coverage gap')
-    result['water_depth_m'] = _i112_np.where(result['wet_mask'], result['water_surface_m'] - result['final_surface_m'], 0.0)
-    return _i112_MappingProxyType({'origin_x_m': grid['origin_x_m'] + x_slice.start * grid['spacing_x_m'], 'origin_z_m': grid['origin_z_m'] + z_slice.start * grid['spacing_z_m'], 'spacing_x_m': grid['spacing_x_m'], 'spacing_z_m': grid['spacing_z_m'], 'vertical_datum': grid['vertical_datum'], 'unit': 'm', 'content_id': store.manifest['content_id'], 'arrays': _i112_MappingProxyType({name: _surface_network_consumer_immutable(array) for name, array in result.items()})})
+    result['water_depth_m'] = np.where(result['wet_mask'], result['water_surface_m'] - result['final_surface_m'], 0.0)
+    return MappingProxyType({'origin_x_m': grid['origin_x_m'] + x_slice.start * grid['spacing_x_m'], 'origin_z_m': grid['origin_z_m'] + z_slice.start * grid['spacing_z_m'], 'spacing_x_m': grid['spacing_x_m'], 'spacing_z_m': grid['spacing_z_m'], 'vertical_datum': grid['vertical_datum'], 'unit': 'm', 'content_id': store.manifest['content_id'], 'arrays': MappingProxyType({name: _surface_network_consumer_immutable(array) for name, array in result.items()})})
 
 def sample_surface_network_tiles(store, world_x_m, world_z_m):
     grid = store.manifest['recipe']['grid']
@@ -7110,60 +6965,60 @@ def slice_surface_network_tiles_world(store, bounds_xz_m):
 
 def verify_all_tiles(store):
     """Explicit full source replay, seams and unique-node/global-weight integration."""
-    from terrain_pipeline.artifacts.contracts import canonical_json as _i112_canonical_json
+    from terrain_pipeline.artifacts.contracts import canonical_json
     source = store.path / 'source'
     for name, expected in store.manifest['source_files'].items():
-        if _i112_Path(name).is_absolute() or '..' in _i112_Path(name).parts or '\\' in name or (':' in name):
+        if Path(name).is_absolute() or '..' in Path(name).parts or '\\' in name or (':' in name):
             raise ValueError('invalid source proof path')
         path = source / name
         _reject_link_chain(path)
         if _file_hash(path) != expected:
             raise ValueError('source proof file mismatch')
     delivery = load_surface_network_delivery(source)
-    if _i112_canonical_json(_surface_network_tiles_plain(delivery['manifest'])) != _i112_canonical_json(_surface_network_tiles_plain(store.manifest['recipe']['source_manifest'])):
+    if canonical_json(_surface_network_tiles_plain(delivery['manifest'])) != canonical_json(_surface_network_tiles_plain(store.manifest['recipe']['source_manifest'])):
         raise ValueError('source manifest mismatch')
     for name in GRAPH:
-        if not _i112_np.array_equal(store.centerline[name], delivery['centerline'][name]):
+        if not np.array_equal(store.centerline[name], delivery['centerline'][name]):
             raise ValueError('coarse graph differs from source')
     grid = store.manifest['recipe']['grid']
     shape = tuple(grid['shape_zx'])
-    unique = {name: _i112_np.empty(shape, dtype=delivery['geometry'][name].dtype) for name in GEOMETRY}
-    covered = _i112_np.zeros(shape, dtype=bool)
+    unique = {name: np.empty(shape, dtype=delivery['geometry'][name].dtype) for name in GEOMETRY}
+    covered = np.zeros(shape, dtype=bool)
     tile_integrals = {name: {'volume_m3': 0.0, 'area_m2': 0.0} for name in ('valley_cut_m', 'bed_cut_m', 'total_cut_m')}
     cell_area = grid['spacing_x_m'] * grid['spacing_z_m']
     for index, tile in enumerate(store.manifest['tiles']):
         arrays = store._tile(index)
         z0, z1, x0, x1 = tile['bounds']
-        target = _i112_np.s_[z0:z1, x0:x1]
+        target = np.s_[z0:z1, x0:x1]
         overlap = covered[target]
         for name in GEOMETRY:
-            if _i112_np.any(overlap) and (not _i112_np.array_equal(unique[name][target][overlap], arrays[name][overlap])):
+            if np.any(overlap) and (not np.array_equal(unique[name][target][overlap], arrays[name][overlap])):
                 raise ValueError('shared tile seam mismatch')
-            if not _i112_np.array_equal(arrays[name], delivery['geometry'][name][z0:z1, x0:x1]):
+            if not np.array_equal(arrays[name], delivery['geometry'][name][z0:z1, x0:x1]):
                 raise ValueError('tile differs from validated source')
             unique[name][target] = arrays[name]
         covered[target] = True
-        weights = _i112_np.ones((z1 - z0, x1 - x0))
+        weights = np.ones((z1 - z0, x1 - x0))
         weights[[0, -1], :] *= 0.5
         weights[:, [0, -1]] *= 0.5
         for name in tile_integrals:
-            tile_integrals[name]['volume_m3'] += float(_i112_np.sum(arrays[name] * weights) * cell_area)
-            tile_integrals[name]['area_m2'] += float(_i112_np.sum((arrays[name] > 1e-09) * weights) * cell_area)
+            tile_integrals[name]['volume_m3'] += float(np.sum(arrays[name] * weights) * cell_area)
+            tile_integrals[name]['area_m2'] += float(np.sum((arrays[name] > 1e-09) * weights) * cell_area)
     if not covered.all():
         raise ValueError('tile coverage gap')
-    weights = _i112_np.ones(shape)
+    weights = np.ones(shape)
     weights[[0, -1], :] *= 0.5
     weights[:, [0, -1]] *= 0.5
-    integrals = {name: {'volume_m3': float(_i112_np.sum(unique[name] * weights) * cell_area), 'area_m2': float(_i112_np.sum((unique[name] > 1e-09) * weights) * cell_area)} for name in tile_integrals}
+    integrals = {name: {'volume_m3': float(np.sum(unique[name] * weights) * cell_area), 'area_m2': float(np.sum((unique[name] > 1e-09) * weights) * cell_area)} for name in tile_integrals}
     for name in integrals:
         for quantity in integrals[name]:
-            if not _i112_math.isclose(integrals[name][quantity], tile_integrals[name][quantity], rel_tol=1e-12, abs_tol=1e-09):
+            if not math.isclose(integrals[name][quantity], tile_integrals[name][quantity], rel_tol=1e-12, abs_tol=1e-09):
                 raise ValueError('tile/global integral mismatch')
     return _surface_network_consumer_freeze({'verified': True, 'unique_nodes': int(covered.sum()), 'tile_count': len(store.manifest['tiles']), 'integrals': integrals, 'tile_weighted_integrals': tile_integrals, 'source_replayed': True, 'seams_equal': True})
 SURFACE_VARIABLE_STORAGE_VERSION = 'surface-variable-storage-v1'
 SURFACE_VARIABLE_STORAGE_GEOMETRY = 'wet-cell-triangle-vertex-lumped-prisms'
 
-@_i113_dataclass(frozen=True)
+@dataclass(frozen=True)
 class StorageResources:
     max_nodes: int = 4096
     max_edges: int = 16384
@@ -7186,19 +7041,19 @@ def _surface_variable_storage_geometry(source):
     offsets = [0]
     for binding in source['bindings']:
         fine = binding['source_mosaic']
-        triangle_ids = (2 * binding['wet_cell_ids'][:, None] + _i113_np.arange(2)).ravel()
+        triangle_ids = (2 * binding['wet_cell_ids'][:, None] + np.arange(2)).ravel()
         corners = fine['triangles'][triangle_ids]
         heights = fine['nodes']['h2_m'][corners].reshape(-1, 6)
         area = fine['grid']['spacing_x_m'] * fine['grid']['spacing_z_m']
         for node in range(len(binding['node_flat_ids'])):
             values = heights[binding['wet_cell_owner'] == node].ravel()
-            if not len(values) or not _i113_np.all(_i113_np.isfinite(values)):
+            if not len(values) or not np.all(np.isfinite(values)):
                 raise ValueError('empty or nonfinite node support')
             beds.append(values)
-            weights.append(_i113_np.full(len(values), area / 6))
-            owners.append(_i113_np.full(len(values), len(offsets) - 1, _i113_np.int64))
+            weights.append(np.full(len(values), area / 6))
+            owners.append(np.full(len(values), len(offsets) - 1, np.int64))
             offsets.append(offsets[-1] + len(values))
-    return (_i113_np.asarray(offsets, _i113_np.int64), _i113_np.concatenate(beds).astype(float), _i113_np.concatenate(weights).astype(float), _i113_np.concatenate(owners))
+    return (np.asarray(offsets, np.int64), np.concatenate(beds).astype(float), np.concatenate(weights).astype(float), np.concatenate(owners))
 
 def _knots(offsets, beds, weights):
     stages = []
@@ -7208,21 +7063,21 @@ def _knots(offsets, beds, weights):
         start, stop = offsets[index:index + 2]
         node_beds = beds[start:stop]
         node_weights = weights[start:stop]
-        unique = _i113_np.unique(node_beds)
+        unique = np.unique(node_beds)
         stages.append(unique)
-        volumes.append(_i113_np.asarray([volume(stage, node_beds, node_weights) for stage in unique]))
+        volumes.append(np.asarray([volume(stage, node_beds, node_weights) for stage in unique]))
         knot_offsets.append(knot_offsets[-1] + len(unique))
-    return (_i113_np.asarray(knot_offsets, _i113_np.int64), _i113_np.concatenate(stages), _i113_np.concatenate(volumes))
+    return (np.asarray(knot_offsets, np.int64), np.concatenate(stages), np.concatenate(volumes))
 
 def volume(stage, beds, weights):
-    return float(_i113_np.dot(weights, _i113_np.maximum(stage - beds, 0)))
+    return float(np.dot(weights, np.maximum(stage - beds, 0)))
 
 def _invert(amount, beds, weights):
-    if not _i113_math.isfinite(amount) or amount < 0:
+    if not math.isfinite(amount) or amount < 0:
         raise ValueError('nonfinite or negative storage cannot be inverted')
     if amount == 0:
-        return float(_i113_np.min(beds))
-    order = _i113_np.argsort(beds)
+        return float(np.min(beds))
+    order = np.argsort(beds)
     sorted_beds = beds[order]
     sorted_weights = weights[order]
     active_weight = 0.0
@@ -7243,18 +7098,18 @@ def _inputs(source, conductance_m2_s, local_q_m3_s, tailwater_m, dt_s, max_depth
         raise ValueError('physical time and maximum depth must be real scalars, not booleans')
     nodes = len(source['node_keys'])
     edges = len(source['edges'])
-    local = _i113_np.asarray(local_q_m3_s)
-    tailwater = _i113_np.asarray(tailwater_m)
+    local = np.asarray(local_q_m3_s)
+    tailwater = np.asarray(tailwater_m)
     boundary = source['dynamic']['inputs']['boundary_mask']
     initial = source['dynamic']['inputs']['initial_stage_m']
-    conductance = _i113_np.asarray(conductance_m2_s)
+    conductance = np.asarray(conductance_m2_s)
     if local.ndim != 2 or local.shape[1] != nodes or (not 1 <= len(local) <= resources.max_steps) or (tailwater.shape != (len(local) + 1, int(boundary.sum()))) or (conductance.shape != (edges,)) or any((value.dtype.kind not in 'fiu' for value in (local, tailwater, conductance))) or (nodes > resources.max_nodes) or (edges > resources.max_edges) or (len(local) * (nodes + edges) > resources.max_work):
         raise ValueError('forcing shape or resource limit')
-    if not all((_i113_np.all(_i113_np.isfinite(value)) for value in (local, tailwater, conductance))) or _i113_np.any(conductance <= 0) or _i113_np.any(local[:, boundary] != 0) or (not _i113_np.array_equal(tailwater[0], initial[boundary])) or (type(dt_s) is bool) or (type(max_depth_m) is bool) or (not _i113_math.isfinite(dt_s)) or (dt_s <= 0) or (not _i113_math.isfinite(max_depth_m)) or (max_depth_m <= 0) or (not _i113_math.isfinite(dt_s * len(local))):
+    if not all((np.all(np.isfinite(value)) for value in (local, tailwater, conductance))) or np.any(conductance <= 0) or np.any(local[:, boundary] != 0) or (not np.array_equal(tailwater[0], initial[boundary])) or (type(dt_s) is bool) or (type(max_depth_m) is bool) or (not math.isfinite(dt_s)) or (dt_s <= 0) or (not math.isfinite(max_depth_m)) or (max_depth_m <= 0) or (not math.isfinite(dt_s * len(local))):
         raise ValueError('invalid forcing, tailwater or physical time')
     if sum((len(item['wet_cell_ids']) for item in source['bindings'])) > resources.max_wet_cells:
         raise ValueError('wet-cell resource limit')
-    return (_i113_np.asarray(conductance, dtype=float), _i113_np.asarray(local, dtype=float), _i113_np.asarray(tailwater, dtype=float), boundary, initial)
+    return (np.asarray(conductance, dtype=float), np.asarray(local, dtype=float), np.asarray(tailwater, dtype=float), boundary, initial)
 
 def _surface_variable_storage_preflight(source, local_q_m3_s, resources):
     if not isinstance(source, dict) and (not hasattr(source, 'keys')):
@@ -7262,7 +7117,7 @@ def _surface_variable_storage_preflight(source, local_q_m3_s, resources):
     bindings = source['bindings']
     nodes = len(source['node_keys'])
     edges = len(source['edges'])
-    local = _i113_np.asarray(local_q_m3_s)
+    local = np.asarray(local_q_m3_s)
     if local.ndim != 2:
         raise ValueError('local Q must be two dimensional')
     steps = len(local)
@@ -7282,17 +7137,17 @@ def _advance(source, offsets, beds, weights, conductance, local, tailwater, dt_s
     initial = source['dynamic']['inputs']['initial_stage_m']
     node_bed = source['dynamic']['inputs']['bed_m']
     count = len(initial)
-    min_bed = _i113_np.array([beds[offsets[index]:offsets[index + 1]].min() for index in range(count)])
-    minimum_area = _i113_np.array([weights[offsets[index]:offsets[index + 1]][beds[offsets[index]:offsets[index + 1]] == min_bed[index]].sum() for index in range(count)])
-    incident = _i113_np.zeros(count)
-    _i113_np.add.at(incident, edges[:, 0], conductance)
-    _i113_np.add.at(incident, edges[:, 1], conductance)
-    if _i113_np.any(dt_s * incident[~boundary] / minimum_area[~boundary] > 1):
+    min_bed = np.array([beds[offsets[index]:offsets[index + 1]].min() for index in range(count)])
+    minimum_area = np.array([weights[offsets[index]:offsets[index + 1]][beds[offsets[index]:offsets[index + 1]] == min_bed[index]].sum() for index in range(count)])
+    incident = np.zeros(count)
+    np.add.at(incident, edges[:, 0], conductance)
+    np.add.at(incident, edges[:, 1], conductance)
+    if np.any(dt_s * incident[~boundary] / minimum_area[~boundary] > 1):
         raise ValueError('dt*incident K/minimum effective area exceeds one')
-    if _i113_np.any(initial < min_bed) or _i113_np.any(initial - node_bed > max_depth_m):
+    if np.any(initial < min_bed) or np.any(initial - node_bed > max_depth_m):
         raise ValueError('initial stage outside support/depth')
-    stages = [_i113_np.array(initial, float)]
-    storage = _i113_np.array([volume(initial[index], beds[offsets[index]:offsets[index + 1]], weights[offsets[index]:offsets[index + 1]]) for index in range(count)])
+    stages = [np.array(initial, float)]
+    storage = np.array([volume(initial[index], beds[offsets[index]:offsets[index + 1]], weights[offsets[index]:offsets[index + 1]]) for index in range(count)])
     storage[boundary] = 0
     storages = [storage]
     fluxes = []
@@ -7304,27 +7159,27 @@ def _advance(source, offsets, beds, weights, conductance, local, tailwater, dt_s
         if cancel is not None and cancel():
             status = 'cancelled'
             break
-        with _i113_np.errstate(over='ignore', invalid='ignore'):
+        with np.errstate(over='ignore', invalid='ignore'):
             flux = conductance * (stages[-1][edges[:, 0]] - stages[-1][edges[:, 1]])
-            net = _i113_np.zeros(count)
-            _i113_np.add.at(net, edges[:, 0], -flux)
-            _i113_np.add.at(net, edges[:, 1], flux)
+            net = np.zeros(count)
+            np.add.at(net, edges[:, 0], -flux)
+            np.add.at(net, edges[:, 1], flux)
             next_storage = storages[-1] + dt_s * (local[step] + net)
             next_storage[boundary] = 0
         reason = None
-        if not _i113_np.all(_i113_np.isfinite(flux)) or not _i113_np.all(_i113_np.isfinite(next_storage)):
+        if not np.all(np.isfinite(flux)) or not np.all(np.isfinite(next_storage)):
             reason = 'arithmetic_nonfinite'
-        elif _i113_np.any(next_storage[~boundary] < 0):
+        elif np.any(next_storage[~boundary] < 0):
             reason = 'negative_storage'
-        next_stage = _i113_np.full(count, _i113_np.nan)
+        next_stage = np.full(count, np.nan)
         if reason is None:
-            for index in _i113_np.flatnonzero(~boundary):
+            for index in np.flatnonzero(~boundary):
                 start, stop = offsets[index:index + 2]
                 next_stage[index] = _invert(next_storage[index], beds[start:stop], weights[start:stop])
             next_stage[boundary] = tailwater[step + 1]
-            if not _i113_np.all(_i113_np.isfinite(next_stage)):
+            if not np.all(np.isfinite(next_stage)):
                 reason = 'arithmetic_nonfinite'
-            elif _i113_np.any(next_stage < min_bed) or _i113_np.any(next_stage - node_bed > max_depth_m):
+            elif np.any(next_stage < min_bed) or np.any(next_stage - node_bed > max_depth_m):
                 reason = 'max_depth_or_boundary_bed'
         if reason is not None:
             status = 'failed'
@@ -7340,11 +7195,11 @@ def _advance(source, offsets, beds, weights, conductance, local, tailwater, dt_s
             boundary_volume = float(-dt_s * net[first:last][domain_boundary].sum())
             rows.append((before, local_volume, boundary_volume, after, after - before, after - before - local_volume - boundary_volume))
         domain_ledgers.append(rows)
-        ledgers.append(_i113_np.sum(rows, axis=0))
+        ledgers.append(np.sum(rows, axis=0))
         stages.append(next_stage)
         storages.append(next_storage)
         fluxes.append(flux)
-    return {'status': status, 'committed_steps': len(fluxes), 'failed_step': failure, 'stage_m': _i113_np.asarray(stages), 'storage_m3': _i113_np.asarray(storages), 'qedges_m3_s': _i113_np.asarray(fluxes).reshape(-1, len(edges)), 'time_s': _i113_np.arange(len(stages), dtype=float) * dt_s, 'ledger_m3': _i113_np.asarray(ledgers).reshape(-1, 6), 'domain_ledger_m3': _i113_np.asarray(domain_ledgers).reshape(-1, len(source['domain_ids']), 6)}
+    return {'status': status, 'committed_steps': len(fluxes), 'failed_step': failure, 'stage_m': np.asarray(stages), 'storage_m3': np.asarray(storages), 'qedges_m3_s': np.asarray(fluxes).reshape(-1, len(edges)), 'time_s': np.arange(len(stages), dtype=float) * dt_s, 'ledger_m3': np.asarray(ledgers).reshape(-1, 6), 'domain_ledger_m3': np.asarray(domain_ledgers).reshape(-1, len(source['domain_ids']), 6)}
 
 def prepare_surface_variable_storage(source, *, conductance_m2_s, local_q_m3_s, tailwater_m, dt_s, max_depth_m, resources=StorageResources(), cancel=None):
     """Build vertex-prism storage from a validated saved forest, then advance all domains."""
@@ -7386,27 +7241,27 @@ def validate_surface_variable_storage(record):
         knot_stages = record['knot_stage_m']
         knot_volumes = record['knot_volume_m3']
         wet_count = sum((len(binding['wet_cell_ids']) for binding in source['bindings']))
-        if wet_count > resources.max_wet_cells or nodes > resources.max_nodes or len(source['edges']) > resources.max_edges or (offsets.dtype != _i113_np.dtype('int64')) or (offsets.shape != (nodes + 1,)) or (not _i113_np.array_equal(offsets[[0, -1]], [0, 6 * wet_count])) or (beds.dtype != _i113_np.dtype('float64')) or (beds.shape != (6 * wet_count,)) or (weights.dtype != _i113_np.dtype('float64')) or (weights.shape != beds.shape) or (owners.dtype != _i113_np.dtype('int64')) or (owners.shape != beds.shape) or (knot_offsets.dtype != _i113_np.dtype('int64')) or (knot_offsets.shape != offsets.shape) or (knot_stages.dtype != _i113_np.dtype('float64')) or (knot_volumes.dtype != _i113_np.dtype('float64')) or (knot_stages.ndim != 1) or (knot_volumes.shape != knot_stages.shape) or (knot_offsets[0] != 0) or (knot_offsets[-1] != len(knot_stages)) or _i113_np.any(_i113_np.diff(offsets) <= 0) or _i113_np.any(_i113_np.diff(knot_offsets) <= 0) or (not _i113_np.all(_i113_np.isfinite(beds))) or (not _i113_np.all(_i113_np.isfinite(weights))) or (not _i113_np.all(_i113_np.isfinite(knot_stages))) or (not _i113_np.all(_i113_np.isfinite(knot_volumes))):
+        if wet_count > resources.max_wet_cells or nodes > resources.max_nodes or len(source['edges']) > resources.max_edges or (offsets.dtype != np.dtype('int64')) or (offsets.shape != (nodes + 1,)) or (not np.array_equal(offsets[[0, -1]], [0, 6 * wet_count])) or (beds.dtype != np.dtype('float64')) or (beds.shape != (6 * wet_count,)) or (weights.dtype != np.dtype('float64')) or (weights.shape != beds.shape) or (owners.dtype != np.dtype('int64')) or (owners.shape != beds.shape) or (knot_offsets.dtype != np.dtype('int64')) or (knot_offsets.shape != offsets.shape) or (knot_stages.dtype != np.dtype('float64')) or (knot_volumes.dtype != np.dtype('float64')) or (knot_stages.ndim != 1) or (knot_volumes.shape != knot_stages.shape) or (knot_offsets[0] != 0) or (knot_offsets[-1] != len(knot_stages)) or np.any(np.diff(offsets) <= 0) or np.any(np.diff(knot_offsets) <= 0) or (not np.all(np.isfinite(beds))) or (not np.all(np.isfinite(weights))) or (not np.all(np.isfinite(knot_stages))) or (not np.all(np.isfinite(knot_volumes))):
             raise ValueError('invalid saved support dimensions')
         position = 0
         for binding in source['bindings']:
             fine = binding['source_mosaic']
-            triangle_ids = (2 * binding['wet_cell_ids'][:, None] + _i113_np.arange(2)).ravel()
+            triangle_ids = (2 * binding['wet_cell_ids'][:, None] + np.arange(2)).ravel()
             triangle_beds = fine['nodes']['h2_m'][fine['triangles'][triangle_ids]].reshape(-1, 6)
             area = fine['grid']['spacing_x_m'] * fine['grid']['spacing_z_m']
             for local_node in range(len(binding['node_flat_ids'])):
                 start, stop = offsets[position:position + 2]
                 contribution = triangle_beds[binding['wet_cell_owner'] == local_node].ravel()
-                if not _i113_np.array_equal(beds[start:stop], contribution) or not _i113_np.all(weights[start:stop] == area / 6) or (not _i113_np.all(owners[start:stop] == position)):
+                if not np.array_equal(beds[start:stop], contribution) or not np.all(weights[start:stop] == area / 6) or (not np.all(owners[start:stop] == position)):
                     raise ValueError('saved support differs from source triangles')
                 first, last = knot_offsets[position:position + 2]
                 stages = knot_stages[first:last]
                 curve = knot_volumes[first:last]
-                if not _i113_np.array_equal(stages, _i113_np.unique(contribution)) or curve[0] != 0 or (not _i113_np.all(_i113_np.diff(curve) > 0)) or (not _i113_np.allclose(curve, [volume(stage, beds[start:stop], weights[start:stop]) for stage in stages], rtol=1e-12, atol=1e-12)):
+                if not np.array_equal(stages, np.unique(contribution)) or curve[0] != 0 or (not np.all(np.diff(curve) > 0)) or (not np.allclose(curve, [volume(stage, beds[start:stop], weights[start:stop]) for stage in stages], rtol=1e-12, atol=1e-12)):
                     raise ValueError('saved knot curve differs from support')
                 position += 1
         for name in ('conductance_m2_s', 'local_q_m3_s', 'tailwater_m', 'stage_m', 'storage_m3', 'qedges_m3_s', 'time_s', 'ledger_m3', 'domain_ledger_m3'):
-            if record[name].dtype != _i113_np.dtype('float64'):
+            if record[name].dtype != np.dtype('float64'):
                 raise ValueError('storage array dtype mismatch: ' + name)
         if type(record['committed_steps']) is not int or type(record['dt_s']) is not float or type(record['max_depth_m']) is not float:
             raise ValueError('storage scalar type mismatch')
@@ -7416,54 +7271,54 @@ def validate_surface_variable_storage(record):
             raise ValueError('invalid committed prefix')
         status = record['status']
         failure = record['failed_step']
-        if status not in ('completed', 'cancelled', 'failed') or (status == 'completed' and committed != len(local)) or (status == 'cancelled' and committed >= len(local)) or (status == 'failed' and (committed >= len(local) or not isinstance(failure, _i113_Mapping) or set(failure) != {'step_n', 'reason'} or (type(failure['step_n']) is not int) or (failure['step_n'] != committed) or (failure['reason'] not in ('arithmetic_nonfinite', 'negative_storage', 'max_depth_or_boundary_bed')))) or (status != 'failed' and failure is not None):
+        if status not in ('completed', 'cancelled', 'failed') or (status == 'completed' and committed != len(local)) or (status == 'cancelled' and committed >= len(local)) or (status == 'failed' and (committed >= len(local) or not isinstance(failure, Mapping) or set(failure) != {'step_n', 'reason'} or (type(failure['step_n']) is not int) or (failure['step_n'] != committed) or (failure['reason'] not in ('arithmetic_nonfinite', 'negative_storage', 'max_depth_or_boundary_bed')))) or (status != 'failed' and failure is not None):
             raise ValueError('invalid prefix status')
         boundary = source['dynamic']['inputs']['boundary_mask']
         initial = source['dynamic']['inputs']['initial_stage_m']
         node_bed = source['dynamic']['inputs']['bed_m']
         edges = source['edges']
         dt_s = record['dt_s']
-        min_bed = _i113_np.array([beds[offsets[index]:offsets[index + 1]].min() for index in range(nodes)])
-        min_area = _i113_np.array([weights[offsets[index]:offsets[index + 1]][beds[offsets[index]:offsets[index + 1]] == min_bed[index]].sum() for index in range(nodes)])
-        incident = _i113_np.zeros(nodes)
-        _i113_np.add.at(incident, edges[:, 0], conductance)
-        _i113_np.add.at(incident, edges[:, 1], conductance)
-        if _i113_np.any(dt_s * incident[~boundary] / min_area[~boundary] > 1) or _i113_np.any(initial < min_bed) or _i113_np.any(initial - node_bed > record['max_depth_m']):
+        min_bed = np.array([beds[offsets[index]:offsets[index + 1]].min() for index in range(nodes)])
+        min_area = np.array([weights[offsets[index]:offsets[index + 1]][beds[offsets[index]:offsets[index + 1]] == min_bed[index]].sum() for index in range(nodes)])
+        incident = np.zeros(nodes)
+        np.add.at(incident, edges[:, 0], conductance)
+        np.add.at(incident, edges[:, 1], conductance)
+        if np.any(dt_s * incident[~boundary] / min_area[~boundary] > 1) or np.any(initial < min_bed) or np.any(initial - node_bed > record['max_depth_m']):
             raise ValueError('invalid stability or initial support')
         expected_shapes = {'stage_m': (committed + 1, nodes), 'storage_m3': (committed + 1, nodes), 'qedges_m3_s': (committed, len(edges)), 'time_s': (committed + 1,), 'ledger_m3': (committed, 6), 'domain_ledger_m3': (committed, len(source['domain_ids']), 6)}
         if any((record[name].shape != shape for name, shape in expected_shapes.items())):
             raise ValueError('saved state dimensions')
-        if not _i113_np.all(_i113_np.isfinite(record['stage_m'])) or not _i113_np.all(_i113_np.isfinite(record['storage_m3'])) or (not _i113_np.all(_i113_np.isfinite(record['qedges_m3_s']))) or _i113_np.any(record['storage_m3'] < 0) or _i113_np.any(record['stage_m'] < min_bed) or _i113_np.any(record['stage_m'] - node_bed > record['max_depth_m']) or (not _i113_np.array_equal(record['time_s'], _i113_np.arange(committed + 1) * dt_s)) or (not _i113_np.array_equal(record['stage_m'][0], initial)) or (not _i113_np.array_equal(record['stage_m'][:, boundary], tailwater[:committed + 1])) or _i113_np.any(record['storage_m3'][:, boundary] != 0):
+        if not np.all(np.isfinite(record['stage_m'])) or not np.all(np.isfinite(record['storage_m3'])) or (not np.all(np.isfinite(record['qedges_m3_s']))) or np.any(record['storage_m3'] < 0) or np.any(record['stage_m'] < min_bed) or np.any(record['stage_m'] - node_bed > record['max_depth_m']) or (not np.array_equal(record['time_s'], np.arange(committed + 1) * dt_s)) or (not np.array_equal(record['stage_m'][0], initial)) or (not np.array_equal(record['stage_m'][:, boundary], tailwater[:committed + 1])) or np.any(record['storage_m3'][:, boundary] != 0):
             raise ValueError('saved stage/time/boundary mismatch')
         for index in range(nodes):
             start, stop = offsets[index:index + 2]
             for stage, amount in zip(record['stage_m'][:, index], record['storage_m3'][:, index]):
-                if not boundary[index] and (not _i113_math.isclose(amount, volume(stage, beds[start:stop], weights[start:stop]), abs_tol=1e-10, rel_tol=1e-12)):
+                if not boundary[index] and (not math.isclose(amount, volume(stage, beds[start:stop], weights[start:stop]), abs_tol=1e-10, rel_tol=1e-12)):
                     raise ValueError('saved stage-volume mismatch')
                 if not boundary[index] and amount == 0 and (stage != min_bed[index]):
                     raise ValueError('noncanonical dry stage')
         for step in range(committed + (status == 'failed')):
             stage = record['stage_m'][step]
             flux = conductance * (stage[edges[:, 0]] - stage[edges[:, 1]])
-            net = _i113_np.zeros(nodes)
-            _i113_np.add.at(net, edges[:, 0], -flux)
-            _i113_np.add.at(net, edges[:, 1], flux)
+            net = np.zeros(nodes)
+            np.add.at(net, edges[:, 0], -flux)
+            np.add.at(net, edges[:, 1], flux)
             prediction = record['storage_m3'][step] + dt_s * (local[step] + net)
             prediction[boundary] = 0
             if step == committed:
-                reason = 'arithmetic_nonfinite' if not _i113_np.all(_i113_np.isfinite(flux)) or not _i113_np.all(_i113_np.isfinite(prediction)) else None
-                if reason is None and _i113_np.any(prediction[~boundary] < 0):
+                reason = 'arithmetic_nonfinite' if not np.all(np.isfinite(flux)) or not np.all(np.isfinite(prediction)) else None
+                if reason is None and np.any(prediction[~boundary] < 0):
                     reason = 'negative_storage'
                 if reason is None:
-                    predicted_stage = _i113_np.array([_invert(prediction[index], beds[offsets[index]:offsets[index + 1]], weights[offsets[index]:offsets[index + 1]]) if not boundary[index] else tailwater[step + 1, list(_i113_np.flatnonzero(boundary)).index(index)] for index in range(nodes)])
-                    if not _i113_np.all(_i113_np.isfinite(predicted_stage)):
+                    predicted_stage = np.array([_invert(prediction[index], beds[offsets[index]:offsets[index + 1]], weights[offsets[index]:offsets[index + 1]]) if not boundary[index] else tailwater[step + 1, list(np.flatnonzero(boundary)).index(index)] for index in range(nodes)])
+                    if not np.all(np.isfinite(predicted_stage)):
                         reason = 'arithmetic_nonfinite'
-                    elif _i113_np.any(predicted_stage < min_bed) or _i113_np.any(predicted_stage - node_bed > record['max_depth_m']):
+                    elif np.any(predicted_stage < min_bed) or np.any(predicted_stage - node_bed > record['max_depth_m']):
                         reason = 'max_depth_or_boundary_bed'
                 if reason != failure['reason']:
                     raise ValueError('failed-step reason mismatch')
                 break
-            if not _i113_np.allclose(record['qedges_m3_s'][step], flux, atol=1e-12, rtol=1e-12) or not _i113_np.allclose(record['storage_m3'][step + 1], prediction, atol=1e-10, rtol=1e-12):
+            if not np.allclose(record['qedges_m3_s'][step], flux, atol=1e-12, rtol=1e-12) or not np.allclose(record['storage_m3'][step + 1], prediction, atol=1e-10, rtol=1e-12):
                 raise ValueError('edge flux or Euler volume mismatch')
             rows = []
             for domain in range(len(source['domain_ids'])):
@@ -7474,9 +7329,9 @@ def validate_surface_variable_storage(record):
                 local_volume = float(dt_s * local[step, first:last][~domain_boundary].sum())
                 inward = float(-dt_s * net[first:last][domain_boundary].sum())
                 rows.append((before, local_volume, inward, after, after - before, after - before - local_volume - inward))
-            if not _i113_np.allclose(record['domain_ledger_m3'][step], rows, atol=1e-10, rtol=1e-12) or not _i113_np.allclose(record['ledger_m3'][step], _i113_np.sum(rows, axis=0), atol=1e-10, rtol=1e-12):
+            if not np.allclose(record['domain_ledger_m3'][step], rows, atol=1e-10, rtol=1e-12) or not np.allclose(record['ledger_m3'][step], np.sum(rows, axis=0), atol=1e-10, rtol=1e-12):
                 raise ValueError('domain or global ledger mismatch')
-            if _i113_np.any(_i113_np.abs(record['domain_ledger_m3'][step, :, 5]) > 1e-09) or abs(record['ledger_m3'][step, 5]) > 1e-09:
+            if np.any(np.abs(record['domain_ledger_m3'][step, :, 5]) > 1e-09) or abs(record['ledger_m3'][step, 5]) > 1e-09:
                 raise ValueError('ledger residual exceeds tolerance')
         return True
     except (KeyError, TypeError, IndexError, AttributeError, OverflowError) as error:
@@ -7491,38 +7346,38 @@ def query_surface_variable_storage(record, *, state_index=None):
 
 def save_surface_variable_storage(record, path):
     validate_surface_variable_storage(record)
-    destination = _i113_Path(path)
+    destination = Path(path)
     if destination.exists():
         raise FileExistsError(destination)
     arrays = {}
     tree = _surface_fine_mosaic_tree(record, arrays)
     manifest = _surface_fine_mosaic_json({'format_version': 1, 'tree': tree, 'tree_sha256': _identity(tree)})
-    descriptor, temporary = _i113_tempfile.mkstemp(prefix='.variable-storage-', suffix='.tmp', dir=destination.parent)
+    descriptor, temporary = tempfile.mkstemp(prefix='.variable-storage-', suffix='.tmp', dir=destination.parent)
     try:
-        with _i113_os.fdopen(descriptor, 'w+b') as stream:
-            with _i113_zipfile.ZipFile(stream, 'w', compression=_i113_zipfile.ZIP_STORED) as archive:
+        with os.fdopen(descriptor, 'w+b') as stream:
+            with zipfile.ZipFile(stream, 'w', compression=zipfile.ZIP_STORED) as archive:
                 archive.writestr('manifest.json', manifest)
                 for name, array in arrays.items():
                     with archive.open(name, 'w') as member:
-                        _i113_np.lib.format.write_array(member, _i113_np.ascontiguousarray(array), version=(1, 0), allow_pickle=False)
+                        np.lib.format.write_array(member, np.ascontiguousarray(array), version=(1, 0), allow_pickle=False)
             if stream.tell() > SURFACE_FINE_MOSAIC_MAX_BYTES:
                 raise ValueError('storage bundle cap')
             stream.flush()
-            _i113_os.fsync(stream.fileno())
-        _i113_os.link(temporary, destination)
+            os.fsync(stream.fileno())
+        os.link(temporary, destination)
         return destination
     finally:
-        _i113_Path(temporary).unlink(missing_ok=True)
+        Path(temporary).unlink(missing_ok=True)
 
 def load_surface_variable_storage(path):
     """Read a bounded, strict archive and prove its saved algebra; no generation."""
-    from terrain_pipeline.artifacts.contracts import array_hash as _i105_array_hash
+    from terrain_pipeline.artifacts.contracts import array_hash
     try:
-        with _i113_Path(path).open('rb') as retained, _i113_zipfile.ZipFile(retained) as archive:
-            if _i113_os.fstat(retained.fileno()).st_size > SURFACE_FINE_MOSAIC_MAX_BYTES:
+        with Path(path).open('rb') as retained, zipfile.ZipFile(retained) as archive:
+            if os.fstat(retained.fileno()).st_size > SURFACE_FINE_MOSAIC_MAX_BYTES:
                 raise ValueError('storage bundle cap')
             _preflight_archive(archive)
-            manifest = _i113_json.loads(archive.read('manifest.json'), object_pairs_hook=_surface_fine_mosaic_pairs, parse_constant=_surface_fine_mosaic_constant)
+            manifest = json.loads(archive.read('manifest.json'), object_pairs_hook=_surface_fine_mosaic_pairs, parse_constant=_surface_fine_mosaic_constant)
             if set(manifest) != {'format_version', 'tree', 'tree_sha256'} or type(manifest['format_version']) is not int or manifest['format_version'] != 1 or (manifest['tree_sha256'] != _identity(manifest['tree'])):
                 raise ValueError('storage manifest mismatch')
             tree = manifest['tree']
@@ -7552,14 +7407,14 @@ def load_surface_variable_storage(path):
             for name, reference in references.items():
                 with archive.open(name) as member:
                     shape, fortran, dtype = _surface_variable_storage_strict_header(member, archive.getinfo(name).file_size)
-                    if list(shape) != reference['shape'] or dtype.str != reference['dtype'] or fortran or dtype.hasobject or (dtype.kind not in 'biuf') or (member.tell() + _i113_math.prod(shape) * dtype.itemsize != archive.getinfo(name).file_size):
+                    if list(shape) != reference['shape'] or dtype.str != reference['dtype'] or fortran or dtype.hasobject or (dtype.kind not in 'biuf') or (member.tell() + math.prod(shape) * dtype.itemsize != archive.getinfo(name).file_size):
                         raise ValueError('array header mismatch')
 
             def decode(value):
                 if isinstance(value, dict) and '$array' in value:
                     with archive.open(value['$array']) as member:
-                        array = _i113_np.load(member, allow_pickle=False)
-                    if _i105_array_hash(array) != value['sha256']:
+                        array = np.load(member, allow_pickle=False)
+                    if array_hash(array) != value['sha256']:
                         raise ValueError('array hash mismatch')
                     return array
                 if isinstance(value, dict):
@@ -7570,32 +7425,32 @@ def load_surface_variable_storage(path):
             record = decode(tree)
         validate_surface_variable_storage(record)
         return _freeze(record)
-    except (OSError, KeyError, TypeError, IndexError, AttributeError, EOFError, OverflowError, RecursionError, SyntaxError, _i113_json.JSONDecodeError, _i113_zipfile.BadZipFile) as error:
+    except (OSError, KeyError, TypeError, IndexError, AttributeError, EOFError, OverflowError, RecursionError, SyntaxError, json.JSONDecodeError, zipfile.BadZipFile) as error:
         raise ValueError('invalid variable storage bundle') from error
 
 def _surface_variable_storage_strict_header(member, member_bytes):
-    if _i113_np.lib.format.read_magic(member) != (1, 0):
+    if np.lib.format.read_magic(member) != (1, 0):
         raise ValueError('NPY v1 required')
     raw_length = member.read(2)
     if len(raw_length) != 2:
         raise ValueError('truncated NPY header')
-    length = _i113_struct.unpack('<H', raw_length)[0]
+    length = struct.unpack('<H', raw_length)[0]
     if length > 8192 or member.tell() + length > member_bytes:
         raise ValueError('NPY header resource limit')
     raw = member.read(length)
     if len(raw) != length or not raw.endswith(b'\n'):
         raise ValueError('invalid NPY header framing')
-    expression = _i113_ast.parse(raw.decode('latin1').strip(), mode='eval').body
-    if not isinstance(expression, _i113_ast.Dict):
+    expression = ast.parse(raw.decode('latin1').strip(), mode='eval').body
+    if not isinstance(expression, ast.Dict):
         raise ValueError('NPY header must be a literal dictionary')
-    keys = [_i113_ast.literal_eval(key) for key in expression.keys]
+    keys = [ast.literal_eval(key) for key in expression.keys]
     if len(keys) != 3 or set(keys) != {'descr', 'fortran_order', 'shape'}:
         raise ValueError('NPY header keys')
-    header = _i113_ast.literal_eval(expression)
+    header = ast.literal_eval(expression)
     shape = header['shape']
     if type(header['fortran_order']) is not bool or header['fortran_order'] is not False or type(shape) is not tuple or (len(shape) > 5) or any((type(size) is not int or size < 0 for size in shape)) or (type(header['descr']) is not str):
         raise ValueError('NPY header types')
-    dtype = _i113_np.dtype(header['descr'])
-    if dtype.str != header['descr'] or dtype.hasobject or dtype.kind not in 'biuf' or (_i113_math.prod(shape) * dtype.itemsize > SURFACE_FINE_MOSAIC_MAX_BYTES) or (member.tell() + _i113_math.prod(shape) * dtype.itemsize != member_bytes):
+    dtype = np.dtype(header['descr'])
+    if dtype.str != header['descr'] or dtype.hasobject or dtype.kind not in 'biuf' or (math.prod(shape) * dtype.itemsize > SURFACE_FINE_MOSAIC_MAX_BYTES) or (member.tell() + math.prod(shape) * dtype.itemsize != member_bytes):
         raise ValueError('NPY dtype/payload mismatch')
     return (shape, False, dtype)

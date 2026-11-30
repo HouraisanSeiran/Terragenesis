@@ -97,7 +97,7 @@ def solve_native_reach(product, region, terrain, *, config=None):
     col,row = int(round((x-first[0])/spacing)),int(round((z-first[1])/spacing))
     if not 0 <= row < bed.shape[0] or not 0 <= col < bed.shape[1]:
         raise ValueError('selected location lies outside prepared native TD tile')
-    from terrain_pipeline.ocean_island_consumers import connected_ocean
+    from terrain_pipeline.ocean_islands import connected_ocean
     from terrain_pipeline.world_process_backwater import solve_native_backwater
     sea = connected_ocean(bed)
     coarse_lake = np.asarray(product['arrays'].get('lake_id', np.zeros_like(product['arrays']['elevation_m'])))

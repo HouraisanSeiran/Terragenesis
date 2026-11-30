@@ -9,12 +9,13 @@ from dataclasses import asdict
 import math
 
 import numpy as np
-from numba import njit
+from numba import get_num_threads, njit, prange, set_num_threads
 from scipy.ndimage import map_coordinates
 
 from terrain_pipeline.common_infra import identity
 from terrain_pipeline.climate_forcing import MONTH_DAYS, RefinedClimateParameters, sample_climate_v2
 from terrain_pipeline.drainage import accumulate_graph
+from terrain_pipeline.parallel_workers import recommended_workers
 from terrain_pipeline.runoff import RunoffParameters
 from terrain_pipeline.soil_water import (SnowParameters, temperature_index_pet_rate_mm_h,
     MAX_COLUMNS, initial_state as weather_initial_state, advance as advance_weathering,
@@ -22,6 +23,7 @@ from terrain_pipeline.soil_water import (SnowParameters, temperature_index_pet_r
 from terrain_pipeline.world_environment_conditional import run_conditional_processes
 
 ALGORITHM = 'world-seasonal-water-v1'
+MONTH_BUCKET_CELLS_PER_TASK = 4096
 
 
 def _grid(elevation_m, first_xz_m, spacing_m, ocean_mask):
@@ -43,6 +45,21 @@ def climate_fields(elevation_m, *, world_seed, first_xz_m, spacing_m, ocean_mask
     """
     height, ocean = _grid(elevation_m, first_xz_m, spacing_m, ocean_mask)
     cfg = dict(config or {})
+    backend = cfg.get('climate_backend','legacy-synthetic')
+    if backend == 'regional-coupled':
+        from terrain_pipeline.world_climate import compute_climate
+        regional_source = dict(elevation_m=height,ocean_mask=ocean,world_seed=world_seed,
+            first_xz_m=list(first_xz_m),spacing_m=float(spacing_m),
+            source_identity=cfg.get('climate_source_identity') or identity(
+                dict(elevation_m=height,ocean_mask=ocean),dict(world_seed=world_seed,
+                    first_xz_m=list(first_xz_m),spacing_m=float(spacing_m))),
+            plate_identity=cfg.get('climate_plate_identity'))
+        result = compute_climate(regional_source,cfg.get('regional_climate'),cfg.get('climate_references'))
+        if result['metadata']['status'] != 'complete':
+            raise ValueError('Regional climate did not converge; do not publish it as complete world forcing')
+        return dict(arrays=result['arrays'],metadata=result['metadata'])
+    if backend != 'legacy-synthetic':
+        raise ValueError('Unsupported explicit climate backend')
     block = cfg.get('block_cells', 32768)
     if type(block) is not int or not 2 <= block <= 262144:
         raise ValueError('block_cells must be within 2..262144')
@@ -84,7 +101,7 @@ def climate_fields(elevation_m, *, world_seed, first_xz_m, spacing_m, ocean_mask
 
 
 @njit(cache=True)
-def _constant_month_bucket(liquid, states, pet, hours, infiltration_capacity, soil_capacity, percolation_rate, fast_tau, slow_tau):
+def _constant_month_bucket_serial(liquid, states, pet, hours, infiltration_capacity, soil_capacity, percolation_rate, fast_tau, slow_tau):
     """Same hourly advance_soil equations; exact constant-soil reservoir tail.
 
     This adapter operates on depth, with no historical 30m area assumption.
@@ -128,6 +145,37 @@ def _constant_month_bucket(liquid, states, pet, hours, infiltration_capacity, so
         evap[cell] = total_et
         runoff[cell] = max(0., liquid[cell] - total_et + before - soil - fast - slow)
     return runoff, evap
+
+
+@njit(cache=True, parallel=True)
+def _constant_month_bucket_parallel(liquid, states, pet, hours, infiltration_capacity, soil_capacity,
+                                    percolation_rate, fast_tau, slow_tau, workers):
+    runoff = np.empty(liquid.size)
+    evap = np.empty(liquid.size)
+    for task in prange(workers):
+        start = task * liquid.size // workers
+        stop = (task + 1) * liquid.size // workers
+        runoff[start:stop], evap[start:stop] = _constant_month_bucket_serial(
+            liquid[start:stop], states[:, start:stop], pet[start:stop], hours, infiltration_capacity,
+            soil_capacity, percolation_rate, fast_tau, slow_tau)
+    return runoff, evap
+
+
+def _constant_month_bucket(liquid, states, pet, hours, infiltration_capacity, soil_capacity, percolation_rate,
+                           fast_tau, slow_tau):
+    args = (liquid, states, pet, hours, infiltration_capacity, soil_capacity, percolation_rate, fast_tau, slow_tau)
+    workers = recommended_workers(liquid.size // MONTH_BUCKET_CELLS_PER_TASK)
+    if workers <= 1:
+        return _constant_month_bucket_serial(*args)
+    previous = get_num_threads()
+    workers = min(workers, previous)
+    if workers <= 1:
+        return _constant_month_bucket_serial(*args)
+    set_num_threads(workers)
+    try:
+        return _constant_month_bucket_parallel(*args, workers)
+    finally:
+        set_num_threads(previous)
 
 
 def _material(materials, name, shape, default=None):
@@ -359,3 +407,146 @@ def run_seasons(elevation_m, *, world_seed, first_xz_m, spacing_m, ocean_mask,
                     identity_arrays['conditional_'+process+'_'+name] = value
     metadata['identity'] = identity(identity_arrays,metadata)
     return dict(arrays=arrays,state=state,metadata=metadata,conditional=conditional)
+
+
+DIAGNOSTIC_SNOW_ICE_VERSION = 'diagnostic-snow-ice-1'
+
+
+def diagnostic_snow_ice(monthly_temperature_c, monthly_precipitation_mm, *, ocean_mask,
+                        initial_snow_swe_mm=0., initial_ice_swe_mm=0., start_month=1,
+                        parameters=None):
+    """Finite, cell-local game snow/ice diagnostic, not glacier dynamics.
+
+    Inputs are [month,z,x], 1..12 consecutive months, beginning at start_month
+    (1=January). A normal annual call has 12 months. Precipitation is mm/month;
+    all water stocks/fluxes are mm water equivalent per horizontal cell area.
+    Phase, finite degree-day melt then sublimation reuse run_seasons' equations.
+    Ice melts only during the positive-degree-day fraction left after snow melt.
+
+    At each December END, a declared fraction of remaining snow transfers to
+    ice (not new water; this is a game compaction rule, not firn physics).
+    Monthly snapshots include this transfer, so the last snapshot equals state.
+    For a cold restart save state, parameters, version, ocean mask and next_month;
+    pass state stocks as initial_* and next_month as start_month. No warmup,
+    elevation/biome ice source, ice flow, erosion or bucket execution occurs.
+
+    The sole bucket handoff is arrays['monthly_liquid_water_input_to_bucket_mm'].
+    Do NOT also feed original precipitation, rainfall or melt into that bucket.
+    Budget arrays are per-cell, independently summable in mm (multiply by cell
+    area / 1000 for m3); annual_budget is an interval budget unless 12 months.
+    """
+    temperature = np.asarray(monthly_temperature_c, np.float64)
+    precipitation = np.asarray(monthly_precipitation_mm, np.float64)
+    ocean = np.asarray(ocean_mask)
+    if (temperature.ndim != 3 or not 1 <= temperature.shape[0] <= 12
+            or not temperature.size or precipitation.shape != temperature.shape
+            or ocean.dtype != np.bool_ or ocean.shape != temperature.shape[1:]
+            or not np.isfinite(temperature).all() or not np.isfinite(precipitation).all()
+            or np.any(precipitation < 0)):
+        raise ValueError('finite [1..12,z,x] temperature/nonnegative precipitation and bool ocean_mask required')
+    if type(start_month) is not int or not 1 <= start_month <= 12:
+        raise ValueError('start_month must be an integer in 1..12')
+    defaults = dict(freezing_threshold_c=0., min_melt_temperature_c=0.,
+        snow_degree_day_mm_per_day_c=3., ice_degree_day_mm_per_day_c=5.,
+        sublimation_mm_per_day=0., year_end_snow_to_ice_fraction=.25,
+        snow_density_kg_m3=300., ice_density_kg_m3=917.,
+        snow_cover_scale_swe_mm=20., ice_cover_scale_swe_mm=100.)
+    supplied = dict(parameters or {})
+    if set(supplied) - set(defaults):
+        raise ValueError('unknown diagnostic snow/ice parameter')
+    defaults.update(supplied)
+    try:
+        p = {name: float(value) for name, value in defaults.items()}
+    except (TypeError, ValueError) as exc:
+        raise ValueError('numeric snow/ice parameters required') from exc
+    if not all(np.isfinite(value) for value in p.values()):
+        raise ValueError('finite snow/ice parameters required')
+    nonnegative = ('snow_degree_day_mm_per_day_c', 'ice_degree_day_mm_per_day_c',
+                   'sublimation_mm_per_day')
+    positive = ('snow_density_kg_m3', 'ice_density_kg_m3',
+                'snow_cover_scale_swe_mm', 'ice_cover_scale_swe_mm')
+    if (any(p[name] < 0 for name in nonnegative)
+            or any(p[name] <= 0 for name in positive)
+            or p['snow_density_kg_m3'] > 1000 or p['ice_density_kg_m3'] > 1000
+            or not 0 <= p['year_end_snow_to_ice_fraction'] <= 1):
+        raise ValueError('nonnegative melt/sublimation, positive density/cover scales and transfer fraction in 0..1 required')
+    shape = ocean.shape
+    land = ~ocean
+    def stock(value):
+        try:
+            result = np.broadcast_to(np.asarray(value, np.float64), shape).copy()
+        except (TypeError, ValueError) as exc:
+            raise ValueError('same-grid or scalar SWE stock required') from exc
+        if not np.isfinite(result).all() or np.any(result < 0) or np.any(result[ocean] != 0):
+            raise ValueError('finite nonnegative SWE required; ocean stocks must be zero')
+        return result
+    snow = stock(initial_snow_swe_mm)
+    ice = stock(initial_ice_swe_mm)
+    initial_snow, initial_ice = snow.copy(), ice.copy()
+    names = ('rainfall_mm', 'snowfall_mm', 'snow_swe_mm', 'ice_swe_mm',
+        'snow_melt_mm', 'ice_melt_mm', 'meltwater_mm', 'sublimation_mm',
+        'snow_sublimation_mm', 'ice_sublimation_mm', 'snow_to_ice_mm',
+        'liquid_water_input_to_bucket_mm', 'snow_cover_fraction', 'snow_depth_m',
+        'ice_cover_fraction', 'ice_thickness_m', 'initial_storage_mm',
+        'final_storage_mm', 'water_residual_mm')
+    arrays = {'monthly_' + name: np.empty(temperature.shape) for name in names}
+    for index, t in enumerate(temperature):
+        month = (start_month - 1 + index) % 12
+        days = float(MONTH_DAYS[month])
+        before = snow + ice
+        rain_total = np.where(land, precipitation[index], 0.)
+        snowfall = np.where(t < p['freezing_threshold_c'], rain_total, 0.)
+        rainfall = rain_total - snowfall
+        available = snow + snowfall
+        degree_days = np.where(land, np.maximum(t - p['min_melt_temperature_c'], 0.) * days, 0.)
+        snow_melt = np.minimum(available, p['snow_degree_day_mm_per_day_c'] * degree_days)
+        # Snow-free fraction of this monthly degree-day budget, not a second full month.
+        if p['snow_degree_day_mm_per_day_c'] > 0:
+            ice_degree_days = np.maximum(degree_days - snow_melt / p['snow_degree_day_mm_per_day_c'], 0.)
+        else:
+            ice_degree_days = np.where(available > 0, 0., degree_days)
+        ice_melt = np.minimum(ice, p['ice_degree_day_mm_per_day_c'] * ice_degree_days)
+        snow = available - snow_melt
+        ice = ice - ice_melt
+        demand = np.where(land, p['sublimation_mm_per_day'] * days, 0.)
+        snow_sub = np.minimum(snow, demand)
+        snow = snow - snow_sub
+        ice_sub = np.minimum(ice, demand - snow_sub)
+        ice = ice - ice_sub
+        transfer = snow * p['year_end_snow_to_ice_fraction'] if month == 11 else np.zeros(shape)
+        snow = snow - transfer
+        ice = ice + transfer
+        melt = snow_melt + ice_melt
+        sub = snow_sub + ice_sub
+        liquid = rainfall + melt
+        after = snow + ice
+        values = (rainfall, snowfall, snow, ice, snow_melt, ice_melt, melt, sub,
+            snow_sub, ice_sub, transfer, liquid,
+            np.minimum(snow / p['snow_cover_scale_swe_mm'], 1.),
+            snow / p['snow_density_kg_m3'],
+            np.minimum(ice / p['ice_cover_scale_swe_mm'], 1.),
+            ice / p['ice_density_kg_m3'], before, after,
+            before + rain_total - liquid - sub - after)
+        for name, value in zip(names, values):
+            arrays['monthly_' + name][index] = value
+    arrays['monthly_ice_mask'] = arrays['monthly_ice_swe_mm'] > 0
+    final = dict(snow_swe_mm=snow.copy(), ice_swe_mm=ice.copy(),
+                 next_month=(start_month - 1 + len(temperature)) % 12 + 1)
+    budget = dict(initial_snow_swe_mm=initial_snow, initial_ice_swe_mm=initial_ice,
+        final_snow_swe_mm=snow.copy(), final_ice_swe_mm=ice.copy(),
+        precipitation_mm=np.where(land, precipitation.sum(axis=0), 0.),
+        liquid_water_input_to_bucket_mm=arrays['monthly_liquid_water_input_to_bucket_mm'].sum(axis=0),
+        sublimation_mm=arrays['monthly_sublimation_mm'].sum(axis=0),
+        snow_to_ice_mm=arrays['monthly_snow_to_ice_mm'].sum(axis=0))
+    budget['water_residual_mm'] = (initial_snow + initial_ice + budget['precipitation_mm']
+        - budget['liquid_water_input_to_bucket_mm'] - budget['sublimation_mm'] - snow - ice)
+    return dict(arrays=arrays, state=final, annual_budget=budget, metadata=dict(
+        algorithm=DIAGNOSTIC_SNOW_ICE_VERSION, parameters=p, start_month=start_month,
+        month_count=len(temperature), status='diagnostic-not-default-connected',
+        water_units='mm water equivalent per horizontal cell; precipitation mm/month',
+        depth_conversion='depth_m = SWE_mm / density_kg_m3 (water density 1000 kg/m3); cell-equivalent depth, not subcell geometry',
+        transfer_timing='December end after melt/sublimation, before snapshot and restart state',
+        ice_rule='declared finite initial ice plus December residual-snow transfer; no dynamic glacier',
+        ocean_policy='skip ocean precipitation; require zero ocean initial stocks',
+        budget_interval='12 consecutive months' if len(temperature) == 12 else 'partial-year interval',
+        bucket_handoff='monthly_liquid_water_input_to_bucket_mm only; replace original precipitation input'))

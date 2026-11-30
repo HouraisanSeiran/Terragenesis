@@ -1,24 +1,16 @@
 """basin_topology: merged M4 implementation; source locations precede each statement."""
 from __future__ import annotations
 
-from collections import Counter as _m4_basin_spill_network_Counter
-from collections import deque as _m4_basin_hierarchy_deque
-from collections import deque as _m4_lake_outlet_forest_deque
-from copy import deepcopy as _m4_lake_outlet_forest_deepcopy
-from numbers import Integral as _m4_lake_spill_geometry_Integral
-from numbers import Real as _m4_lake_spill_geometry_Real
-from pathlib import Path as _m4_basin_candidates_Path
-from pathlib import Path as _m4_basin_escape_plan_Path
-from pathlib import Path as _m4_basin_spill_network_Path
-from pathlib import Path as _m4_lake_spill_corridor_Path
-from scipy.sparse import csr_matrix as _m4_lake_outlet_forest_csr_matrix
-from scipy.sparse.csgraph import connected_components as _m4_lake_outlet_forest_connected_components
-import hashlib as _m4_basin_breach_hashlib
-import hashlib as _m4_basin_reception_hashlib
-import hashlib as _m4_lake_spill_corridor_hashlib
-import hashlib as _m4_lake_spill_graph_hashlib
-import hashlib as _m4_stable_spill_paths_hashlib
-import heapq as _m4_basin_escape_plan_heapq
+from collections import Counter
+from collections import deque
+from copy import deepcopy
+from numbers import Integral
+from numbers import Real
+from pathlib import Path
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import connected_components
+import hashlib
+import heapq
 import json as _m4_basin_candidates_json
 import json as _m4_basin_escape_plan_json
 import json as _m4_basin_reception_json
@@ -26,24 +18,11 @@ import json as _m4_basin_spill_network_json
 import json as _m4_lake_spill_corridor_json
 import json as _m4_lake_spill_graph_json
 import json as _m4_stable_spill_paths_json
-import math as _m4_basin_breach_math
-import math as _m4_basin_escape_plan_math
-import math as _m4_basin_spill_network_math
-import math as _m4_lake_outlet_forest_math
-import math as _m4_lake_spill_corridor_math
-import math as _m4_lake_spill_geometry_math
-import numpy as _m4_basin_breach_np
-import numpy as _m4_basin_candidates_np
-import numpy as _m4_basin_escape_plan_np
-import numpy as _m4_basin_hierarchy_np
-import numpy as _m4_basin_reception_np
-import numpy as _m4_basin_spill_network_np
-import numpy as _m4_lake_spill_corridor_np
-import numpy as _m4_lake_spill_graph_np
-import numpy as _m4_stable_spill_paths_np
-import os as _m4_basin_candidates_os
-import shutil as _m4_basin_candidates_shutil
-import tempfile as _m4_basin_candidates_tempfile
+import math
+import numpy as np
+import os
+import shutil
+import tempfile
 
 CATEGORY = "B"
 
@@ -64,14 +43,14 @@ def _neighbors(cell, rows, columns):
 
 # --- terrain_pipeline/td_basin_hierarchy.py:25 ---
 def _flat_receivers(height, valid, rows, columns):
-    receiver = _m4_basin_hierarchy_np.full(height.size, -1, _m4_basin_hierarchy_np.int64)
-    visited = _m4_basin_hierarchy_np.zeros(height.size, bool)
-    for first in _m4_basin_hierarchy_np.flatnonzero(valid):
+    receiver = np.full(height.size, -1, np.int64)
+    visited = np.zeros(height.size, bool)
+    for first in np.flatnonzero(valid):
         if visited[first]:
             continue
         plateau = [int(first)]
         visited[first] = True
-        pending = _m4_basin_hierarchy_deque(plateau)
+        pending = deque(plateau)
         seeds = []
         while pending:
             cell = pending.popleft()
@@ -91,7 +70,7 @@ def _flat_receivers(height, valid, rows, columns):
         if not seeds:
             seeds = [min(plateau)]
         assigned = set(seeds)
-        pending = _m4_basin_hierarchy_deque(sorted(seeds))
+        pending = deque(sorted(seeds))
         while pending:
             cell = pending.popleft()
             for neighbor in _neighbors(cell, rows, columns):
@@ -103,10 +82,10 @@ def _flat_receivers(height, valid, rows, columns):
 
 # --- terrain_pipeline/td_basin_hierarchy.py:64 ---
 def build_basin_hierarchy(source):
-    from terrain_pipeline.basin_storage import validate_td_source as _m4_basin_hierarchy_validate_td_source
+    from terrain_pipeline.basin_storage import validate_td_source
     from terrain_pipeline.common_infra import identity as _m4_basin_hierarchy_identity
-    from terrain_pipeline.common_infra import readonly as _m4_basin_hierarchy_readonly
-    _m4_basin_hierarchy_validate_td_source(source)
+    from terrain_pipeline.common_infra import readonly
+    validate_td_source(source)
     source_arrays = source["arrays"]
     bed = source_arrays["height_m"]
     rows, columns = bed.shape
@@ -114,12 +93,12 @@ def build_basin_hierarchy(source):
     valid = source_arrays["valid_mask"].ravel()
     opened = source_arrays["open_boundary_mask"].ravel()
     area = source["metadata"]["spacing_m"] ** 2
-    ordered = _m4_basin_hierarchy_np.flatnonzero(valid)
-    ordered = ordered[_m4_basin_hierarchy_np.argsort(height[ordered], kind="stable")]
-    union_parent = _m4_basin_hierarchy_np.arange(height.size, dtype=_m4_basin_hierarchy_np.int64)
-    active = _m4_basin_hierarchy_np.zeros(height.size, bool)
-    current_node = _m4_basin_hierarchy_np.full(height.size, -1, _m4_basin_hierarchy_np.int64)
-    owner = _m4_basin_hierarchy_np.full(height.size, -1, _m4_basin_hierarchy_np.int64)
+    ordered = np.flatnonzero(valid)
+    ordered = ordered[np.argsort(height[ordered], kind="stable")]
+    union_parent = np.arange(height.size, dtype=np.int64)
+    active = np.zeros(height.size, bool)
+    current_node = np.full(height.size, -1, np.int64)
+    owner = np.full(height.size, -1, np.int64)
     parents, births, upper, children, own_cells = [], [], [], [], []
 
     def find(cell):
@@ -168,7 +147,7 @@ def build_basin_hierarchy(source):
                 node = len(parents)
                 parents.append(-1)
                 births.append(float(level))
-                upper.append(_m4_basin_hierarchy_np.inf)
+                upper.append(np.inf)
                 children.append(previous)
                 own_cells.append(cells)
                 for child in previous:
@@ -179,8 +158,8 @@ def build_basin_hierarchy(source):
         start = stop
 
     receiver = _flat_receivers(height, valid, rows, columns)
-    contribution = _m4_basin_hierarchy_np.full(height.size, -1, _m4_basin_hierarchy_np.int64)
-    for first in _m4_basin_hierarchy_np.flatnonzero(valid):
+    contribution = np.full(height.size, -1, np.int64)
+    for first in np.flatnonzero(valid):
         pending = []
         cell = int(first)
         while contribution[cell] < 0:
@@ -193,16 +172,16 @@ def build_basin_hierarchy(source):
         contribution[pending] = contribution[cell]
 
     face_cells = []
-    for cell in _m4_basin_hierarchy_np.flatnonzero(valid):
+    for cell in np.flatnonzero(valid):
         row, column = divmod(int(cell), columns)
         if column + 1 < columns and valid[cell + 1]:
             face_cells.append((cell, cell + 1))
         if row + 1 < rows and valid[cell + columns]:
             face_cells.append((cell, cell + columns))
-    faces = _m4_basin_hierarchy_np.array(face_cells, _m4_basin_hierarchy_np.int64).reshape(-1, 2)
+    faces = np.array(face_cells, np.int64).reshape(-1, 2)
     face_nodes = owner[faces]
-    depths = _m4_basin_hierarchy_np.zeros(len(parents), _m4_basin_hierarchy_np.int64)
-    ancestor = _m4_basin_hierarchy_np.array(parents, _m4_basin_hierarchy_np.int64)
+    depths = np.zeros(len(parents), np.int64)
+    ancestor = np.array(parents, np.int64)
     for node in range(len(parents) - 1, -1, -1):
         if parents[node] >= 0:
             depths[node] = depths[parents[node]] + 1
@@ -224,7 +203,7 @@ def build_basin_hierarchy(source):
         selected = jump[first_nodes] != jump[second_nodes]
         first_nodes[selected] = jump[first_nodes[selected]]
         second_nodes[selected] = jump[second_nodes[selected]]
-    merge_nodes = _m4_basin_hierarchy_np.where(first_nodes == second_nodes, first_nodes, ancestor[first_nodes])
+    merge_nodes = np.where(first_nodes == second_nodes, first_nodes, ancestor[first_nodes])
 
     curve_offsets = [0]
     curve_levels, curve_volumes = [], []
@@ -235,7 +214,7 @@ def build_basin_hierarchy(source):
         child_count = sum(node_count[child] for child in children[node])
         child_sum = sum(subtree_sums[child] for child in children[node])
         count = len(cells) + child_count
-        values = _m4_basin_hierarchy_np.sort(height[cells])
+        values = np.sort(height[cells])
         retained_entries += len(values)
         if retained_entries + len(curve_levels) > MAX_CURVE_ENTRIES:
             raise ValueError("hierarchy hypsometry work/memory budget exceeded")
@@ -245,31 +224,31 @@ def build_basin_hierarchy(source):
         unknown_contact.append(local_unknown or any(unknown_contact[child] for child in children[node]))
         local_open = bool(opened[cells].any())
         open_contact.append(local_open or any(open_contact[child] for child in children[node]))
-        local_open_level = float(height[_m4_basin_hierarchy_np.asarray(cells)[opened[cells]]].min()) if local_open else _m4_basin_hierarchy_np.inf
+        local_open_level = float(height[np.asarray(cells)[opened[cells]]].min()) if local_open else np.inf
         open_levels.append(min([local_open_level] + [open_levels[child] for child in children[node]]))
-        knots = _m4_basin_hierarchy_np.unique(_m4_basin_hierarchy_np.concatenate(([births[node]], values[values >= births[node]],
-                                         [] if _m4_basin_hierarchy_np.isinf(upper[node]) else [upper[node]])))
+        knots = np.unique(np.concatenate(([births[node]], values[values >= births[node]],
+                                         [] if np.isinf(upper[node]) else [upper[node]])))
         knots = knots[knots <= upper[node]]
-        prefix = _m4_basin_hierarchy_np.concatenate(([0.0], _m4_basin_hierarchy_np.cumsum(values, dtype=_m4_basin_hierarchy_np.float64)))
-        counts = _m4_basin_hierarchy_np.searchsorted(values, knots, side="left")
+        prefix = np.concatenate(([0.0], np.cumsum(values, dtype=np.float64)))
+        counts = np.searchsorted(values, knots, side="left")
         volumes = area * (knots * (counts + child_count) - prefix[counts] - child_sum)
         curve_levels.extend(knots)
         curve_volumes.extend(volumes)
         curve_offsets.append(len(curve_levels))
-        stage_capacity.append(_m4_basin_hierarchy_np.inf if _m4_basin_hierarchy_np.isinf(upper[node]) else float(volumes[-1] - volumes[0]))
+        stage_capacity.append(np.inf if np.isinf(upper[node]) else float(volumes[-1] - volumes[0]))
 
     arrays = dict(source_arrays)
     arrays.update({"receiver": receiver, "cell_owner": owner.reshape(bed.shape),
-        "contribution_owner": contribution.reshape(bed.shape), "node_parent": _m4_basin_hierarchy_np.array(parents, _m4_basin_hierarchy_np.int64),
-        "node_birth_m": _m4_basin_hierarchy_np.array(births), "node_upper_m": _m4_basin_hierarchy_np.array(upper),
-        "node_cell_count": _m4_basin_hierarchy_np.array(node_count, _m4_basin_hierarchy_np.int64), "node_unknown_contact": _m4_basin_hierarchy_np.array(unknown_contact, bool),
-        "node_open_boundary": _m4_basin_hierarchy_np.array(open_contact, bool), "node_open_level_m": _m4_basin_hierarchy_np.array(open_levels),
+        "contribution_owner": contribution.reshape(bed.shape), "node_parent": np.array(parents, np.int64),
+        "node_birth_m": np.array(births), "node_upper_m": np.array(upper),
+        "node_cell_count": np.array(node_count, np.int64), "node_unknown_contact": np.array(unknown_contact, bool),
+        "node_open_boundary": np.array(open_contact, bool), "node_open_level_m": np.array(open_levels),
         "face_cells": faces, "face_nodes": face_nodes, "face_merge_node": merge_nodes,
-        "face_level_m": _m4_basin_hierarchy_np.max(height[faces], axis=1),
-        "boundary_cells": _m4_basin_hierarchy_np.flatnonzero(opened), "boundary_level_m": height[opened],
-        "curve_offsets": _m4_basin_hierarchy_np.array(curve_offsets, _m4_basin_hierarchy_np.int64), "curve_level_m": _m4_basin_hierarchy_np.array(curve_levels),
-        "curve_volume_m3": _m4_basin_hierarchy_np.array(curve_volumes), "stage_capacity_m3": _m4_basin_hierarchy_np.array(stage_capacity)})
-    arrays = {key: _m4_basin_hierarchy_readonly(value) for key, value in arrays.items()}
+        "face_level_m": np.max(height[faces], axis=1),
+        "boundary_cells": np.flatnonzero(opened), "boundary_level_m": height[opened],
+        "curve_offsets": np.array(curve_offsets, np.int64), "curve_level_m": np.array(curve_levels),
+        "curve_volume_m3": np.array(curve_volumes), "stage_capacity_m3": np.array(stage_capacity)})
+    arrays = {key: readonly(value) for key, value in arrays.items()}
     metadata = {"schema": "td-basin-hierarchy-v1", "algorithm": "D4-equal-level-batch-lower-star-v1",
         "source_identity_sha256": source["identity_sha256"], "source_metadata": source["metadata"],
         "spacing_m": source["metadata"]["spacing_m"], "origin_m_xz": source["metadata"]["origin_m_xz"],
@@ -283,7 +262,7 @@ def build_basin_hierarchy(source):
 # --- terrain_pipeline/td_basin_hierarchy.py:240 ---
 def basin_volume_at_level(result, node, level_m):
     arrays = result["arrays"]
-    if type(node) is not int or not 0 <= node < len(arrays["node_parent"]) or not _m4_basin_hierarchy_np.isfinite(level_m):
+    if type(node) is not int or not 0 <= node < len(arrays["node_parent"]) or not np.isfinite(level_m):
         raise ValueError("finite level and valid node required")
     if level_m < arrays["node_birth_m"][node] or level_m > arrays["node_upper_m"][node]:
         raise ValueError("level outside connected node stage")
@@ -292,17 +271,17 @@ def basin_volume_at_level(result, node, level_m):
     volumes = arrays["curve_volume_m3"][start:stop]
     if level_m > levels[-1]:
         return float(volumes[-1] + (level_m - levels[-1]) * arrays["node_cell_count"][node] * result["metadata"]["spacing_m"] ** 2)
-    return float(_m4_basin_hierarchy_np.interp(level_m, levels, volumes))
+    return float(np.interp(level_m, levels, volumes))
 
 # --- terrain_pipeline/td_basin_hierarchy.py:254 ---
 def validate_basin_hierarchy(result, *, reconstruct=False):
-    from terrain_pipeline.basin_storage import validate_td_source as _m4_basin_hierarchy_validate_td_source
+    from terrain_pipeline.basin_storage import validate_td_source
     from terrain_pipeline.common_infra import identity as _m4_basin_hierarchy_identity
     arrays, metadata = result["arrays"], result["metadata"]
     source_arrays = {key: arrays[key] for key in ("height_m", "valid_mask", "protected_mask", "open_boundary_mask")}
     source = {"arrays": source_arrays, "metadata": metadata["source_metadata"],
               "identity_sha256": metadata["source_identity_sha256"]}
-    _m4_basin_hierarchy_validate_td_source(source)
+    validate_td_source(source)
     if metadata["schema"] != "td-basin-hierarchy-v1" or result["identity_sha256"] != _m4_basin_hierarchy_identity(arrays, metadata):
         raise ValueError("hierarchy identity/schema mismatch")
     required = {"height_m", "valid_mask", "protected_mask", "open_boundary_mask", "receiver", "cell_owner",
@@ -317,22 +296,22 @@ def validate_basin_hierarchy(result, *, reconstruct=False):
     owner = arrays["cell_owner"].ravel()
     valid = arrays["valid_mask"].ravel()
     receiver = arrays["receiver"]
-    if (parent.dtype != _m4_basin_hierarchy_np.int64 or parent.ndim != 1 or not 1 <= node_count <= valid.sum() * 2 or
-            _m4_basin_hierarchy_np.any((parent != -1) & ((parent <= _m4_basin_hierarchy_np.arange(node_count)) | (parent >= node_count))) or
-            owner.shape != valid.shape or _m4_basin_hierarchy_np.any(owner[~valid] != -1) or
-            _m4_basin_hierarchy_np.any((owner[valid] < 0) | (owner[valid] >= node_count)) or receiver.shape != valid.shape or
-            receiver.dtype != _m4_basin_hierarchy_np.int64 or _m4_basin_hierarchy_np.any((receiver < -1) | (receiver >= valid.size))):
+    if (parent.dtype != np.int64 or parent.ndim != 1 or not 1 <= node_count <= valid.sum() * 2 or
+            np.any((parent != -1) & ((parent <= np.arange(node_count)) | (parent >= node_count))) or
+            owner.shape != valid.shape or np.any(owner[~valid] != -1) or
+            np.any((owner[valid] < 0) | (owner[valid] >= node_count)) or receiver.shape != valid.shape or
+            receiver.dtype != np.int64 or np.any((receiver < -1) | (receiver >= valid.size))):
         raise ValueError("invalid hierarchy ownership/parent/receiver")
     bed = arrays["height_m"].ravel()
     columns = arrays["height_m"].shape[1]
-    selected = _m4_basin_hierarchy_np.flatnonzero(receiver >= 0)
+    selected = np.flatnonzero(receiver >= 0)
     target = receiver[selected]
     distance = abs(selected // columns - target // columns) + abs(selected % columns - target % columns)
-    if _m4_basin_hierarchy_np.any(distance != 1) or not valid[target].all() or _m4_basin_hierarchy_np.any(bed[target] > bed[selected]):
+    if np.any(distance != 1) or not valid[target].all() or np.any(bed[target] > bed[selected]):
         raise ValueError("invalid D4 nonascending receiver")
-    complete = _m4_basin_hierarchy_np.zeros(valid.size, bool)
+    complete = np.zeros(valid.size, bool)
     contribution = arrays["contribution_owner"].ravel()
-    for first in _m4_basin_hierarchy_np.flatnonzero(valid):
+    for first in np.flatnonzero(valid):
         pending = []
         seen = set()
         cell = int(first)
@@ -351,75 +330,75 @@ def validate_basin_hierarchy(result, *, reconstruct=False):
             cell = downstream
         complete[pending] = True
     faces = arrays["face_cells"]
-    if faces.ndim != 2 or faces.shape[1] != 2 or faces.dtype != _m4_basin_hierarchy_np.int64 or _m4_basin_hierarchy_np.any((faces < 0) | (faces >= valid.size)):
+    if faces.ndim != 2 or faces.shape[1] != 2 or faces.dtype != np.int64 or np.any((faces < 0) | (faces >= valid.size)):
         raise ValueError("invalid face indices")
-    if not valid[faces].all() or not _m4_basin_hierarchy_np.array_equal(arrays["face_nodes"], owner[faces]):
+    if not valid[faces].all() or not np.array_equal(arrays["face_nodes"], owner[faces]):
         raise ValueError("invalid face ownership")
     distance = abs(faces[:, 0] // columns - faces[:, 1] // columns) + abs(faces[:, 0] % columns - faces[:, 1] % columns)
-    if _m4_basin_hierarchy_np.any(distance != 1) or not _m4_basin_hierarchy_np.array_equal(arrays["face_level_m"], _m4_basin_hierarchy_np.max(bed[faces], axis=1)):
+    if np.any(distance != 1) or not np.array_equal(arrays["face_level_m"], np.max(bed[faces], axis=1)):
         raise ValueError("invalid D4 face elevations")
     expected_faces = []
     rows = arrays["height_m"].shape[0]
-    for cell in _m4_basin_hierarchy_np.flatnonzero(valid):
+    for cell in np.flatnonzero(valid):
         row, column = divmod(int(cell), columns)
         if column + 1 < columns and valid[cell + 1]:
             expected_faces.append((cell, cell + 1))
         if row + 1 < rows and valid[cell + columns]:
             expected_faces.append((cell, cell + columns))
-    if not _m4_basin_hierarchy_np.array_equal(faces, _m4_basin_hierarchy_np.array(expected_faces, _m4_basin_hierarchy_np.int64).reshape(-1, 2)):
+    if not np.array_equal(faces, np.array(expected_faces, np.int64).reshape(-1, 2)):
         raise ValueError("missing/duplicate D4 faces")
     for key in ("node_birth_m", "node_upper_m", "node_cell_count", "node_unknown_contact", "node_open_boundary",
                 "node_open_level_m", "stage_capacity_m3"):
         if arrays[key].shape != (node_count,):
             raise ValueError("node array shape mismatch")
     births, upper = arrays["node_birth_m"], arrays["node_upper_m"]
-    child = _m4_basin_hierarchy_np.flatnonzero(parent >= 0)
-    if (not _m4_basin_hierarchy_np.isfinite(births).all() or _m4_basin_hierarchy_np.any(_m4_basin_hierarchy_np.isnan(upper)) or _m4_basin_hierarchy_np.any(upper < births) or
-            not _m4_basin_hierarchy_np.array_equal(upper[child], births[parent[child]]) or
-            not _m4_basin_hierarchy_np.isposinf(upper[parent < 0]).all()):
+    child = np.flatnonzero(parent >= 0)
+    if (not np.isfinite(births).all() or np.any(np.isnan(upper)) or np.any(upper < births) or
+            not np.array_equal(upper[child], births[parent[child]]) or
+            not np.isposinf(upper[parent < 0]).all()):
         raise ValueError("invalid parent stage elevation")
-    counts = _m4_basin_hierarchy_np.bincount(owner[valid], minlength=node_count)
+    counts = np.bincount(owner[valid], minlength=node_count)
     for node in range(node_count):
         if parent[node] >= 0:
             counts[parent[node]] += counts[node]
-    if not _m4_basin_hierarchy_np.array_equal(counts, arrays["node_cell_count"]):
+    if not np.array_equal(counts, arrays["node_cell_count"]):
         raise ValueError("subtree cell double counting")
-    if not _m4_basin_hierarchy_np.array_equal(arrays["boundary_cells"], _m4_basin_hierarchy_np.flatnonzero(arrays["open_boundary_mask"].ravel())) or not _m4_basin_hierarchy_np.array_equal(
+    if not np.array_equal(arrays["boundary_cells"], np.flatnonzero(arrays["open_boundary_mask"].ravel())) or not np.array_equal(
             arrays["boundary_level_m"], bed[arrays["boundary_cells"]]):
         raise ValueError("boundary face mismatch")
     offsets = arrays["curve_offsets"]
     levels, volumes = arrays["curve_level_m"], arrays["curve_volume_m3"]
     if (offsets.shape != (node_count + 1,) or offsets[0] != 0 or offsets[-1] != len(levels) or
-            _m4_basin_hierarchy_np.any(_m4_basin_hierarchy_np.diff(offsets) <= 0) or levels.shape != volumes.shape or
-            not _m4_basin_hierarchy_np.isfinite(levels).all() or not _m4_basin_hierarchy_np.isfinite(volumes).all() or _m4_basin_hierarchy_np.any(volumes < -1e-6)):
+            np.any(np.diff(offsets) <= 0) or levels.shape != volumes.shape or
+            not np.isfinite(levels).all() or not np.isfinite(volumes).all() or np.any(volumes < -1e-6)):
         raise ValueError("invalid capacity CSR")
     for node in range(node_count):
         start, stop = offsets[node:node + 2]
-        if (_m4_basin_hierarchy_np.any(_m4_basin_hierarchy_np.diff(levels[start:stop]) <= 0) or _m4_basin_hierarchy_np.any(_m4_basin_hierarchy_np.diff(volumes[start:stop]) < -1e-6) or
+        if (np.any(np.diff(levels[start:stop]) <= 0) or np.any(np.diff(volumes[start:stop]) < -1e-6) or
                 levels[start] != arrays["node_birth_m"][node] or levels[stop - 1] > arrays["node_upper_m"][node]):
             raise ValueError("invalid stage curve")
         capacity = arrays["stage_capacity_m3"][node]
-        if _m4_basin_hierarchy_np.isfinite(upper[node]):
+        if np.isfinite(upper[node]):
             if levels[stop - 1] != upper[node] or capacity != volumes[stop - 1] - volumes[start]:
                 raise ValueError("stage marginal capacity mismatch")
-        elif not _m4_basin_hierarchy_np.isposinf(capacity):
+        elif not np.isposinf(capacity):
             raise ValueError("invalid root capacity sentinel")
     if reconstruct:
         expected = build_basin_hierarchy(source)
         if metadata != expected["metadata"] or set(arrays) != set(expected["arrays"]) or any(
-                not _m4_basin_hierarchy_np.array_equal(value, expected["arrays"][key]) for key, value in arrays.items()):
+                not np.array_equal(value, expected["arrays"][key]) for key, value in arrays.items()):
             raise ValueError("hierarchy arrays differ from exact source reconstruction")
     return True
 
 # --- terrain_pipeline/td_basin_hierarchy.py:369 ---
 def save_basin_hierarchy(path, result):
-    from terrain_pipeline.common_infra import save_bundle as _m4_basin_hierarchy_save_bundle
-    _m4_basin_hierarchy_save_bundle(path, result, validator=lambda bundle: validate_basin_hierarchy(bundle, reconstruct=True))
+    from terrain_pipeline.common_infra import save_bundle
+    save_bundle(path, result, validator=lambda bundle: validate_basin_hierarchy(bundle, reconstruct=True))
 
 # --- terrain_pipeline/td_basin_hierarchy.py:373 ---
 def load_basin_hierarchy(path, *, expected_sha256, expected_identity):
-    from terrain_pipeline.common_infra import load_bundle as _m4_basin_hierarchy_load_bundle
-    result = _m4_basin_hierarchy_load_bundle(path, expected_sha256=expected_sha256, validator=validate_basin_hierarchy)
+    from terrain_pipeline.common_infra import load_bundle
+    result = load_bundle(path, expected_sha256=expected_sha256, validator=validate_basin_hierarchy)
     if result["identity_sha256"] != expected_identity:
         raise ValueError("external hierarchy identity mismatch")
     return result
@@ -447,22 +426,22 @@ def _read_json(path):
 
 # --- terrain_pipeline/td_basin_spill_network.py:35 ---
 def _finite(value):
-    return float(value) if _m4_basin_spill_network_math.isfinite(value) else None
+    return float(value) if math.isfinite(value) else None
 
 # --- terrain_pipeline/td_basin_spill_network.py:39 ---
 def _checked_network(hierarchy, reach_networks, storage, hierarchy_pin, storage_pin, face_sink=None):
-    from terrain_pipeline.td_surface_reaches import _checked_surface_reaches as _m4_basin_spill_network_checked_surface_reaches
-    from terrain_pipeline.td_surface_reaches import _freeze as _m4_basin_spill_network_freeze
+    from terrain_pipeline.td_surface_reaches import _checked_surface_reaches as reaches
+    from terrain_pipeline.td_surface_reaches import _freeze as freeze
     from terrain_pipeline.td_surface_reaches import _hash as _m4_basin_spill_network_hash
-    from terrain_pipeline.td_surface_reaches import _plain as _m4_basin_spill_network_plain
-    from terrain_pipeline.td_surface_reaches import _storage_match as _m4_basin_spill_network_storage_match
+    from terrain_pipeline.td_surface_reaches import _plain as plain
+    from terrain_pipeline.td_surface_reaches import _storage_match as match
     if hierarchy["identity_sha256"] != hierarchy_pin:
         raise ValueError("external hierarchy identity mismatch")
     validate_basin_hierarchy(hierarchy)
     if storage is not None:
         if storage_pin is None or storage["identity_sha256"] != storage_pin:
             raise ValueError("external storage identity mismatch")
-        _m4_basin_spill_network_storage_match(hierarchy, storage)
+        match(hierarchy, storage)
     elif storage_pin is not None:
         raise ValueError("storage pin without storage")
     arrays = hierarchy["arrays"]
@@ -490,7 +469,7 @@ def _checked_network(hierarchy, reach_networks, storage, hierarchy_pin, storage_
         row, column = divmod(cell, columns)
         return [origin[0] + column * spacing, float(bed[cell]), origin[1] + row * spacing]
 
-    spills, incident, rejected = [], {}, _m4_basin_spill_network_Counter()
+    spills, incident, rejected = [], {}, Counter()
     pair_minimum = {}
     for pair in arrays["face_cells"]:
         first, second = map(int, pair)
@@ -498,8 +477,8 @@ def _checked_network(hierarchy, reach_networks, storage, hierarchy_pin, storage_
         if first_owner == second_owner or protected[first] or protected[second] or unknown[first_owner] or unknown[second_owner]:
             continue
         key = tuple(sorted((first_owner, second_owner)))
-        pair_minimum[key] = min(pair_minimum.get(key, _m4_basin_spill_network_math.inf), float(max(bed[first], bed[second])))
-    counts = _m4_basin_spill_network_Counter()
+        pair_minimum[key] = min(pair_minimum.get(key, math.inf), float(max(bed[first], bed[second])))
+    counts = Counter()
     for face, pair in enumerate(arrays["face_cells"]):
         first, second = map(int, pair)
         first_owner, second_owner = int(owners[first]), int(owners[second])
@@ -558,9 +537,9 @@ def _checked_network(hierarchy, reach_networks, storage, hierarchy_pin, storage_
     cases = []
     thresholds = set()
     for network in reach_networks:
-        expected = _m4_basin_spill_network_checked_surface_reaches(hierarchy, threshold_area_m2=network["threshold_area_m2"],
+        expected = reaches(hierarchy, threshold_area_m2=network["threshold_area_m2"],
             expected_hierarchy_identity=hierarchy_pin, storage=storage, expected_storage_identity=storage_pin)
-        if _m4_basin_spill_network_plain(network) != _m4_basin_spill_network_plain(expected):
+        if plain(network) != plain(expected):
             raise ValueError("reach semantic mismatch")
         if network["threshold_area_m2"] in thresholds:
             raise ValueError("duplicate reach threshold")
@@ -598,7 +577,7 @@ def _checked_network(hierarchy, reach_networks, storage, hierarchy_pin, storage_
                         "water_generated": False, "publishable": False},
               "limitations": "All cross-owner faces are potential adjacency, not actual spill outlets or routed channels. Lowest allowed owner-pair faces include ties and are not certified global basin escape saddles. LCA merge birth and physical face sill are distinct. Subtree capacity thresholds are not measured storage and cannot be added across ancestors. Rejected faces retain evidence but are not allowed graph links. No dynamic onset, discharge, channel geometry or new water."}
     result["identity_sha256"] = _m4_basin_spill_network_hash(result)
-    return _m4_basin_spill_network_freeze(result)
+    return freeze(result)
 
 # --- terrain_pipeline/td_basin_spill_network.py:185 ---
 def make_basin_spill_network(hierarchy, *, expected_hierarchy_identity, reach_networks=(),
@@ -607,7 +586,7 @@ def make_basin_spill_network(hierarchy, *, expected_hierarchy_identity, reach_ne
 
 # --- terrain_pipeline/td_basin_spill_network.py:190 ---
 def save_basin_spill_network(result, path):
-    from terrain_pipeline.common_infra import publish_bytes as _m4_basin_spill_network_publish_bytes
+    from terrain_pipeline.common_infra import publish_bytes
     from terrain_pipeline.td_surface_reaches import _hash as _m4_basin_spill_network_hash
     from terrain_pipeline.td_surface_reaches import _plain as _m4_basin_spill_network_plain
     plain = _m4_basin_spill_network_plain(result)
@@ -618,16 +597,16 @@ def save_basin_spill_network(result, path):
     payload = _m4_basin_spill_network_json.dumps(plain, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     if len(payload) > MAX_JSON_BYTES:
         raise ValueError("spill JSON budget exceeded")
-    _m4_basin_spill_network_publish_bytes(path, payload)
+    publish_bytes(path, payload)
 
 # --- terrain_pipeline/td_basin_spill_network.py:202 ---
 def load_basin_spill_network(path, *, expected_sha256, expected_identity, hierarchy,
                             reach_networks=(), storage=None):
-    from terrain_pipeline.common_infra import file_sha256 as _m4_basin_spill_network_file_sha256
-    from terrain_pipeline.td_surface_reaches import _freeze as _m4_basin_spill_network_freeze
+    from terrain_pipeline.common_infra import file_sha256
+    from terrain_pipeline.td_surface_reaches import _freeze as freeze
     from terrain_pipeline.td_surface_reaches import _hash as _m4_basin_spill_network_hash
-    path = _m4_basin_spill_network_Path(path)
-    if path.stat().st_size > MAX_JSON_BYTES or _m4_basin_spill_network_file_sha256(path) != expected_sha256:
+    path = Path(path)
+    if path.stat().st_size > MAX_JSON_BYTES or file_sha256(path) != expected_sha256:
         raise ValueError("external spill hash/budget mismatch")
     checked = _checked_network(hierarchy, reach_networks, storage, hierarchy["identity_sha256"],
         None if storage is None else storage["identity_sha256"])
@@ -652,17 +631,17 @@ def load_basin_spill_network(path, *, expected_sha256, expected_identity, hierar
     if digest != expected_identity or _m4_basin_spill_network_hash(result) != digest:
         raise ValueError("external spill identity mismatch")
     result["identity_sha256"] = digest
-    return _m4_basin_spill_network_freeze(result)
+    return freeze(result)
 
 # --- terrain_pipeline/td_basin_spill_network.py:233 ---
 def save_basin_spill_bundle(directory, hierarchy, *, expected_hierarchy_identity,
                            reach_networks=(), storage=None, expected_storage_identity=None):
-    from terrain_pipeline.common_infra import file_sha256 as _m4_basin_spill_network_file_sha256
-    from terrain_pipeline.common_infra import publish_bytes as _m4_basin_spill_network_publish_bytes
-    from terrain_pipeline.td_surface_reaches import _freeze as _m4_basin_spill_network_freeze
+    from terrain_pipeline.common_infra import file_sha256
+    from terrain_pipeline.common_infra import publish_bytes
+    from terrain_pipeline.td_surface_reaches import _freeze as freeze
     from terrain_pipeline.td_surface_reaches import _hash as _m4_basin_spill_network_hash
-    from terrain_pipeline.td_surface_reaches import _plain as _m4_basin_spill_network_plain
-    directory = _m4_basin_spill_network_Path(directory)
+    from terrain_pipeline.td_surface_reaches import _plain as plain
+    directory = Path(directory)
     chunks, pending = [], []
 
     def flush():
@@ -670,8 +649,8 @@ def save_basin_spill_bundle(directory, hierarchy, *, expected_hierarchy_identity
             return
         name = f"faces-{len(chunks):04d}.json"
         payload = _m4_basin_spill_network_json.dumps(pending, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
-        _m4_basin_spill_network_publish_bytes(directory / name, payload)
-        chunks.append({"file": name, "expected_sha256": _m4_basin_spill_network_file_sha256(directory / name),
+        publish_bytes(directory / name, payload)
+        chunks.append({"file": name, "expected_sha256": file_sha256(directory / name),
                        "identity_sha256": _m4_basin_spill_network_hash(pending), "face_count": len(pending), "bytes": len(payload)})
         pending.clear()
 
@@ -680,7 +659,7 @@ def save_basin_spill_bundle(directory, hierarchy, *, expected_hierarchy_identity
         if len(pending) == 2048:
             flush()
 
-    metadata = _m4_basin_spill_network_plain(_checked_network(hierarchy, reach_networks, storage, expected_hierarchy_identity,
+    metadata = plain(_checked_network(hierarchy, reach_networks, storage, expected_hierarchy_identity,
         expected_storage_identity, face_sink=sink))
     flush()
     metadata.pop("identity_sha256")
@@ -689,18 +668,18 @@ def save_basin_spill_bundle(directory, hierarchy, *, expected_hierarchy_identity
     metadata["face_chunks"] = chunks
     metadata["contribution_leaf_graph"] = _leaf_graph(hierarchy, storage)
     metadata["identity_sha256"] = _m4_basin_spill_network_hash(metadata)
-    _m4_basin_spill_network_publish_bytes(directory / "bundle.json", _m4_basin_spill_network_json.dumps(metadata, sort_keys=True, separators=(",", ":"), allow_nan=False).encode())
-    return _m4_basin_spill_network_freeze(metadata)
+    publish_bytes(directory / "bundle.json", _m4_basin_spill_network_json.dumps(metadata, sort_keys=True, separators=(",", ":"), allow_nan=False).encode())
+    return freeze(metadata)
 
 # --- terrain_pipeline/td_basin_spill_network.py:266 ---
 def load_basin_spill_bundle(path, *, expected_sha256, expected_identity, hierarchy,
                            reach_networks=(), storage=None):
-    from terrain_pipeline.common_infra import file_sha256 as _m4_basin_spill_network_file_sha256
-    from terrain_pipeline.td_surface_reaches import _freeze as _m4_basin_spill_network_freeze
+    from terrain_pipeline.common_infra import file_sha256
+    from terrain_pipeline.td_surface_reaches import _freeze as freeze
     from terrain_pipeline.td_surface_reaches import _hash as _m4_basin_spill_network_hash
-    from terrain_pipeline.td_surface_reaches import _plain as _m4_basin_spill_network_plain
-    path = _m4_basin_spill_network_Path(path)
-    if path.stat().st_size > 16 * 1024 * 1024 or _m4_basin_spill_network_file_sha256(path) != expected_sha256:
+    from terrain_pipeline.td_surface_reaches import _plain as plain
+    path = Path(path)
+    if path.stat().st_size > 16 * 1024 * 1024 or file_sha256(path) != expected_sha256:
         raise ValueError("external spill bundle pin/budget mismatch")
     metadata = _read_json(path)
     digest = metadata.pop("identity_sha256")
@@ -731,7 +710,7 @@ def load_basin_spill_bundle(path, *, expected_sha256, expected_identity, hierarc
         if pin["file"] != f"faces-{cursor:04d}.json" or pin["face_count"] != len(pending):
             raise ValueError("face chunk order/count mismatch")
         chunk_path = path.parent / pin["file"]
-        if chunk_path.stat().st_size != pin["bytes"] or pin["bytes"] > 4 * 1024 * 1024 or _m4_basin_spill_network_file_sha256(chunk_path) != pin["expected_sha256"]:
+        if chunk_path.stat().st_size != pin["bytes"] or pin["bytes"] > 4 * 1024 * 1024 or file_sha256(chunk_path) != pin["expected_sha256"]:
             raise ValueError("external face chunk pin/budget mismatch")
         payload = _read_json(chunk_path)
         if _m4_basin_spill_network_hash(payload) != pin["identity_sha256"] or payload != pending:
@@ -744,7 +723,7 @@ def load_basin_spill_bundle(path, *, expected_sha256, expected_identity, hierarc
         if len(pending) == 2048:
             check_chunk()
 
-    expected = _m4_basin_spill_network_plain(_checked_network(hierarchy, reach_networks, storage,
+    expected = plain(_checked_network(hierarchy, reach_networks, storage,
         metadata["hierarchy_identity_sha256"], metadata["storage_identity_sha256"], face_sink=sink))
     check_chunk()
     if cursor != len(chunks):
@@ -757,7 +736,7 @@ def load_basin_spill_bundle(path, *, expected_sha256, expected_identity, hierarc
     if expected != metadata:
         raise ValueError("bundle metadata semantics mismatch")
     metadata["identity_sha256"] = digest
-    return _m4_basin_spill_network_freeze(metadata)
+    return freeze(metadata)
 
 # --- terrain_pipeline/td_basin_spill_network.py:329 ---
 def _leaf_graph(hierarchy, storage):
@@ -772,8 +751,8 @@ def _leaf_graph(hierarchy, storage):
     spacing = hierarchy["metadata"]["spacing_m"]
     origin = hierarchy["metadata"]["origin_m_xz"]
     valid = arrays["valid_mask"].ravel()
-    for node in _m4_basin_spill_network_np.unique(leaf[valid]):
-        cells = _m4_basin_spill_network_np.flatnonzero(valid & (leaf == node))
+    for node in np.unique(leaf[valid]):
+        cells = np.flatnonzero(valid & (leaf == node))
         terminals = cells[arrays["receiver"][cells] < 0]
         if len(terminals) != 1:
             raise ValueError("catchment requires unique receiver terminal")
@@ -842,14 +821,14 @@ def _sha256(value, name):
 
 # --- terrain_pipeline/td_basin_breach.py:26 ---
 def _path_ids(path_cell_ids, shape, max_path_cells):
-    path = _m4_basin_breach_np.asarray(path_cell_ids)
+    path = np.asarray(path_cell_ids)
     if path.ndim != 1 or path.dtype.kind not in "iu" or not 3 <= path.size <= max_path_cells:
         raise ValueError("path must be a bounded integer sequence with two anchors and an interior")
-    if _m4_basin_breach_np.any(path < 0) or _m4_basin_breach_np.any(path >= _m4_basin_breach_math.prod(shape)) or _m4_basin_breach_np.unique(path).size != path.size:
+    if np.any(path < 0) or np.any(path >= math.prod(shape)) or np.unique(path).size != path.size:
         raise ValueError("path cells must be unique and inside domain")
-    path = path.astype(_m4_basin_breach_np.int64)
-    rows, columns = _m4_basin_breach_np.divmod(path, shape[1])
-    if _m4_basin_breach_np.any(_m4_basin_breach_np.abs(_m4_basin_breach_np.diff(rows)) + _m4_basin_breach_np.abs(_m4_basin_breach_np.diff(columns)) != 1):
+    path = path.astype(np.int64)
+    rows, columns = np.divmod(path, shape[1])
+    if np.any(np.abs(np.diff(rows)) + np.abs(np.diff(columns)) != 1):
         raise ValueError("path must use explicit D4 faces")
     return path
 
@@ -858,30 +837,30 @@ def saddle_path_face_identity(height_m, path_cell_ids, *, source_identity_sha256
     """Identity of ordered directed D4 faces, tied to the caller's frozen topology."""
     from terrain_pipeline.geology import _json as _m4_basin_breach_json
     from terrain_pipeline.geology import _material_shape as _m4_basin_breach_shape
-    height = _m4_basin_breach_np.asarray(height_m, _m4_basin_breach_np.float64)
+    height = np.asarray(height_m, np.float64)
     shape = _m4_basin_breach_shape(height.shape)
     topology = _sha256(topology_identity_sha256, "topology_identity_sha256")
     source = _sha256(source_identity_sha256, "source_identity_sha256")
     path = _path_ids(path_cell_ids, shape, 64)
     record = {"shape": list(shape), "topology_identity_sha256": topology,
               "source_identity_sha256": source,
-              "original_path_bed_m": [float(value) if _m4_basin_breach_math.isfinite(value) else None for value in height.ravel()[path]],
-              "directed_faces": _m4_basin_breach_np.column_stack((path[:-1], path[1:])).tolist()}
-    return _m4_basin_breach_hashlib.sha256(_m4_basin_breach_json(record).encode("utf-8")).hexdigest()
+              "original_path_bed_m": [float(value) if math.isfinite(value) else None for value in height.ravel()[path]],
+              "directed_faces": np.column_stack((path[:-1], path[1:])).tolist()}
+    return hashlib.sha256(_m4_basin_breach_json(record).encode("utf-8")).hexdigest()
 
 # --- terrain_pipeline/td_basin_breach.py:53 ---
 def _parameters(parameters):
-    from terrain_pipeline.geology import _material_positive as _m4_basin_breach_positive
+    from terrain_pipeline.geology import _material_positive as positive
     supplied = {} if parameters is None else dict(parameters)
     if set(supplied) - set(DEFAULT_PARAMETERS):
         raise ValueError("unknown saddle breach parameter")
     config = {**DEFAULT_PARAMETERS, **supplied}
     for name in ("erosion_scale_m", "transport_ratio"):
-        config[name] = _m4_basin_breach_positive(config[name], name, allow_zero=True)
+        config[name] = positive(config[name], name, allow_zero=True)
     for name in ("reference_volume_m3", "reference_duration_s"):
-        config[name] = _m4_basin_breach_positive(config[name], name)
+        config[name] = positive(config[name], name)
     maximum = config["max_path_cells"]
-    if not isinstance(maximum, (int, _m4_basin_breach_np.integer)) or isinstance(maximum, (bool, _m4_basin_breach_np.bool_)) or not 3 <= maximum <= 64:
+    if not isinstance(maximum, (int, np.integer)) or isinstance(maximum, (bool, np.bool_)) or not 3 <= maximum <= 64:
         raise ValueError("path work budget must be 3..64 cells")
     for name in ("erosion_scale_m", "reference_volume_m3", "reference_duration_s", "transport_ratio"):
         if config[name] != DEFAULT_PARAMETERS[name]:
@@ -891,37 +870,37 @@ def _parameters(parameters):
 
 # --- terrain_pipeline/td_basin_breach.py:72 ---
 def _path_values(values, shape, path, name):
-    values = _m4_basin_breach_np.asarray(values)
+    values = np.asarray(values)
     if values.dtype.kind not in "fiu":
         raise ValueError(name + " must be numeric")
-    if values.shape == shape or values.shape == (_m4_basin_breach_math.prod(shape),):
-        result = values.ravel()[path].astype(_m4_basin_breach_np.float64)
+    if values.shape == shape or values.shape == (math.prod(shape),):
+        result = values.ravel()[path].astype(np.float64)
     elif values.shape == path.shape:
-        result = values.astype(_m4_basin_breach_np.float64)
+        result = values.astype(np.float64)
     else:
         raise ValueError(name + " must match path or domain")
-    if not _m4_basin_breach_np.isfinite(result).all() or _m4_basin_breach_np.any(result < 0):
+    if not np.isfinite(result).all() or np.any(result < 0):
         raise ValueError(name + " must be finite nonnegative")
     return result
 
 # --- terrain_pipeline/td_basin_breach.py:87 ---
 def _hydro_evidence(evidence, hydro_identity, path, shape):
-    from terrain_pipeline.geology import _material_positive as _m4_basin_breach_positive
+    from terrain_pipeline.geology import _material_positive as positive
     if evidence is None:
         return None
     required = {"hydro_identity_sha256", "face_cell_ids", "outward_volume_m3", "positive_outflow_steps", "dt_s"}
     if not isinstance(evidence, dict) or set(evidence) != required or evidence["hydro_identity_sha256"] != hydro_identity:
         raise ValueError("invalid hydro face evidence identity/fields")
-    face = _m4_basin_breach_np.asarray(evidence["face_cell_ids"])
-    if face.shape != (2,) or face.dtype.kind not in "iu" or not any(_m4_basin_breach_np.array_equal(face, path[index:index + 2]) for index in range(path.size - 1)):
+    face = np.asarray(evidence["face_cell_ids"])
+    if face.shape != (2,) or face.dtype.kind not in "iu" or not any(np.array_equal(face, path[index:index + 2]) for index in range(path.size - 1)):
         raise ValueError("outward saddle face must be an ordered path D4 face")
     steps = evidence["positive_outflow_steps"]
-    if not isinstance(steps, (int, _m4_basin_breach_np.integer)) or isinstance(steps, (bool, _m4_basin_breach_np.bool_)) or steps < 0:
+    if not isinstance(steps, (int, np.integer)) or isinstance(steps, (bool, np.bool_)) or steps < 0:
         raise ValueError("invalid positive outward-flow step count")
-    volume = _m4_basin_breach_positive(evidence["outward_volume_m3"], "outward_volume_m3", allow_zero=True)
-    dt = _m4_basin_breach_positive(evidence["dt_s"], "dt_s")
+    volume = positive(evidence["outward_volume_m3"], "outward_volume_m3", allow_zero=True)
+    dt = positive(evidence["dt_s"], "dt_s")
     duration = int(steps) * dt
-    if not _m4_basin_breach_math.isfinite(duration):
+    if not math.isfinite(duration):
         raise ValueError("face wet duration overflow")
     return {**evidence, "face_cell_ids": list(map(int, face)), "outward_volume_m3": volume,
             "positive_outflow_steps": int(steps), "dt_s": dt, "wet_duration_s": duration}
@@ -934,20 +913,20 @@ def _anchor_evidence(evidence, height, valid, protected, path, topology_identity
     if not isinstance(evidence, dict) or set(evidence) != required or evidence["topology_identity_sha256"] != topology_identity:
         raise ValueError("invalid downstream anchor evidence")
     for name in ("source_basin_id", "destination_basin_id"):
-        if not isinstance(evidence[name], (int, _m4_basin_breach_np.integer)) or isinstance(evidence[name], (bool, _m4_basin_breach_np.bool_)) or evidence[name] < 0:
+        if not isinstance(evidence[name], (int, np.integer)) or isinstance(evidence[name], (bool, np.bool_)) or evidence[name] < 0:
             raise ValueError("invalid anchor basin id")
     if type(evidence["engineering_open_boundary"]) is not bool:
         raise ValueError("engineering boundary evidence must be boolean")
-    tail = _m4_basin_breach_np.asarray(evidence["tail_cell_ids"])
+    tail = np.asarray(evidence["tail_cell_ids"])
     if tail.ndim != 1 or tail.dtype.kind not in "iu" or not 1 <= tail.size <= 64:
         raise ValueError("anchor tail must be a bounded integer sequence")
-    tail = tail.astype(_m4_basin_breach_np.int64)
-    if tail[0] != path[-1] or _m4_basin_breach_np.any(tail < 0) or _m4_basin_breach_np.any(tail >= height.size) or _m4_basin_breach_np.unique(tail).size != tail.size or _m4_basin_breach_np.intersect1d(tail[1:], path[:-1]).size:
+    tail = tail.astype(np.int64)
+    if tail[0] != path[-1] or np.any(tail < 0) or np.any(tail >= height.size) or np.unique(tail).size != tail.size or np.intersect1d(tail[1:], path[:-1]).size:
         raise ValueError("anchor tail loops back or lies outside domain")
-    rows, cols = _m4_basin_breach_np.divmod(tail, height.shape[1])
-    if _m4_basin_breach_np.any(_m4_basin_breach_np.abs(_m4_basin_breach_np.diff(rows)) + _m4_basin_breach_np.abs(_m4_basin_breach_np.diff(cols)) != 1):
+    rows, cols = np.divmod(tail, height.shape[1])
+    if np.any(np.abs(np.diff(rows)) + np.abs(np.diff(cols)) != 1):
         raise ValueError("anchor tail must use D4 faces")
-    if _m4_basin_breach_np.any(~valid.ravel()[tail]) or _m4_basin_breach_np.any(protected.ravel()[tail]) or _m4_basin_breach_np.any(_m4_basin_breach_np.diff(height.ravel()[tail]) > 0):
+    if np.any(~valid.ravel()[tail]) or np.any(protected.ravel()[tail]) or np.any(np.diff(height.ravel()[tail]) > 0):
         raise ValueError("anchor tail crosses unknown/protection or climbs original bed")
     if not height.ravel()[path[-1]] < height.ravel()[path[0]]:
         raise ValueError("downstream anchor must be lower than start")
@@ -975,20 +954,20 @@ def generate_saddle_breach(height_m, valid_mask, *, spacing_m, materials,
     any later sediment transfer require rebuilt topology and separate accounting.
     """
     from terrain_pipeline.geology import _material_bundle as _m4_basin_breach_bundle
-    from terrain_pipeline.geology import _mask as _m4_basin_breach_mask
-    from terrain_pipeline.geology import _material_positive as _m4_basin_breach_positive
+    from terrain_pipeline.geology import _mask as mask
+    from terrain_pipeline.geology import _material_positive as positive
     from terrain_pipeline.geology import _material_shape as _m4_basin_breach_shape
     from terrain_pipeline.geology import _validate_cold_material as _m4_basin_breach_validate_cold_material
-    height = _m4_basin_breach_np.asarray(height_m)
+    height = np.asarray(height_m)
     shape = _m4_basin_breach_shape(height.shape)
     if height.dtype.kind not in "fiu":
         raise ValueError("height must be numeric")
-    height = height.astype(_m4_basin_breach_np.float64)
-    valid = _m4_basin_breach_mask(valid_mask, shape, "valid_mask")
-    if valid_mask is None or not _m4_basin_breach_np.isfinite(height[valid]).all() or _m4_basin_breach_np.isinf(height).any():
+    height = height.astype(np.float64)
+    valid = mask(valid_mask, shape, "valid_mask")
+    if valid_mask is None or not np.isfinite(height[valid]).all() or np.isinf(height).any():
         raise ValueError("valid height must be finite")
-    spacing = _m4_basin_breach_positive(spacing_m, "spacing_m")
-    if not _m4_basin_breach_math.isfinite(spacing ** 2) or spacing ** 2 == 0:
+    spacing = positive(spacing_m, "spacing_m")
+    if not math.isfinite(spacing ** 2) or spacing ** 2 == 0:
         raise ValueError("cell area outside numerical budget")
     config = _parameters(parameters)
     path = _path_ids(path_cell_ids, shape, config["max_path_cells"])
@@ -999,10 +978,10 @@ def generate_saddle_breach(height_m, valid_mask, *, spacing_m, materials,
                                                topology_identity_sha256=topology_identity)
     if _sha256(path_face_identity, "path_face_identity") != expected_faces:
         raise ValueError("path face identity does not match ordered topology-bound D4 faces")
-    target = _m4_basin_breach_np.asarray(target_bed_m)
-    if target.shape != path.shape or target.dtype.kind not in "fiu" or not _m4_basin_breach_np.isfinite(target).all():
+    target = np.asarray(target_bed_m)
+    if target.shape != path.shape or target.dtype.kind not in "fiu" or not np.isfinite(target).all():
         raise ValueError("target_bed_m must contain a finite bed for each path cell")
-    target = target.astype(_m4_basin_breach_np.float64)
+    target = target.astype(np.float64)
     volume = _path_values(routed_volume_m3, shape, path, "routed_volume_m3")
     duration = _path_values(wet_duration_s, shape, path, "wet_duration_s")
     _m4_basin_breach_validate_cold_material(materials)
@@ -1012,56 +991,56 @@ def generate_saddle_breach(height_m, valid_mask, *, spacing_m, materials,
     original = height.ravel()[path]
     thickness = material["erodible_thickness_m"].ravel()[path]
     requested = original - target
-    slope = _m4_basin_breach_np.zeros(path.size)
+    slope = np.zeros(path.size)
     slope[:-1] = (target[:-1] - target[1:]) / spacing
-    potential = _m4_basin_breach_np.zeros(path.size)
+    potential = np.zeros(path.size)
     reasons = []
     hydro_evidence = _hydro_evidence(hydro_face_evidence, hydro_identity, path, shape)
     anchor_evidence = _anchor_evidence(downstream_anchor_evidence, height, valid,
                                        material["protected_mask"], path, topology_identity)
     if hydro_evidence is None:
         reasons.append("missing_actual_saddle_face_flux_evidence")
-    elif _m4_basin_breach_np.any(volume != hydro_evidence["outward_volume_m3"]) or _m4_basin_breach_np.any(duration != hydro_evidence["wet_duration_s"]):
+    elif np.any(volume != hydro_evidence["outward_volume_m3"]) or np.any(duration != hydro_evidence["wet_duration_s"]):
         raise ValueError("path exposure must equal outward saddle-face integrated quantity")
     if anchor_evidence is None:
         reasons.append("missing_legal_downstream_anchor_evidence")
-    if _m4_basin_breach_np.any(~valid.ravel()[path]):
+    if np.any(~valid.ravel()[path]):
         reasons.append("unknown_path_cell")
-    if _m4_basin_breach_np.any(material["protected_mask"].ravel()[path]):
+    if np.any(material["protected_mask"].ravel()[path]):
         reasons.append("protected_path_cell")
-    if not _m4_basin_breach_np.isfinite(original).all():
+    if not np.isfinite(original).all():
         reasons.append("unknown_original_bed")
-    if _m4_basin_breach_np.any(_m4_basin_breach_np.diff(target) >= 0):
+    if np.any(np.diff(target) >= 0):
         reasons.append("target_not_strictly_downhill")
-    if _m4_basin_breach_np.any(slope[:-1] < 1e-6):
+    if np.any(slope[:-1] < 1e-6):
         reasons.append("target_slope_below_minimum")
-    if not _m4_basin_breach_np.allclose(target, _m4_basin_breach_np.linspace(target[0], target[-1], path.size), rtol=0, atol=1e-8):
+    if not np.allclose(target, np.linspace(target[0], target[-1], path.size), rtol=0, atol=1e-8):
         reasons.append("target_not_anchor_linear_interpolation")
     if target[0] != original[0] or target[-1] != original[-1]:
         reasons.append("endpoint_anchor_changed")
-    if _m4_basin_breach_np.any(requested < 0):
+    if np.any(requested < 0):
         reasons.append("target_requires_unsourced_fill")
-    if not _m4_basin_breach_np.any(requested[1:-1] > 0):
+    if not np.any(requested[1:-1] > 0):
         reasons.append("no_saddle_cut_requested")
-    if _m4_basin_breach_np.any(requested > thickness + 1e-8):
+    if np.any(requested > thickness + 1e-8):
         reasons.append("insufficient_erodible_thickness")
-    with _m4_basin_breach_np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
         potential[:-1] = (config["erosion_scale_m"] * material["erodibility"].ravel()[path[:-1]]
                           * material["weak_path_preference"].ravel()[path[:-1]]
-                          * _m4_basin_breach_np.log1p(volume[:-1] / config["reference_volume_m3"])
-                          * (-_m4_basin_breach_np.expm1(-duration[:-1] / config["reference_duration_s"]))
-                          * _m4_basin_breach_np.sqrt(_m4_basin_breach_np.maximum(slope[:-1], 0)))
-    if not _m4_basin_breach_np.isfinite(potential).all():
+                          * np.log1p(volume[:-1] / config["reference_volume_m3"])
+                          * (-np.expm1(-duration[:-1] / config["reference_duration_s"]))
+                          * np.sqrt(np.maximum(slope[:-1], 0)))
+    if not np.isfinite(potential).all():
         raise ValueError("path potential exceeds numerical budget")
     needs_cut = requested > 0
-    if _m4_basin_breach_np.any(needs_cut & ((volume <= 0) | (duration <= 0))):
+    if np.any(needs_cut & ((volume <= 0) | (duration <= 0))):
         reasons.append("no_water_or_duration_at_cut")
-    if _m4_basin_breach_np.any(needs_cut & (requested > potential + 1e-8)):
+    if np.any(needs_cut & (requested > potential + 1e-8)):
         reasons.append("insufficient_water_material_potential")
-    if _m4_basin_breach_np.any(volume <= 0) or _m4_basin_breach_np.any(duration <= 0):
+    if np.any(volume <= 0) or np.any(duration <= 0):
         reasons.append("zero_saddle_exposure")
     accepted = not reasons
-    erosion = _m4_basin_breach_np.zeros(shape)
+    erosion = np.zeros(shape)
     if accepted:
         erosion.ravel()[path] = requested
     area = spacing ** 2
@@ -1069,25 +1048,25 @@ def generate_saddle_breach(height_m, valid_mask, *, spacing_m, materials,
     material_config = materials["metadata"]["parameters"]
     source_solid = source_geometry * (1 - material_config["source_porosity"])
     source_mass = source_solid * material_config["solid_density_kg_m3"]
-    if not _m4_basin_breach_np.isfinite(source_mass).all():
+    if not np.isfinite(source_mass).all():
         raise ValueError("path source mass exceeds numerical budget")
-    stored_solid = _m4_basin_breach_np.zeros(shape)
-    stored_solid.ravel()[path[-1]] = float(_m4_basin_breach_np.sum(source_solid))
+    stored_solid = np.zeros(shape)
+    stored_solid.ravel()[path[-1]] = float(np.sum(source_solid))
     arrays = {"original_height_m": height, "height_m": height - erosion, "valid_mask": valid,
               "protected_mask": material["protected_mask"], "path_cell_ids": path,
               "path_target_bed_m": target, "path_routed_volume_m3": volume,
               "path_wet_duration_s": duration, "path_potential_depth_m": potential,
               "path_erodible_thickness_m": thickness,
-              "path_required_depth_m": _m4_basin_breach_np.where(_m4_basin_breach_np.isfinite(requested), requested, 0.0), "erosion_depth_m": erosion,
+              "path_required_depth_m": np.where(np.isfinite(requested), requested, 0.0), "erosion_depth_m": erosion,
               "height_delta_m": -erosion, "source_geometry_m3": source_geometry,
               "source_solid_m3": source_solid, "source_mass_kg": source_mass,
-              "stored_solid_m3": stored_solid, "transported_solid_m3": _m4_basin_breach_np.zeros(shape),
-              "exported_solid_m3": _m4_basin_breach_np.zeros(shape), "deposited_solid_m3": _m4_basin_breach_np.zeros(shape),
-              "deposit_geometry_m3": _m4_basin_breach_np.zeros(shape)}
-    ledger = {name: float(_m4_basin_breach_np.sum(arrays[name])) for name in (
+              "stored_solid_m3": stored_solid, "transported_solid_m3": np.zeros(shape),
+              "exported_solid_m3": np.zeros(shape), "deposited_solid_m3": np.zeros(shape),
+              "deposit_geometry_m3": np.zeros(shape)}
+    ledger = {name: float(np.sum(arrays[name])) for name in (
         "source_geometry_m3", "source_solid_m3", "source_mass_kg", "stored_solid_m3",
         "transported_solid_m3", "exported_solid_m3", "deposited_solid_m3", "deposit_geometry_m3")}
-    if not all(_m4_basin_breach_math.isfinite(value) for value in ledger.values()):
+    if not all(math.isfinite(value) for value in ledger.values()):
         raise ValueError("total path source exceeds numerical budget")
     ledger["solid_residual_m3"] = 0.0
     metadata = {"algorithm": ALGORITHM, "format_version": 1, "shape": list(shape), "spacing_m": spacing,
@@ -1112,9 +1091,9 @@ def generate_saddle_breach(height_m, valid_mask, *, spacing_m, materials,
 # --- terrain_pipeline/td_basin_breach.py:286 ---
 def validate_saddle_breach(bundle):
     from terrain_pipeline.geology import _material_check_identity as _m4_basin_breach_check_identity
-    from terrain_pipeline.geology import _mask as _m4_basin_breach_mask
-    from terrain_pipeline.geology import _parameters as _m4_basin_breach_material_parameters
-    from terrain_pipeline.geology import _material_positive as _m4_basin_breach_positive
+    from terrain_pipeline.geology import _mask as mask
+    from terrain_pipeline.geology import _parameters as parameters
+    from terrain_pipeline.geology import _material_positive as positive
     from terrain_pipeline.geology import _material_shape as _m4_basin_breach_shape
     _m4_basin_breach_check_identity(bundle)
     arrays = bundle["arrays"]
@@ -1128,42 +1107,42 @@ def validate_saddle_breach(bundle):
         raise ValueError("saved path face identity mismatch")
     for name in ("source_identity_sha256", "hydro_identity_sha256", "material_identity_sha256"):
         _sha256(metadata[name], name)
-    valid = _m4_basin_breach_mask(arrays["valid_mask"], shape, "valid_mask")
-    protected = _m4_basin_breach_mask(arrays["protected_mask"], shape, "protected_mask")
-    spacing = _m4_basin_breach_positive(metadata["spacing_m"], "spacing_m")
+    valid = mask(arrays["valid_mask"], shape, "valid_mask")
+    protected = mask(arrays["protected_mask"], shape, "protected_mask")
+    spacing = positive(metadata["spacing_m"], "spacing_m")
     for name, values in arrays.items():
         expected_shape = path.shape if name.startswith("path_") else shape
         if values.shape != expected_shape:
             raise ValueError("saved saddle array shape mismatch")
         if name != "path_cell_ids" and values.dtype.kind != "b":
-            if values.dtype != _m4_basin_breach_np.dtype("float64") or _m4_basin_breach_np.isinf(values).any():
+            if values.dtype != np.dtype("float64") or np.isinf(values).any():
                 raise ValueError("invalid saved saddle array dtype/value")
-            if name not in ("original_height_m", "height_m") and not _m4_basin_breach_np.isfinite(values).all():
+            if name not in ("original_height_m", "height_m") and not np.isfinite(values).all():
                 raise ValueError("nonfinite saved saddle ledger")
     erosion = arrays["erosion_depth_m"]
-    if _m4_basin_breach_np.any(erosion < 0) or _m4_basin_breach_np.any(erosion[protected | ~valid] != 0):
+    if np.any(erosion < 0) or np.any(erosion[protected | ~valid] != 0):
         raise ValueError("invalid saddle erosion")
-    outside = _m4_basin_breach_np.ones(_m4_basin_breach_math.prod(shape), bool)
+    outside = np.ones(math.prod(shape), bool)
     outside[path] = False
-    if _m4_basin_breach_np.any(erosion.ravel()[outside] != 0):
+    if np.any(erosion.ravel()[outside] != 0):
         raise ValueError("saddle change outside explicit path")
     def check(actual, expected):
-        if not _m4_basin_breach_np.allclose(actual, expected, rtol=1e-12, atol=1e-9, equal_nan=True):
+        if not np.allclose(actual, expected, rtol=1e-12, atol=1e-9, equal_nan=True):
             raise ValueError("saved saddle geometry/ledger mismatch")
     if metadata["status"] == "rejected":
-        if not metadata["rejection_reasons"] or _m4_basin_breach_np.any(erosion != 0):
+        if not metadata["rejection_reasons"] or np.any(erosion != 0):
             raise ValueError("rejected saddle must preserve entire baseline")
     elif metadata["status"] == "candidate":
         target = arrays["path_target_bed_m"]
         original = arrays["original_height_m"].ravel()[path]
-        if metadata["rejection_reasons"] or _m4_basin_breach_np.any(~valid.ravel()[path]) or _m4_basin_breach_np.any(protected.ravel()[path]) or _m4_basin_breach_np.any(_m4_basin_breach_np.diff(target) >= 0):
+        if metadata["rejection_reasons"] or np.any(~valid.ravel()[path]) or np.any(protected.ravel()[path]) or np.any(np.diff(target) >= 0):
             raise ValueError("invalid accepted saddle path")
         if target[0] != original[0] or target[-1] != original[-1]:
             raise ValueError("saved saddle anchor changed")
         check(erosion.ravel()[path], original - target)
-        if _m4_basin_breach_np.any(erosion.ravel()[path] > arrays["path_erodible_thickness_m"] + 1e-8) or _m4_basin_breach_np.any(erosion.ravel()[path] > arrays["path_potential_depth_m"] + 1e-8):
+        if np.any(erosion.ravel()[path] > arrays["path_erodible_thickness_m"] + 1e-8) or np.any(erosion.ravel()[path] > arrays["path_potential_depth_m"] + 1e-8):
             raise ValueError("saved saddle exceeds thickness or water potential")
-        if not _m4_basin_breach_np.allclose(target, _m4_basin_breach_np.linspace(target[0], target[-1], path.size), rtol=0, atol=1e-8) or _m4_basin_breach_np.any((target[:-1] - target[1:]) / spacing < 1e-6):
+        if not np.allclose(target, np.linspace(target[0], target[-1], path.size), rtol=0, atol=1e-8) or np.any((target[:-1] - target[1:]) / spacing < 1e-6):
             raise ValueError("saved target is not legal straight downhill profile")
         if metadata["hydro_face_evidence"] is None or metadata["downstream_anchor_evidence"] is None:
             raise ValueError("saved candidate lacks water/anchor evidence")
@@ -1178,17 +1157,17 @@ def validate_saddle_breach(bundle):
     check(arrays["height_delta_m"], -erosion)
     check(arrays["height_m"], arrays["original_height_m"] - erosion)
     check(arrays["source_geometry_m3"], spacing ** 2 * erosion)
-    material = _m4_basin_breach_material_parameters(metadata["material_parameters"])
+    material = parameters(metadata["material_parameters"])
     check(arrays["source_solid_m3"], arrays["source_geometry_m3"] * (1 - material["source_porosity"]))
     check(arrays["source_mass_kg"], arrays["source_solid_m3"] * material["solid_density_kg_m3"])
-    expected_stored = _m4_basin_breach_np.zeros(shape)
-    expected_stored.ravel()[path[-1]] = float(_m4_basin_breach_np.sum(arrays["source_solid_m3"]))
+    expected_stored = np.zeros(shape)
+    expected_stored.ravel()[path[-1]] = float(np.sum(arrays["source_solid_m3"]))
     check(arrays["stored_solid_m3"], expected_stored)
     for name in ("transported_solid_m3", "exported_solid_m3", "deposited_solid_m3", "deposit_geometry_m3"):
-        if _m4_basin_breach_np.any(arrays[name] != 0):
+        if np.any(arrays[name] != 0):
             raise ValueError("unapproved sediment transfer in saddle phase")
     for name, total in metadata["ledger"].items():
-        check(total, 0.0 if name == "solid_residual_m3" else float(_m4_basin_breach_np.sum(arrays[name])))
+        check(total, 0.0 if name == "solid_residual_m3" else float(np.sum(arrays[name])))
     return True
 
 # --- terrain_pipeline/td_basin_breach.py:363 ---
@@ -1206,30 +1185,30 @@ def load_saddle_breach(path, *, expected_sha256=None, expected_identity=None):
 
 # --- terrain_pipeline/td_basin_candidates.py:21 ---
 def validate_candidate_inputs(source, hierarchy, materials, ordinary, strong):
-    from terrain_pipeline.basin_storage import validate_basin_storage as _m4_basin_candidates_validate_basin_storage
-    from terrain_pipeline.basin_storage import validate_td_source as _m4_basin_candidates_validate_td_source
-    from terrain_pipeline.geology import _validate_cold_material as _m4_basin_candidates_validate_cold_material
-    _m4_basin_candidates_validate_td_source(source)
+    from terrain_pipeline.basin_storage import validate_basin_storage
+    from terrain_pipeline.basin_storage import validate_td_source
+    from terrain_pipeline.geology import _validate_cold_material as material
+    validate_td_source(source)
     validate_basin_hierarchy(hierarchy)
-    _m4_basin_candidates_validate_cold_material(materials)
+    material(materials)
     for hydro in (ordinary, strong):
-        _m4_basin_candidates_validate_basin_storage(hydro)
+        validate_basin_storage(hydro)
         if hydro["metadata"]["hierarchy_identity_sha256"] != hierarchy["identity_sha256"]:
             raise ValueError("hydrology/topology identity chain mismatch")
-        if not _m4_basin_candidates_np.array_equal(hydro["arrays"]["height_m"], source["arrays"]["height_m"]):
+        if not np.array_equal(hydro["arrays"]["height_m"], source["arrays"]["height_m"]):
             raise ValueError("hydrology original bed mismatch")
-        if not _m4_basin_candidates_np.array_equal(hydro["arrays"]["receiver"], hierarchy["arrays"]["receiver"]):
+        if not np.array_equal(hydro["arrays"]["receiver"], hierarchy["arrays"]["receiver"]):
             raise ValueError("hydrology receiver mismatch")
     if hierarchy["metadata"]["source_identity_sha256"] != source["identity_sha256"]:
         raise ValueError("source/topology chain mismatch")
     if (materials["metadata"]["shape"] != list(source["arrays"]["height_m"].shape) or
             materials["metadata"]["origin_m_xz"] != source["metadata"]["origin_m_xz"] or
             materials["metadata"]["spacing_m"] != source["metadata"]["spacing_m"] or
-            not _m4_basin_candidates_np.array_equal(materials["arrays"]["protected_mask"], source["arrays"]["protected_mask"])):
+            not np.array_equal(materials["arrays"]["protected_mask"], source["arrays"]["protected_mask"])):
         raise ValueError("material source grid/protection mismatch")
     for hydro in (ordinary, strong):
         for key in ("valid_mask", "face_cells", "boundary_cells"):
-            if not _m4_basin_candidates_np.array_equal(hydro["arrays"][key], hierarchy["arrays"][key]):
+            if not np.array_equal(hydro["arrays"][key], hierarchy["arrays"][key]):
                 raise ValueError("hydro coverage/face/boundary mismatch")
     if ordinary["metadata"]["parameters"] != strong["metadata"]["parameters"]:
         raise ValueError("ordinary/strong numerical parameter mismatch")
@@ -1253,7 +1232,7 @@ def find_saddle_paths(source, hierarchy, ordinary):
     bed = topology["height_m"].ravel()
     contribution = topology["contribution_owner"].ravel()
     parent = topology["node_parent"]
-    child_count = _m4_basin_candidates_np.bincount(parent[parent >= 0], minlength=len(parent))
+    child_count = np.bincount(parent[parent >= 0], minlength=len(parent))
     receiver = topology["receiver"]
     paths, rejected = [], []
     for face_index, face in enumerate(topology["face_cells"]):
@@ -1281,14 +1260,14 @@ def find_saddle_paths(source, hierarchy, ordinary):
                     anchor_index = lower[0]
                     path = prefix + suffix[:anchor_index + 1]
                     tail = suffix[anchor_index:]
-                    target = _m4_basin_candidates_np.linspace(bed[path[0]], bed[path[-1]], len(path))
+                    target = np.linspace(bed[path[0]], bed[path[-1]], len(path))
                     if len(path) > 64 or len(set(path)) != len(path):
                         reason = "path_exceeds64_or_repeated"
-                    elif _m4_basin_candidates_np.any(target > bed[path] + 1e-8):
+                    elif np.any(target > bed[path] + 1e-8):
                         reason = "straight_target_requires_fill"
                     elif bed[tail[-1]] >= bed[path[0]] or contribution[tail[-1]] == leaf:
                         reason = "tail_not_different_lower_leaf"
-                    elif _m4_basin_candidates_np.any(source["arrays"]["protected_mask"].ravel()[path + tail]):
+                    elif np.any(source["arrays"]["protected_mask"].ravel()[path + tail]):
                         reason = "protected_path_or_tail"
                     else:
                         duration = float(hydro[duration_key][face_index])
@@ -1304,27 +1283,27 @@ def find_saddle_paths(source, hierarchy, ordinary):
                             "volume_m3": float(hydro[volume_key][face_index]), "duration_s": duration,
                             "positive_outflow_steps": steps, "substep_s": substep,
                             "sill_m": float(topology["face_level_m"][face_index]),
-                            "required_cut_m3": float(_m4_basin_candidates_np.maximum(0, bed[path] - target).sum() * source["metadata"]["spacing_m"] ** 2)})
+                            "required_cut_m3": float(np.maximum(0, bed[path] - target).sum() * source["metadata"]["spacing_m"] ** 2)})
             if reason:
                 rejected.append({"leaf": leaf, "face_index": face_index, "face_cell_ids": [first, second], "reason": reason})
     return paths, rejected
 
 # --- terrain_pipeline/td_basin_candidates.py:123 ---
 def generate_candidate_geometries(source, hierarchy, materials, ordinary, strong):
-    from terrain_pipeline.td_basin_morphology import generate_morphology as _m4_basin_candidates_generate_morphology
+    from terrain_pipeline.td_basin_morphology import generate_morphology
     validate_candidate_inputs(source, hierarchy, materials, ordinary, strong)
     topology = hierarchy["arrays"]
     volume, duration = ordinary["arrays"]["routed_volume_m3"], ordinary["arrays"]["wet_duration_s"]
-    opened = _m4_basin_candidates_np.flatnonzero(source["arrays"]["open_boundary_mask"].ravel() & (topology["receiver"] < 0)).tolist()
+    opened = np.flatnonzero(source["arrays"]["open_boundary_mask"].ravel() & (topology["receiver"] < 0)).tolist()
     bundles = {}
     for candidate_id, kind in (("valley_incision", "breach"), ("source_deposition", "deposition")):
-        bundles[candidate_id] = _m4_basin_candidates_generate_morphology(source["arrays"]["height_m"], source["arrays"]["valid_mask"],
+        bundles[candidate_id] = generate_morphology(source["arrays"]["height_m"], source["arrays"]["valid_mask"],
             topology["receiver"], volume, duration, spacing_m=source["metadata"]["spacing_m"], materials=materials,
             parameters={"engineering_open_boundary_cell_ids": opened}, candidate_kind=kind)
     paths, rejected = find_saddle_paths(source, hierarchy, ordinary)
     for path in paths:
         material_cost = materials["arrays"]["erodibility"].ravel()[path["path"]]
-        path["material_cost"] = float(_m4_basin_candidates_np.maximum(0, source["arrays"]["height_m"].ravel()[path["path"]] - path["target"]).dot(1 / material_cost))
+        path["material_cost"] = float(np.maximum(0, source["arrays"]["height_m"].ravel()[path["path"]] - path["target"]).dot(1 / material_cost))
     paths.sort(key=lambda path: (path["sill_m"], path["required_cut_m3"], path["material_cost"], path["face_index"], path["face_cell_ids"]))
     selected = []
     seen_leaves = set()
@@ -1343,8 +1322,8 @@ def generate_candidate_geometries(source, hierarchy, materials, ordinary, strong
         bundles["saddle_breach_" + str(index)] = generate_saddle_breach(source["arrays"]["height_m"], source["arrays"]["valid_mask"],
             spacing_m=source["metadata"]["spacing_m"], materials=materials, path_cell_ids=path["path"], target_bed_m=path["target"],
             path_face_identity=path_identity, source_identity_sha256=source["identity_sha256"], topology_identity_sha256=hierarchy["identity_sha256"],
-            hydro_identity_sha256=ordinary["identity_sha256"], routed_volume_m3=_m4_basin_candidates_np.full(len(path["path"]), path["volume_m3"]),
-            wet_duration_s=_m4_basin_candidates_np.full(len(path["path"]), path["duration_s"]), hydro_face_evidence=evidence, downstream_anchor_evidence=anchor)
+            hydro_identity_sha256=ordinary["identity_sha256"], routed_volume_m3=np.full(len(path["path"]), path["volume_m3"]),
+            wet_duration_s=np.full(len(path["path"]), path["duration_s"]), hydro_face_evidence=evidence, downstream_anchor_evidence=anchor)
     return bundles, {"eligible_paths": len(paths), "selected_paths": selected, "path_rejections": rejected,
         "external_face_receiver_evidence_checked": True, "all_saddle_parameters_default": True}
 
@@ -1363,27 +1342,27 @@ def select_candidate(records, *, numerical_sensitivity_passed):
 # --- terrain_pipeline/td_basin_candidates.py:173 ---
 def run_candidate_coupling(source, hierarchy, materials, ordinary, strong, output, *, numerical_sensitivity_passed=False,
                            refine_candidates=False):
-    from terrain_pipeline.basin_storage import make_td_source as _m4_basin_candidates_make_td_source
-    from terrain_pipeline.basin_storage import save_basin_storage as _m4_basin_candidates_save_basin_storage
-    from terrain_pipeline.basin_storage import save_td_source as _m4_basin_candidates_save_td_source
-    from terrain_pipeline.basin_storage import simulate_threshold_storage as _m4_basin_candidates_simulate_basin_storage
-    from terrain_pipeline.common_infra import file_sha256 as _m4_basin_candidates_file_sha256
-    from terrain_pipeline.common_infra import publish_bytes as _m4_basin_candidates_publish_bytes
-    from terrain_pipeline.runoff import RunoffParameters as _m4_basin_candidates_RunoffParameters
-    from terrain_pipeline.td_basin_morphology import save_morphology as _m4_basin_candidates_save_morphology
-    output = _m4_basin_candidates_Path(output).resolve()
+    from terrain_pipeline.basin_storage import make_td_source
+    from terrain_pipeline.basin_storage import save_basin_storage
+    from terrain_pipeline.basin_storage import save_td_source
+    from terrain_pipeline.basin_storage import simulate_threshold_storage as storage
+    from terrain_pipeline.common_infra import file_sha256
+    from terrain_pipeline.common_infra import publish_bytes
+    from terrain_pipeline.runoff import RunoffParameters
+    from terrain_pipeline.td_basin_morphology import save_morphology
+    output = Path(output).resolve()
     if output.exists():
         raise FileExistsError(output)
     bundles, path_report = generate_candidate_geometries(source, hierarchy, materials, ordinary, strong)
     output.parent.mkdir(parents=True, exist_ok=True)
-    temporary = _m4_basin_candidates_Path(_m4_basin_candidates_tempfile.mkdtemp(prefix=".candidate-", dir=output.parent))
+    temporary = Path(tempfile.mkdtemp(prefix=".candidate-", dir=output.parent))
     records = [{"candidate_id": "baseline", "gates_passed": True, "selected": False,
         "source_identity_sha256": source["identity_sha256"], "hierarchy_identity_sha256": hierarchy["identity_sha256"],
         "ordinary_identity_sha256": ordinary["identity_sha256"], "strong_identity_sha256": strong["identity_sha256"],
         "hydraulic_ready": False, "publishable": False, "natural_outlet_verified": False}]
 
     def artifact(path, bundle):
-        return {"path": str(output / path.relative_to(temporary)), "expected_sha256": _m4_basin_candidates_file_sha256(path),
+        return {"path": str(output / path.relative_to(temporary)), "expected_sha256": file_sha256(path),
                 "expected_identity": bundle["identity_sha256"]}
 
     try:
@@ -1396,7 +1375,7 @@ def run_candidate_coupling(source, hierarchy, materials, ordinary, strong, outpu
             if saddle:
                 save_saddle_breach(morphology, morphology_path)
             else:
-                _m4_basin_candidates_save_morphology(morphology, morphology_path)
+                save_morphology(morphology, morphology_path)
             delta = morphology["arrays"]["height_m"] - source["arrays"]["height_m"]
             ledger = morphology["metadata"]["ledger"]
             record = {"candidate_id": candidate_id, "morphology": artifact(morphology_path, morphology),
@@ -1413,29 +1392,29 @@ def run_candidate_coupling(source, hierarchy, materials, ordinary, strong, outpu
                 record["rejection_reasons"].append("unchanged_geometry")
                 records.append(record)
                 continue
-            candidate_source = _m4_basin_candidates_make_td_source(morphology["arrays"]["height_m"], spacing_m=source["metadata"]["spacing_m"],
+            candidate_source = make_td_source(morphology["arrays"]["height_m"], spacing_m=source["metadata"]["spacing_m"],
                 origin_m_xz=source["metadata"]["origin_m_xz"], valid_mask=source["arrays"]["valid_mask"],
                 protected_mask=source["arrays"]["protected_mask"], open_boundary_mask=source["arrays"]["open_boundary_mask"],
                 source_sha256=source["metadata"]["source_sha256"])
             candidate_topology = build_basin_hierarchy(candidate_source)
-            _m4_basin_candidates_save_td_source(directory / "source.npz", candidate_source)
+            save_td_source(directory / "source.npz", candidate_source)
             save_basin_hierarchy(directory / "hierarchy.npz", candidate_topology)
             record["source"] = artifact(directory / "source.npz", candidate_source)
             record["hierarchy"] = artifact(directory / "hierarchy.npz", candidate_topology)
             record["rebuilt_nodes"] = len(candidate_topology["arrays"]["node_parent"])
             for scenario, baseline in (("ordinary", ordinary), ("strong", strong)):
-                solver = _m4_basin_candidates_simulate_basin_storage
+                solver = storage
                 if baseline["metadata"]["algorithm"] == "D4-analytic-face-Strang-splitting-v2":
                     from terrain_pipeline.basin_storage import storageimplicit_simulate as solver
                 if refine_candidates:
                     from terrain_pipeline.basin_storage import storagerefined_simulate as solver
-                parameters = _m4_basin_candidates_RunoffParameters(**baseline["metadata"]["runoff_parameters"])
+                parameters = RunoffParameters(**baseline["metadata"]["runoff_parameters"])
                 rain = baseline["arrays"]["rain_mm_h"].reshape((-1,) + source["arrays"]["height_m"].shape)
                 initial = baseline["arrays"]["depth_m"][0].reshape(source["arrays"]["height_m"].shape)
                 water = solver(candidate_topology, rain, dt_s=baseline["metadata"]["dt_s"],
                     initial_depth_m=initial, runoff_parameters=parameters, parameters=baseline["metadata"]["parameters"])
                 path = directory / (scenario + ".npz")
-                _m4_basin_candidates_save_basin_storage(path, water)
+                save_basin_storage(path, water)
                 record[scenario] = artifact(path, water)
                 area = source["metadata"]["spacing_m"] ** 2
                 values, old = water["arrays"], baseline["arrays"]
@@ -1456,7 +1435,7 @@ def run_candidate_coupling(source, hierarchy, materials, ordinary, strong, outpu
                     refined = solver(candidate_topology, rain, dt_s=baseline["metadata"]["dt_s"],
                         initial_depth_m=initial, runoff_parameters=parameters, parameters=refined_parameters)
                     refined_path = directory / (scenario + "-refined.npz")
-                    _m4_basin_candidates_save_basin_storage(refined_path, refined)
+                    save_basin_storage(refined_path, refined)
                     record[scenario + "_refined"] = artifact(refined_path, refined)
                     fine_values = refined["arrays"]
                     head_error = float(abs(coarse_depth - fine_values["depth_m"]).max())
@@ -1485,11 +1464,11 @@ def run_candidate_coupling(source, hierarchy, materials, ordinary, strong, outpu
             "saddle_search": path_report, "numerical_sensitivity_passed": numerical_sensitivity_passed,
             "mode": "diagnostic coupling only when numerical sensitivity fails; never automatic terrain adoption",
             "publishable": False, "hydraulic_ready": False, "natural_outlet_verified": False}
-        _m4_basin_candidates_publish_bytes(temporary / "records.json", _m4_basin_candidates_json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False).encode("utf-8"))
-        _m4_basin_candidates_os.rename(temporary, output)
+        publish_bytes(temporary / "records.json", _m4_basin_candidates_json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False).encode("utf-8"))
+        os.rename(temporary, output)
         return payload
     except BaseException:
-        _m4_basin_candidates_shutil.rmtree(temporary)
+        shutil.rmtree(temporary)
         raise
 
 # --- terrain_pipeline/td_stable_spill_paths.py:14 ---
@@ -1506,7 +1485,7 @@ CASE_NAMES = ("normal-24h", "strong-6h")
 
 # --- terrain_pipeline/td_stable_spill_paths.py:20 ---
 def _digest(record):
-    return _m4_stable_spill_paths_hashlib.sha256(_m4_stable_spill_paths_json.dumps(record, sort_keys=True, separators=(",", ":"),
+    return hashlib.sha256(_m4_stable_spill_paths_json.dumps(record, sort_keys=True, separators=(",", ":"),
                                      allow_nan=False).encode("utf-8")).hexdigest()
 
 # --- terrain_pipeline/td_stable_spill_paths.py:25 ---
@@ -1539,7 +1518,7 @@ def trace_receiver_side(hierarchy, start_cell, basin_id, *, max_path_cells=MAX_P
             break
         seen.add(cell)
         path.append(cell)
-        if not valid[cell] or not _m4_stable_spill_paths_np.isfinite(height[cell]):
+        if not valid[cell] or not np.isfinite(height[cell]):
             reasons.append("unknown_receiver_path_cell")
             break
         if protected[cell]:
@@ -1663,12 +1642,12 @@ def build_stable_spill_paths(hierarchy, topology, cases, *, max_path_cells=MAX_P
             if source_basin == destination_basin:
                 reasons.append("downstream_anchor_returns_to_source_basin")
             if not reasons:
-                target = _m4_stable_spill_paths_np.linspace(height[path[0]], height[path[-1]], len(path))
-                if _m4_stable_spill_paths_np.any(target > height[path]):
+                target = np.linspace(height[path[0]], height[path[-1]], len(path))
+                if np.any(target > height[path]):
                     reasons.append("target_requires_unsourced_fill")
-                if _m4_stable_spill_paths_np.any((target[:-1] - target[1:]) / metadata["spacing_m"] < 1e-6):
+                if np.any((target[:-1] - target[1:]) / metadata["spacing_m"] < 1e-6):
                     reasons.append("target_slope_below_minimum")
-                if not _m4_stable_spill_paths_np.any(height[path[1:-1]] > target[1:-1]):
+                if not np.any(height[path[1:-1]] > target[1:-1]):
                     reasons.append("no_saddle_cut_requested")
                 record["target_bed_m"] = target.tolist()
             if not reasons:
@@ -1682,7 +1661,7 @@ def build_stable_spill_paths(hierarchy, topology, cases, *, max_path_cells=MAX_P
                     field = "face_forward_m3" if source_basin == face["leaf_ids"][0] else "face_reverse_m3"
                     outward = event["arrays"][field][:, face["face_index"]]
                     volume = float(outward.sum())
-                    steps = int(_m4_stable_spill_paths_np.count_nonzero(outward > 0))
+                    steps = int(np.count_nonzero(outward > 0))
                     duration = steps * event["metadata"]["timestep_s"]
                     hydro = {"hydro_identity_sha256": event["identity_sha256"],
                              "face_cell_ids": [source_cell, destination_cell],
@@ -1735,7 +1714,7 @@ def generate_bounded_candidates(report, hierarchy, materials, *, max_candidates=
             materials["metadata"]["origin_m_xz"] != hierarchy["metadata"]["origin_m_xz"] or
             materials["metadata"]["spacing_m"] != hierarchy["metadata"]["spacing_m"]):
         raise ValueError("candidate material grid differs from source")
-    if not _m4_stable_spill_paths_np.array_equal(materials["arrays"]["protected_mask"], hierarchy["arrays"]["protected_mask"]):
+    if not np.array_equal(materials["arrays"]["protected_mask"], hierarchy["arrays"]["protected_mask"]):
         raise ValueError("candidate material protection differs from source")
     attempts, candidates = [], []
     calls = 0
@@ -1754,7 +1733,7 @@ def generate_bounded_candidates(report, hierarchy, materials, *, max_candidates=
                           "source_identity_sha256", "topology_identity_sha256", "hydro_identity_sha256",
                           "routed_volume_m3", "wet_duration_s", "hydro_face_evidence", "downstream_anchor_evidence")}
                 for key in ("routed_volume_m3", "wet_duration_s"):
-                    fields[key] = _m4_stable_spill_paths_np.full(len(request["path_cell_ids"]), request[key])
+                    fields[key] = np.full(len(request["path_cell_ids"]), request[key])
                 try:
                     calls += 1
                     bundle = generate_saddle_breach(hierarchy["arrays"]["height_m"], hierarchy["arrays"]["valid_mask"],
@@ -1785,7 +1764,7 @@ LEDGER_TOLERANCE_M3 = 1e-7
 
 # --- terrain_pipeline/td_basin_reception.py:19 ---
 def _sha(value):
-    return _m4_basin_reception_hashlib.sha256(_m4_basin_reception_json.dumps(value, sort_keys=True, separators=(",", ":"),
+    return hashlib.sha256(_m4_basin_reception_json.dumps(value, sort_keys=True, separators=(",", ":"),
                                      allow_nan=False).encode("utf-8")).hexdigest()
 
 # --- terrain_pipeline/td_basin_reception.py:24 ---
@@ -1793,9 +1772,9 @@ def _event_ledger(topology, event, leaf_lookup):
     arrays = event["arrays"]
     water = arrays["volume_m3"]
     steps, count = arrays["input_volume_m3"].shape
-    incoming = _m4_basin_reception_np.zeros((steps, count))
-    outgoing = _m4_basin_reception_np.zeros_like(incoming)
-    exports = _m4_basin_reception_np.zeros_like(incoming)
+    incoming = np.zeros((steps, count))
+    outgoing = np.zeros_like(incoming)
+    exports = np.zeros_like(incoming)
     for face_index, face in enumerate(topology["faces"]):
         first, second = (leaf_lookup[int(leaf)] for leaf in face["leaf_ids"])
         incoming[:, first] += arrays["face_reverse_m3"][:, face_index]
@@ -1804,12 +1783,12 @@ def _event_ledger(topology, event, leaf_lookup):
         outgoing[:, second] += arrays["face_reverse_m3"][:, face_index]
     for boundary_index, boundary in enumerate(topology["engineering_boundaries"]):
         exports[:, leaf_lookup[int(boundary["leaf_id"])]] += arrays["engineering_boundary_outflow_m3"][:, boundary_index]
-    residual = arrays["input_volume_m3"] + incoming - outgoing - exports - _m4_basin_reception_np.diff(water, axis=0)
-    if not _m4_basin_reception_np.isfinite(residual).all() or _m4_basin_reception_np.any(_m4_basin_reception_np.abs(residual) > LEDGER_TOLERANCE_M3):
+    residual = arrays["input_volume_m3"] + incoming - outgoing - exports - np.diff(water, axis=0)
+    if not np.isfinite(residual).all() or np.any(np.abs(residual) > LEDGER_TOLERANCE_M3):
         raise ValueError("independent per-interval basin inventory closure failed")
-    if not _m4_basin_reception_np.allclose(arrays["face_net_m3"], arrays["face_forward_m3"] - arrays["face_reverse_m3"], rtol=0, atol=1e-9):
+    if not np.allclose(arrays["face_net_m3"], arrays["face_forward_m3"] - arrays["face_reverse_m3"], rtol=0, atol=1e-9):
         raise ValueError("saved face net disagrees with directional volumes")
-    if not _m4_basin_reception_np.allclose(arrays["input_volume_m3"],
+    if not np.allclose(arrays["input_volume_m3"],
                        (arrays["rain_mm_h"][:, None] * event["metadata"]["parameters"]["runoff_coefficient"] / 3_600_000.
                         + event["metadata"]["parameters"]["baseflow_mm_per_day"] / 86_400_000.)
                        * topology["arrays"]["leaf_area_m2"][None, :] * event["metadata"]["timestep_s"],
@@ -1823,15 +1802,15 @@ def build_basin_reception(topology, event, reference_event, hierarchy):
     from terrain_pipeline.basin_storage import _face_id as _m4_basin_reception_face_id
     from terrain_pipeline.basin_storage import _physical_faces as _m4_basin_reception_physical_faces
     from terrain_pipeline.basin_storage import _topology_identity as _m4_basin_reception_topology_identity
-    from terrain_pipeline.basin_storage import validate_overflow_event as _m4_basin_reception_validate_overflow_event
+    from terrain_pipeline.basin_storage import validate_overflow_event
     validate_basin_hierarchy(hierarchy)
     if topology["identity_sha256"] != _m4_basin_reception_topology_identity(topology):
         raise ValueError("topology identity mismatch")
     if (topology["metadata"]["hierarchy_identity_sha256"] != hierarchy["identity_sha256"] or
             topology["metadata"]["source_identity_sha256"] != hierarchy["metadata"]["source_identity_sha256"]):
         raise ValueError("topology/hierarchy identity mismatch")
-    _m4_basin_reception_validate_overflow_event(event, topology)
-    _m4_basin_reception_validate_overflow_event(reference_event, topology)
+    validate_overflow_event(event, topology)
+    validate_overflow_event(reference_event, topology)
     metadata, reference = event["metadata"], reference_event["metadata"]
     for key in ("topology_identity_sha256", "hierarchy_identity_sha256", "source_identity_sha256", "parameters", "steps", "timestep_s", "duration_s"):
         if metadata[key] != reference[key]:
@@ -1839,7 +1818,7 @@ def build_basin_reception(topology, event, reference_event, hierarchy):
     if metadata["topology_identity_sha256"] != topology["identity_sha256"]:
         raise ValueError("event/topology identity mismatch")
     arrays, other = event["arrays"], reference_event["arrays"]
-    if not _m4_basin_reception_np.array_equal(arrays["rain_mm_h"], other["rain_mm_h"]) or not _m4_basin_reception_np.array_equal(arrays["volume_m3"][0], other["volume_m3"][0]):
+    if not np.array_equal(arrays["rain_mm_h"], other["rain_mm_h"]) or not np.array_equal(arrays["volume_m3"][0], other["volume_m3"][0]):
         raise ValueError("event/reference rain or initial inventory mismatch")
     leaves = [int(leaf) for leaf in topology["arrays"]["leaf_ids"]]
     lookup = {leaf: index for index, leaf in enumerate(leaves)}
@@ -1855,7 +1834,7 @@ def build_basin_reception(topology, event, reference_event, hierarchy):
     face_cells = hierarchy["arrays"]["face_cells"]
     spacing = float(hierarchy["metadata"]["spacing_m"])
     origin = hierarchy["metadata"]["origin_m_xz"]
-    if spacing <= 0 or not _m4_basin_reception_np.isfinite(spacing):
+    if spacing <= 0 or not np.isfinite(spacing):
         raise ValueError("invalid hierarchy spacing")
     faces = []
     seen = set()
@@ -1864,7 +1843,7 @@ def build_basin_reception(topology, event, reference_event, hierarchy):
             len(expected_faces) != len(topology["faces"])):
         raise ValueError("lowest-sill D4 face coverage mismatch")
     steps = metadata["steps"]
-    late_start = int(_m4_basin_reception_np.floor(.8 * steps))
+    late_start = int(np.floor(.8 * steps))
     for face_index, face in enumerate(topology["faces"]):
         hierarchy_index = int(face["face_index"])
         if not 0 <= hierarchy_index < len(face_cells) or hierarchy_index in seen:
@@ -1891,22 +1870,22 @@ def build_basin_reception(topology, event, reference_event, hierarchy):
         ref_net = other["face_forward_m3"][:, face_index] - other["face_reverse_m3"][:, face_index]
         gross = forward + reverse
         significant = gross >= MIN_FACE_VOLUME_M3
-        active = _m4_basin_reception_np.flatnonzero(significant)
-        signs = _m4_basin_reception_np.sign(net[active])
+        active = np.flatnonzero(significant)
+        signs = np.sign(net[active])
         signs = signs[signs != 0]
-        switches = int(_m4_basin_reception_np.count_nonzero(signs[1:] != signs[:-1]))
+        switches = int(np.count_nonzero(signs[1:] != signs[:-1]))
         total_net = float(net.sum())
-        direction = int(_m4_basin_reception_np.sign(total_net))
+        direction = int(np.sign(total_net))
         late_net = float(net[late_start:].sum())
         late_ref_net = float(ref_net[late_start:].sum())
-        late_abs = float(_m4_basin_reception_np.abs(net[late_start:]).sum())
+        late_abs = float(np.abs(net[late_start:]).sum())
         late_consistency = max(0., direction * late_net / late_abs) if late_abs else 0.
-        significant_pair = _m4_basin_reception_np.maximum(gross, other["face_forward_m3"][:, face_index] + other["face_reverse_m3"][:, face_index]) >= MIN_FACE_VOLUME_M3
-        interval_error = float(_m4_basin_reception_np.abs(net[significant_pair] - ref_net[significant_pair]).sum())
-        interval_scale = float(_m4_basin_reception_np.abs(ref_net[significant_pair]).sum())
+        significant_pair = np.maximum(gross, other["face_forward_m3"][:, face_index] + other["face_reverse_m3"][:, face_index]) >= MIN_FACE_VOLUME_M3
+        interval_error = float(np.abs(net[significant_pair] - ref_net[significant_pair]).sum())
+        interval_scale = float(np.abs(ref_net[significant_pair]).sum())
         relative_error = interval_error / max(interval_scale, MIN_FACE_VOLUME_M3)
-        interval_relative_error = float(_m4_basin_reception_np.max(_m4_basin_reception_np.abs(net[significant_pair] - ref_net[significant_pair]) /
-                                               _m4_basin_reception_np.maximum(_m4_basin_reception_np.abs(ref_net[significant_pair]), MIN_FACE_VOLUME_M3))) if significant_pair.any() else 0.
+        interval_relative_error = float(np.max(np.abs(net[significant_pair] - ref_net[significant_pair]) /
+                                               np.maximum(np.abs(ref_net[significant_pair]), MIN_FACE_VOLUME_M3))) if significant_pair.any() else 0.
         stable = bool(active.size and direction and switches == 0 and
                       float(gross.sum()) >= MIN_FACE_VOLUME_M3 and
                       direction * total_net >= (1 - RECEPTION_RELATIVE_TOLERANCE) * float(gross.sum()) and
@@ -1915,7 +1894,7 @@ def build_basin_reception(topology, event, reference_event, hierarchy):
                       late_consistency >= 1 - RECEPTION_RELATIVE_TOLERANCE and
                       relative_error <= RECEPTION_RELATIVE_TOLERANCE and
                       interval_relative_error <= RECEPTION_RELATIVE_TOLERANCE and
-                      _m4_basin_reception_np.all(_m4_basin_reception_np.sign(net[significant_pair]) == _m4_basin_reception_np.sign(ref_net[significant_pair])))
+                      np.all(np.sign(net[significant_pair]) == np.sign(ref_net[significant_pair])))
         faces.append({"face_id": face["face_id"], "face_index": face_index,
                       "hierarchy_face_index": hierarchy_index, "cell_ids": cells,
                       "cell_owner_leaf_ids": cell_owners, "leaf_ids": face["leaf_ids"],
@@ -1940,7 +1919,7 @@ def build_basin_reception(topology, event, reference_event, hierarchy):
     parameters = metadata["parameters"]
     for index, leaf in enumerate(leaves):
         rain_input = arrays["rain_mm_h"] * parameters["runoff_coefficient"] / 3_600_000. * topology["arrays"]["leaf_area_m2"][index] * metadata["timestep_s"]
-        baseflow_input = _m4_basin_reception_np.full(steps, parameters["baseflow_mm_per_day"] / 86_400_000. * topology["arrays"]["leaf_area_m2"][index] * metadata["timestep_s"])
+        baseflow_input = np.full(steps, parameters["baseflow_mm_per_day"] / 86_400_000. * topology["arrays"]["leaf_area_m2"][index] * metadata["timestep_s"])
         basins.append({"leaf_id": leaf, "rain_input_m3": rain_input.tolist(),
                        "baseflow_input_m3": baseflow_input.tolist(),
                        "face_in_m3": incoming[:, index].tolist(),
@@ -1957,7 +1936,7 @@ def build_basin_reception(topology, event, reference_event, hierarchy):
                              "inventory_residual_m3": LEDGER_TOLERANCE_M3},
               "faces": faces, "basins": basins, "saved_interval_count": steps,
               "basin_series_semantics": "each basin column covers saved intervals 0..steps-1; inventory_m3 covers boundaries 0..steps",
-              "max_abs_inventory_residual_m3": float(_m4_basin_reception_np.max(_m4_basin_reception_np.abs(residual))),
+              "max_abs_inventory_residual_m3": float(np.max(np.abs(residual))),
               "relationship_semantics": "event-dependent shared-face reception; cycles allowed; no permanent river or backwater certification",
               "publishable": False, "natural_outlet_verified": False, "hydraulic_ready": False,
               "continuous_fine_corridor_ready": False}
@@ -2007,35 +1986,35 @@ def validate_basin_reception(record, *, expected_identity):
             raise ValueError("reception basin series shape mismatch")
         if not isinstance(basin.get("inventory_m3"), list) or len(basin["inventory_m3"]) != steps + 1:
             raise ValueError("reception inventory series shape mismatch")
-        if any(not _m4_basin_reception_np.isfinite(basin[field]).all() for field in (*fields, "inventory_m3")):
+        if any(not np.isfinite(basin[field]).all() for field in (*fields, "inventory_m3")):
             raise ValueError("nonfinite reception basin series")
-        if any(_m4_basin_reception_np.any(_m4_basin_reception_np.asarray(basin[field]) < 0.) for field in (*fields[:-1], "inventory_m3")):
+        if any(np.any(np.asarray(basin[field]) < 0.) for field in (*fields[:-1], "inventory_m3")):
             raise ValueError("negative reception inventory or directional series")
-        residual = (_m4_basin_reception_np.asarray(basin["rain_input_m3"]) + _m4_basin_reception_np.asarray(basin["baseflow_input_m3"])
-                    + _m4_basin_reception_np.asarray(basin["face_in_m3"]) - _m4_basin_reception_np.asarray(basin["face_out_m3"])
-                    - _m4_basin_reception_np.asarray(basin["external_export_m3"]) - _m4_basin_reception_np.diff(basin["inventory_m3"]))
-        if (_m4_basin_reception_np.max(_m4_basin_reception_np.abs(residual)) > LEDGER_TOLERANCE_M3 or
-                not _m4_basin_reception_np.allclose(residual, basin["inventory_residual_m3"], rtol=0, atol=1e-9)):
+        residual = (np.asarray(basin["rain_input_m3"]) + np.asarray(basin["baseflow_input_m3"])
+                    + np.asarray(basin["face_in_m3"]) - np.asarray(basin["face_out_m3"])
+                    - np.asarray(basin["external_export_m3"]) - np.diff(basin["inventory_m3"]))
+        if (np.max(np.abs(residual)) > LEDGER_TOLERANCE_M3 or
+                not np.allclose(residual, basin["inventory_residual_m3"], rtol=0, atol=1e-9)):
             raise ValueError("reception reconstructed inventory closure failed")
-        if _m4_basin_reception_np.max(_m4_basin_reception_np.abs(basin["inventory_residual_m3"])) > LEDGER_TOLERANCE_M3:
+        if np.max(np.abs(basin["inventory_residual_m3"])) > LEDGER_TOLERANCE_M3:
             raise ValueError("reception inventory residual mismatch")
-    if not _m4_basin_reception_np.isfinite(record.get("max_abs_inventory_residual_m3", float("nan"))) or record["max_abs_inventory_residual_m3"] > LEDGER_TOLERANCE_M3:
+    if not np.isfinite(record.get("max_abs_inventory_residual_m3", float("nan"))) or record["max_abs_inventory_residual_m3"] > LEDGER_TOLERANCE_M3:
         raise ValueError("reception inventory summary mismatch")
     for face in record["faces"]:
         if (not isinstance(face.get("endpoints_xyz_m"), list) or len(face["endpoints_xyz_m"]) != 2 or
-                any(len(point) != 3 or not _m4_basin_reception_np.isfinite(point).all() for point in face["endpoints_xyz_m"]) or
+                any(len(point) != 3 or not np.isfinite(point).all() for point in face["endpoints_xyz_m"]) or
                 not isinstance(face.get("face_center_xyz_m"), list) or len(face["face_center_xyz_m"]) != 3 or
-                not _m4_basin_reception_np.isfinite(face["face_center_xyz_m"]).all() or
-                not all(_m4_basin_reception_np.isfinite(face.get(key, float("nan"))) for key in
+                not np.isfinite(face["face_center_xyz_m"]).all() or
+                not all(np.isfinite(face.get(key, float("nan"))) for key in
                         ("width_m", "spacing_m", "sill_m", "forward_m3", "reverse_m3", "net_m3", "gross_m3",
                          "canceled_m3", "late_net_m3", "late_direction_consistency",
                          "interval_net_relative_l1_difference", "max_interval_net_relative_difference"))):
             raise ValueError("reception face shape or finite mismatch")
         forward, reverse = face["forward_m3"], face["reverse_m3"]
         if (forward < 0. or reverse < 0. or face["width_m"] <= 0. or face["spacing_m"] <= 0. or
-                not _m4_basin_reception_np.isclose(face["net_m3"], forward - reverse, rtol=0, atol=1e-7) or
-                not _m4_basin_reception_np.isclose(face["gross_m3"], forward + reverse, rtol=0, atol=1e-7) or
-                not _m4_basin_reception_np.isclose(face["canceled_m3"], 2 * min(forward, reverse), rtol=0, atol=1e-7)):
+                not np.isclose(face["net_m3"], forward - reverse, rtol=0, atol=1e-7) or
+                not np.isclose(face["gross_m3"], forward + reverse, rtol=0, atol=1e-7) or
+                not np.isclose(face["canceled_m3"], 2 * min(forward, reverse), rtol=0, atol=1e-7)):
             raise ValueError("reception directional totals mismatch")
     record["identity_sha256"] = digest
     return record
@@ -2045,13 +2024,13 @@ SPILL_GEOMETRY_SCHEMA = "td-lake-spill-geometry-v1"
 
 # --- terrain_pipeline/td_lake_spill_geometry.py:17 ---
 def _integer(value, name):
-    if isinstance(value, bool) or not isinstance(value, _m4_lake_spill_geometry_Integral):
+    if isinstance(value, bool) or not isinstance(value, Integral):
         raise ValueError(f"invalid_{name}")
     return int(value)
 
 # --- terrain_pipeline/td_lake_spill_geometry.py:23 ---
 def spill_geometry_finite(value, name):
-    if isinstance(value, bool) or not isinstance(value, _m4_lake_spill_geometry_Real) or not _m4_lake_spill_geometry_math.isfinite(value):
+    if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(value):
         raise ValueError(f"invalid_{name}")
     return float(value)
 
@@ -2283,7 +2262,7 @@ FLAGS = ("hydraulic_ready", "natural_outlet_verified", "publishable", "permanent
 
 # --- terrain_pipeline/td_lake_spill_graph.py:22 ---
 def digest(record):
-    return _m4_lake_spill_graph_hashlib.sha256(_m4_lake_spill_graph_json.dumps(record, sort_keys=True, separators=(",", ":"),
+    return hashlib.sha256(_m4_lake_spill_graph_json.dumps(record, sort_keys=True, separators=(",", ":"),
                                      allow_nan=False).encode("utf-8")).hexdigest()
 
 # --- terrain_pipeline/td_lake_spill_graph.py:27 ---
@@ -2294,22 +2273,22 @@ def face_evidence(first, second, position):
     other_reverse = coarse["face_reverse_m3"][:, position]
     net, other = forward - reverse, other_forward - other_reverse
     gross, other_gross = forward + reverse, other_forward + other_reverse
-    significant = _m4_lake_spill_graph_np.maximum(gross, other_gross) >= MIN_VOLUME_M3
-    active = _m4_lake_spill_graph_np.flatnonzero(gross >= MIN_VOLUME_M3)
-    signs = _m4_lake_spill_graph_np.sign(net[active])
+    significant = np.maximum(gross, other_gross) >= MIN_VOLUME_M3
+    active = np.flatnonzero(gross >= MIN_VOLUME_M3)
+    signs = np.sign(net[active])
     signs = signs[signs != 0]
-    switches = int(_m4_lake_spill_graph_np.count_nonzero(signs[1:] != signs[:-1]))
-    direction = int(_m4_lake_spill_graph_np.sign(net.sum()))
+    switches = int(np.count_nonzero(signs[1:] != signs[:-1]))
+    direction = int(np.sign(net.sum()))
     late_start = int(.8 * len(net))
     late_net = float(net[late_start:].sum())
     late_ref = float(other[late_start:].sum())
-    late_abs = float(_m4_lake_spill_graph_np.abs(net[late_start:]).sum())
+    late_abs = float(np.abs(net[late_start:]).sum())
     consistency = max(0., direction * late_net / late_abs) if late_abs else 0.
-    error = float(_m4_lake_spill_graph_np.abs(net[significant] - other[significant]).sum())
-    scale = float(_m4_lake_spill_graph_np.abs(other[significant]).sum())
+    error = float(np.abs(net[significant] - other[significant]).sum())
+    scale = float(np.abs(other[significant]).sum())
     relative = error / max(scale, MIN_VOLUME_M3)
-    interval_error = float(_m4_lake_spill_graph_np.max(_m4_lake_spill_graph_np.abs(net[significant] - other[significant]) /
-        _m4_lake_spill_graph_np.maximum(_m4_lake_spill_graph_np.abs(other[significant]), MIN_VOLUME_M3))) if significant.any() else 0.
+    interval_error = float(np.max(np.abs(net[significant] - other[significant]) /
+        np.maximum(np.abs(other[significant]), MIN_VOLUME_M3))) if significant.any() else 0.
     reasons = []
     if not active.size or direction == 0:
         reasons.append("no_significant_directional_transfer")
@@ -2323,7 +2302,7 @@ def face_evidence(first, second, position):
         reasons.append("late_direction_not_consistent")
     if relative > SPILL_GRAPH_RELATIVE_TOLERANCE or interval_error > SPILL_GRAPH_RELATIVE_TOLERANCE:
         reasons.append("per_face_time_refinement_failed")
-    if not _m4_lake_spill_graph_np.array_equal(_m4_lake_spill_graph_np.sign(net[significant]), _m4_lake_spill_graph_np.sign(other[significant])):
+    if not np.array_equal(np.sign(net[significant]), np.sign(other[significant])):
         reasons.append("refinement_direction_disagreement")
     return {"stable_relationship": not reasons, "direction": direction,
             "forward_m3": float(forward.sum()), "reverse_m3": float(reverse.sum()),
@@ -2340,27 +2319,27 @@ def face_evidence(first, second, position):
 
 # --- terrain_pipeline/td_lake_spill_graph.py:79 ---
 def sampled_stage(event, leaf_index, interval_values):
-    active = _m4_lake_spill_graph_np.flatnonzero(interval_values >= MIN_VOLUME_M3)
+    active = np.flatnonzero(interval_values >= MIN_VOLUME_M3)
     if not active.size:
         return None
-    samples = _m4_lake_spill_graph_np.unique(_m4_lake_spill_graph_np.concatenate((active, active + 1)))
-    position = int(samples[_m4_lake_spill_graph_np.argmax(event["arrays"]["stage_m"][samples, leaf_index])])
+    samples = np.unique(np.concatenate((active, active + 1)))
+    position = int(samples[np.argmax(event["arrays"]["stage_m"][samples, leaf_index])])
     return {"saved_index": position, "time_s": position * event["metadata"]["timestep_s"],
             "stage_m": float(event["arrays"]["stage_m"][position, leaf_index]),
             "semantics": "saved stage adjacent to an active transfer interval; not an internal solver-stage sample"}
 
 # --- terrain_pipeline/td_lake_spill_graph.py:90 ---
 def interval_ranges(mask):
-    positions = _m4_lake_spill_graph_np.flatnonzero(mask)
+    positions = np.flatnonzero(mask)
     if not positions.size:
         return []
-    groups = _m4_lake_spill_graph_np.split(positions, _m4_lake_spill_graph_np.flatnonzero(_m4_lake_spill_graph_np.diff(positions) > 1) + 1)
+    groups = np.split(positions, np.flatnonzero(np.diff(positions) > 1) + 1)
     return [[int(group[0]), int(group[-1] + 1)] for group in groups]
 
 # --- terrain_pipeline/td_lake_spill_graph.py:98 ---
 def validate_inputs(hierarchy, topology, ordinary, ordinary_reference, strong, strong_reference):
     from terrain_pipeline.basin_storage import _topology_identity as _m4_lake_spill_graph_topology_identity
-    from terrain_pipeline.basin_storage import validate_runoff_exchange as _m4_lake_spill_graph_validate_runoff_exchange
+    from terrain_pipeline.basin_storage import validate_runoff_exchange
     validate_basin_hierarchy(hierarchy)
     if (topology["identity_sha256"] != _m4_lake_spill_graph_topology_identity(topology) or
             topology["metadata"]["hierarchy_identity_sha256"] != hierarchy["identity_sha256"] or
@@ -2368,7 +2347,7 @@ def validate_inputs(hierarchy, topology, ordinary, ordinary_reference, strong, s
         raise ValueError("lake graph requires matching immutable bed and physical topology")
     for selected, reference, duration in ((ordinary, ordinary_reference, 86400.), (strong, strong_reference, 21600.)):
         for event in (selected, reference):
-            _m4_lake_spill_graph_validate_runoff_exchange(event, topology)
+            validate_runoff_exchange(event, topology)
             if event["metadata"]["duration_s"] != duration or event["metadata"]["timestep_s"] != 300.:
                 raise ValueError("fixed ordinary/strong saved event interval required")
         for key in ("parameters", "runoff_metadata", "topology_identity_sha256", "source_identity_sha256"):
@@ -2376,7 +2355,7 @@ def validate_inputs(hierarchy, topology, ordinary, ordinary_reference, strong, s
                 raise ValueError("event/reference physics or forcing differs")
         if (selected["identity_sha256"] == reference["identity_sha256"] or
                 selected["metadata"]["max_step_s"] != 150. or reference["metadata"]["max_step_s"] != 300. or
-                not _m4_lake_spill_graph_np.array_equal(selected["arrays"]["rain_mm_h"], reference["arrays"]["rain_mm_h"])):
+                not np.array_equal(selected["arrays"]["rain_mm_h"], reference["arrays"]["rain_mm_h"])):
             raise ValueError("actual distinct 150s/300s surface integration required")
 
 # --- terrain_pipeline/td_lake_spill_graph.py:118 ---
@@ -2393,7 +2372,7 @@ def build_lake_spill_graph(hierarchy, topology, ordinary, ordinary_reference, st
     spacing, origin = hierarchy["metadata"]["spacing_m"], hierarchy["metadata"]["origin_m_xz"]
     nodes, blocked = [], []
     for position, leaf in enumerate(leaves):
-        cells = _m4_lake_spill_graph_np.flatnonzero(valid & (owner == leaf))
+        cells = np.flatnonzero(valid & (owner == leaf))
         sinks = cells[arrays["receiver"][cells] < 0]
         if len(sinks) != 1:
             raise ValueError("one static contribution terminal per leaf required")
@@ -2444,10 +2423,10 @@ def build_lake_spill_graph(hierarchy, topology, ordinary, ordinary_reference, st
     for position, boundary in enumerate(topology["engineering_boundaries"]):
         actual = ordinary["arrays"]["engineering_boundary_outflow_m3"][:, position]
         other = ordinary_reference["arrays"]["engineering_boundary_outflow_m3"][:, position]
-        significant = _m4_lake_spill_graph_np.maximum(actual, other) >= MIN_VOLUME_M3
-        error = float(_m4_lake_spill_graph_np.abs(actual - other).sum() / max(float(other.sum()), MIN_VOLUME_M3))
-        interval_error = float(_m4_lake_spill_graph_np.max(_m4_lake_spill_graph_np.abs(actual[significant] - other[significant]) /
-            _m4_lake_spill_graph_np.maximum(other[significant], MIN_VOLUME_M3))) if significant.any() else 0.
+        significant = np.maximum(actual, other) >= MIN_VOLUME_M3
+        error = float(np.abs(actual - other).sum() / max(float(other.sum()), MIN_VOLUME_M3))
+        interval_error = float(np.max(np.abs(actual[significant] - other[significant]) /
+            np.maximum(other[significant], MIN_VOLUME_M3))) if significant.any() else 0.
         sample = sampled_stage(ordinary, lookup[boundary["leaf_id"]], actual)
         reasons = []
         if actual.sum() < MIN_VOLUME_M3 or other.sum() < MIN_VOLUME_M3:
@@ -2485,14 +2464,14 @@ def build_lake_spill_graph(hierarchy, topology, ordinary, ordinary_reference, st
 
 # --- terrain_pipeline/td_lake_spill_graph.py:221 ---
 def save_lake_spill_graph(graph, path):
-    from terrain_pipeline.common_infra import publish_bytes as _m4_lake_spill_graph_publish_bytes
+    from terrain_pipeline.common_infra import publish_bytes
     expected = digest({key: value for key, value in graph.items() if key != "identity_sha256"})
     if graph.get("schema") != SPILL_GRAPH_SCHEMA or graph.get("identity_sha256") != expected or any(graph.get(name) is not False for name in FLAGS):
         raise ValueError("lake graph identity/flags mismatch")
     payload = _m4_lake_spill_graph_json.dumps(graph, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
     if len(payload) > SPILL_GRAPH_MAX_BYTES:
         raise MemoryError("lake/spill graph exceeds 32MiB")
-    _m4_lake_spill_graph_publish_bytes(path, payload)
+    publish_bytes(path, payload)
 
 # --- terrain_pipeline/td_lake_spill_corridor.py:13 ---
 SPILL_CORRIDOR_SCHEMA = "td-lake-spill-original-bed-diagnostic-v2"
@@ -2508,13 +2487,13 @@ EPS = 1e-8
 
 # --- terrain_pipeline/td_lake_spill_corridor.py:19 ---
 def corridor_digest(value):
-    return _m4_lake_spill_corridor_hashlib.sha256(_m4_lake_spill_corridor_json.dumps(value, ensure_ascii=False, sort_keys=True,
+    return hashlib.sha256(_m4_lake_spill_corridor_json.dumps(value, ensure_ascii=False, sort_keys=True,
                                      separators=(",", ":"), allow_nan=False).encode()).hexdigest()
 
 # --- terrain_pipeline/td_lake_spill_corridor.py:24 ---
 def corridor_xyz(value, name):
-    array = _m4_lake_spill_corridor_np.asarray(value, dtype=float)
-    if array.ndim != 2 or array.shape[1] != 3 or len(array) < 1 or not _m4_lake_spill_corridor_np.isfinite(array).all():
+    array = np.asarray(value, dtype=float)
+    if array.ndim != 2 or array.shape[1] != 3 or len(array) < 1 or not np.isfinite(array).all():
         raise ValueError(f"{name} must be finite XYZ stations")
     return array
 
@@ -2526,21 +2505,21 @@ def _join(cross_face, downhill, cross_cells, downhill_cells):
         raise ValueError("invalid_station_cells")
     if cross_cells[-1] != downhill_cells[0]:
         raise ValueError("join_cell_mismatch")
-    if not _m4_lake_spill_corridor_np.array_equal(first[-1], second[0]):
+    if not np.array_equal(first[-1], second[0]):
         raise ValueError("join_xyz_mismatch")
-    return _m4_lake_spill_corridor_np.vstack((first, second[1:]))
+    return np.vstack((first, second[1:]))
 
 # --- terrain_pipeline/td_lake_spill_corridor.py:43 ---
 def _audit_profile(points, sill_m):
     heights = points[:, 1]
-    crest = int(_m4_lake_spill_corridor_np.argmax(heights))
-    after = _m4_lake_spill_corridor_np.diff(heights[crest:])
+    crest = int(np.argmax(heights))
+    after = np.diff(heights[crest:])
     reasons = []
-    if not _m4_lake_spill_corridor_math.isfinite(float(sill_m)) or abs(float(max(heights[:2])) - float(sill_m)) > EPS:
+    if not math.isfinite(float(sill_m)) or abs(float(max(heights[:2])) - float(sill_m)) > EPS:
         reasons.append("physical_sill_mismatch")
-    if _m4_lake_spill_corridor_np.any(heights[2:] > max(heights[:2]) + EPS):
+    if np.any(heights[2:] > max(heights[:2]) + EPS):
         reasons.append("crest_not_at_shared_sill")
-    if len(after) and _m4_lake_spill_corridor_np.any(after > EPS):
+    if len(after) and np.any(after > EPS):
         reasons.append("downstream_profile_rises")
     return {"crest_station": crest,
             "crest_m": float(heights[crest]),
@@ -2679,12 +2658,12 @@ def validate_lake_spill_corridors(result):
                 raise ValueError("candidate corridor must retain both open ports")
             if item.get("source_bed_unchanged") is not True or item.get("channel_verified") is not False:
                 raise ValueError("candidate corridor provenance mismatch")
-            if item["profile"]["crest_station"] != int(_m4_lake_spill_corridor_np.argmax(points[:, 1])):
+            if item["profile"]["crest_station"] != int(np.argmax(points[:, 1])):
                 raise ValueError("candidate crest mismatch")
             geometry = item["source_geometry"]
             joined = _join(geometry["cross_face"]["xyz_m"], geometry["downhill_terrain_approach"]["xyz_m"],
                            geometry["cross_face"]["cell_ids"], geometry["downhill_terrain_approach"]["cell_ids"])
-            if not _m4_lake_spill_corridor_np.array_equal(points, joined) or item["profile"] != _audit_profile(joined, item["sill_m"]):
+            if not np.array_equal(points, joined) or item["profile"] != _audit_profile(joined, item["sill_m"]):
                 raise ValueError("candidate original-bed profile mismatch")
     unsigned = dict(result)
     identity = unsigned.pop("identity_sha256", None)
@@ -2695,7 +2674,7 @@ def validate_lake_spill_corridors(result):
 # --- terrain_pipeline/td_lake_spill_corridor.py:205 ---
 def save_lake_spill_corridors(result, path):
     validate_lake_spill_corridors(result)
-    target = _m4_lake_spill_corridor_Path(path)
+    target = Path(path)
     if target.exists():
         raise FileExistsError(target)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -2704,7 +2683,7 @@ def save_lake_spill_corridors(result, path):
 
 # --- terrain_pipeline/td_lake_spill_corridor.py:215 ---
 def load_lake_spill_corridors(path):
-    result = _m4_lake_spill_corridor_json.loads(_m4_lake_spill_corridor_Path(path).read_text(encoding="utf-8"))
+    result = _m4_lake_spill_corridor_json.loads(Path(path).read_text(encoding="utf-8"))
     validate_lake_spill_corridors(result)
     return result
 
@@ -2717,7 +2696,7 @@ def _identifier(value, name):
 # --- terrain_pipeline/td_lake_outlet_forest.py:17 ---
 def _positive(value, name):
     if (isinstance(value, bool) or not isinstance(value, (int, float)) or
-            not _m4_lake_outlet_forest_math.isfinite(value) or value <= 0):
+            not math.isfinite(value) or value <= 0):
         raise ValueError(f"{name} must be finite and positive")
     return float(value)
 
@@ -2771,7 +2750,7 @@ def build_outlet_forest(leaf_ids, areas_m2, directed_edges, outlets, *, blocked_
         if face_id in face_ids:
             raise ValueError("edge face_ids must be unique")
         face_ids.add(face_id)
-        copied = _m4_lake_outlet_forest_deepcopy(edge)
+        copied = deepcopy(edge)
         edges.append(copied)
         incoming[receiver].append(copied)
     edges.sort(key=lambda edge: _face_key(edge["face_id"]))
@@ -2791,14 +2770,14 @@ def build_outlet_forest(leaf_ids, areas_m2, directed_edges, outlets, *, blocked_
             seeds[leaf_id] = {"leaf_id": leaf_id, "cell_id": cell_id, "outflow_m3": outflow}
 
     indices = {leaf_id: index for index, leaf_id in enumerate(ordered_ids)}
-    adjacency = _m4_lake_outlet_forest_csr_matrix(
+    adjacency = csr_matrix(
         ([1] * len(edges),
          ([indices[edge["source_leaf_id"]] for edge in edges],
           [indices[edge["receiver_leaf_id"]] for edge in edges])),
         shape=(len(ordered_ids), len(ordered_ids)),
     )
     if ordered_ids:
-        _, labels = _m4_lake_outlet_forest_connected_components(adjacency, directed=True, connection="strong")
+        _, labels = connected_components(adjacency, directed=True, connection="strong")
         groups = {}
         for leaf_id, label in zip(ordered_ids, labels):
             groups.setdefault(int(label), []).append(leaf_id)
@@ -2808,7 +2787,7 @@ def build_outlet_forest(leaf_ids, areas_m2, directed_edges, outlets, *, blocked_
     cyclic_components = [group for group in strong_components if len(group) > 1]
 
     hops = {leaf_id: 0 for leaf_id in sorted(seeds)}
-    queue = _m4_lake_outlet_forest_deque(sorted(seeds))
+    queue = deque(sorted(seeds))
     visit_order = []
     while queue:
         receiver = queue.popleft()
@@ -2858,7 +2837,7 @@ def build_outlet_forest(leaf_ids, areas_m2, directed_edges, outlets, *, blocked_
         record["root_boundary_cell_id"] = seeds[root_leaf_id]["cell_id"]
         record["reason"] = None
     for leaf_id in sorted(visit_order, key=lambda leaf_id: (-hops[leaf_id], leaf_id)):
-        records[leaf_id]["supported_area_m2"] = _m4_lake_outlet_forest_math.fsum(
+        records[leaf_id]["supported_area_m2"] = math.fsum(
             [areas[leaf_id]] + [records[child]["supported_area_m2"] for child in sorted(children[leaf_id])]
         )
 
@@ -2870,9 +2849,9 @@ def build_outlet_forest(leaf_ids, areas_m2, directed_edges, outlets, *, blocked_
         "root_leaf_id": root,
         "root_boundary_cell_id": seeds[root]["cell_id"],
         "leaf_ids": members[root],
-        "area_m2": _m4_lake_outlet_forest_math.fsum(areas[leaf_id] for leaf_id in members[root]),
+        "area_m2": math.fsum(areas[leaf_id] for leaf_id in members[root]),
         "leaf_count": len(members[root]),
-        "outlet": _m4_lake_outlet_forest_deepcopy(seeds[root]),
+        "outlet": deepcopy(seeds[root]),
     } for root in sorted(seeds)]
     primary = min(components, key=lambda component: (
         -component["area_m2"], -component["outlet"]["outflow_m3"],
@@ -2891,7 +2870,7 @@ def build_outlet_forest(leaf_ids, areas_m2, directed_edges, outlets, *, blocked_
     return {
         "records": [records[leaf_id] for leaf_id in ordered_ids],
         "components": components,
-        "primary_component": _m4_lake_outlet_forest_deepcopy(primary),
+        "primary_component": deepcopy(primary),
         "main_path": main_path,
         "main_path_face_ids": [records[leaf_id]["parent_face_id"]
                                for leaf_id in reversed(main_path[1:])],
@@ -2933,14 +2912,14 @@ def escape_plan_face_id(hierarchy, face):
 
 # --- terrain_pipeline/td_basin_escape_plan.py:33 ---
 def _checked_plan(hierarchy, graph, seeds, hierarchy_pin):
-    from terrain_pipeline.td_surface_reaches import _freeze as _m4_basin_escape_plan_freeze
+    from terrain_pipeline.td_surface_reaches import _freeze as freeze
     from terrain_pipeline.td_surface_reaches import _hash as _m4_basin_escape_plan_hash
-    from terrain_pipeline.td_surface_reaches import _plain as _m4_basin_escape_plan_plain
+    from terrain_pipeline.td_surface_reaches import _plain as plain
     if hierarchy["identity_sha256"] != hierarchy_pin:
         raise ValueError("external hierarchy identity mismatch")
     validate_basin_hierarchy(hierarchy)
     expected_graph = _leaf_graph(hierarchy, None)
-    graph_plain = _m4_basin_escape_plan_plain(graph)
+    graph_plain = plain(graph)
     if graph_plain["leaf_nodes"] != expected_graph["leaf_nodes"]:
         raise ValueError("catchment node semantics mismatch")
     geometry_fields = ("leaf_ids", "stable_leaf_ids", "pair_id", "all_face_indices", "minimum_physical_sill_m",
@@ -2961,10 +2940,10 @@ def _checked_plan(hierarchy, graph, seeds, hierarchy_pin):
         reasons = []
         if arrays["node_unknown_contact"][node]:
             reasons.append("unknown_contact")
-        if _m4_basin_escape_plan_np.any(protected & (leaf == node)):
+        if np.any(protected & (leaf == node)):
             reasons.append("protected_catchment")
         blocked[node] = reasons
-    seeds = _m4_basin_escape_plan_plain(seeds)
+    seeds = plain(seeds)
     if not isinstance(seeds, list):
         raise ValueError("explicit seed list required")
     seed_cells = set()
@@ -2992,7 +2971,7 @@ def _checked_plan(hierarchy, graph, seeds, hierarchy_pin):
                     "face_cell_ids": arrays["face_cells"][face].tolist(), "physical_sill_m": pair["minimum_physical_sill_m"]}
         adjacency[first].append((second, evidence))
         adjacency[second].append((first, evidence))
-    distances = {node: _m4_basin_escape_plan_math.inf for node in nodes}
+    distances = {node: math.inf for node in nodes}
     candidate_keys, parents, chosen_faces, roots = {}, {}, {}, {}
     heap = []
     for seed in seed_records:
@@ -3002,10 +2981,10 @@ def _checked_plan(hierarchy, graph, seeds, hierarchy_pin):
             candidate_keys[node] = key
             distances[node] = stage
             parents[node], chosen_faces[node], roots[node] = None, None, cell
-            _m4_basin_escape_plan_heapq.heappush(heap, (stage, nodes[node]["stable_leaf_id"], node, key))
+            heapq.heappush(heap, (stage, nodes[node]["stable_leaf_id"], node, key))
     settled = {}
     while heap:
-        stage, stable_id, node, key = _m4_basin_escape_plan_heapq.heappop(heap)
+        stage, stable_id, node, key = heapq.heappop(heap)
         if node in settled or candidate_keys[node] != key:
             continue
         settled[node] = len(settled)
@@ -3018,13 +2997,13 @@ def _checked_plan(hierarchy, graph, seeds, hierarchy_pin):
                 candidate_keys[target] = target_key
                 distances[target] = target_stage
                 parents[target], chosen_faces[target], roots[target] = node, evidence, roots[node]
-                _m4_basin_escape_plan_heapq.heappush(heap, (target_stage, nodes[target]["stable_leaf_id"], target, target_key))
+                heapq.heappush(heap, (target_stage, nodes[target]["stable_leaf_id"], target, target_key))
     records = []
     area = hierarchy["metadata"]["spacing_m"] ** 2
     for node in sorted(nodes, key=lambda value: nodes[value]["stable_leaf_id"]):
         reachable = node in settled
         stage = distances[node] if reachable else None
-        volume = None if not reachable else float(_m4_basin_escape_plan_np.maximum(stage - bed[valid & (leaf == node)], 0).sum() * area)
+        volume = None if not reachable else float(np.maximum(stage - bed[valid & (leaf == node)], 0).sum() * area)
         records.append({"leaf_id": node, "stable_leaf_id": nodes[node]["stable_leaf_id"],
                         "reachable": reachable, "minimum_escape_stage_m": stage,
                         "parent_leaf_id": parents.get(node), "minimum_face": chosen_faces.get(node),
@@ -3043,7 +3022,7 @@ def _checked_plan(hierarchy, graph, seeds, hierarchy_pin):
                         "publishable": False, "natural_outlet_verified": False, "water_generated": False},
               "semantics": "Engineering seed stage equals its unchanged boundary bed. Minimum maximum face sill to any explicit seed. Parent always settled earlier, including equal levels; physical IDs resolve ties. Raise-to-stage volume sums positive(stage-bed) over exclusive catchment cells, not existing water, incremental fill demand or nested hierarchy capacities. Unknown or any protected catchment is conservatively blocked. No imposed receiver link, bed filling/cutting, hydro solve, spill onset, Q or coupled cross-domain advancement."}
     result["identity_sha256"] = _m4_basin_escape_plan_hash(result)
-    return _m4_basin_escape_plan_freeze(result)
+    return freeze(result)
 
 # --- terrain_pipeline/td_basin_escape_plan.py:144 ---
 def make_basin_escape_plan(hierarchy, *, contribution_leaf_graph, engineering_seeds, expected_hierarchy_identity):
@@ -3051,7 +3030,7 @@ def make_basin_escape_plan(hierarchy, *, contribution_leaf_graph, engineering_se
 
 # --- terrain_pipeline/td_basin_escape_plan.py:148 ---
 def save_basin_escape_plan(result, path):
-    from terrain_pipeline.common_infra import publish_bytes as _m4_basin_escape_plan_publish_bytes
+    from terrain_pipeline.common_infra import publish_bytes
     from terrain_pipeline.td_surface_reaches import _hash as _m4_basin_escape_plan_hash
     from terrain_pipeline.td_surface_reaches import _plain as _m4_basin_escape_plan_plain
     plain = _m4_basin_escape_plan_plain(result)
@@ -3062,15 +3041,15 @@ def save_basin_escape_plan(result, path):
     payload = _m4_basin_escape_plan_json.dumps(plain, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     if len(payload) > ESCAPE_PLAN_MAX_BYTES:
         raise ValueError("escape plan JSON budget exceeded")
-    _m4_basin_escape_plan_publish_bytes(path, payload)
+    publish_bytes(path, payload)
 
 # --- terrain_pipeline/td_basin_escape_plan.py:160 ---
 def load_basin_escape_plan(path, *, expected_sha256, expected_identity, hierarchy, contribution_leaf_graph):
-    from terrain_pipeline.common_infra import file_sha256 as _m4_basin_escape_plan_file_sha256
-    from terrain_pipeline.td_surface_reaches import _freeze as _m4_basin_escape_plan_freeze
+    from terrain_pipeline.common_infra import file_sha256
+    from terrain_pipeline.td_surface_reaches import _freeze as freeze
     from terrain_pipeline.td_surface_reaches import _hash as _m4_basin_escape_plan_hash
-    path = _m4_basin_escape_plan_Path(path)
-    if path.stat().st_size > ESCAPE_PLAN_MAX_BYTES or _m4_basin_escape_plan_file_sha256(path) != expected_sha256:
+    path = Path(path)
+    if path.stat().st_size > ESCAPE_PLAN_MAX_BYTES or file_sha256(path) != expected_sha256:
         raise ValueError("external escape plan pin/budget mismatch")
     result = _read_json(path)
     digest = result.pop("identity_sha256")
@@ -3081,4 +3060,4 @@ def load_basin_escape_plan(path, *, expected_sha256, expected_identity, hierarch
     if expected["identity_sha256"] != digest:
         raise ValueError("escape plan semantic mismatch")
     result["identity_sha256"] = digest
-    return _m4_basin_escape_plan_freeze(result)
+    return freeze(result)

@@ -1,52 +1,53 @@
 """Consolidated soil_water implementations; numeric expressions preserved."""
 from __future__ import annotations
-from dataclasses import asdict as _i26_asdict
-from dataclasses import dataclass as _i26_dataclass
-from dataclasses import field as _i26_field
-from dataclasses import replace as _i26_replace
-import hashlib as _i26_hashlib
-import importlib as _i26_importlib
-import json as _i26_json
-import math as _i26_math
-from pathlib import Path as _i26_Path
-import numpy as _i26_np
-from terrain_pipeline.runoff import RunoffParameters as _i26_RunoffParameters
-import math as _i27_math
-import numpy as _i27_np
-from dataclasses import dataclass as _i28_dataclass
-import hashlib as _i28_hashlib
-import json as _i28_json
-import math as _i28_math
-import numpy as _i28_np
-from dataclasses import asdict as _i29_asdict
-from dataclasses import dataclass as _i29_dataclass
-from dataclasses import field as _i29_field
-import math as _i29_math
-import numpy as _i29_np
-from copy import deepcopy as _i30_deepcopy
-from dataclasses import asdict as _i30_asdict
-from dataclasses import replace as _i30_replace
-import math as _i30_math
-import numpy as _i30_np
-import dataclasses as _i31_dataclasses
-import math as _i31_math
-from dataclasses import dataclass as _i31_dataclass
-from typing import Any as _i31_Any
-from typing import Callable as _i31_Callable
-from typing import Dict as _i31_Dict
-from typing import Optional as _i31_Optional
-import numpy as _i31_np
-from copy import deepcopy as _i32_deepcopy
-import numpy as _i32_np
-from dataclasses import asdict as _i33_asdict
-import json as _i33_json
-import os as _i33_os
-from pathlib import Path as _i33_Path
-import time as _i33_time
-import numpy as _i33_np
-from numba import njit as _i33_njit
-from scipy.ndimage import map_coordinates as _i33_map_coordinates
+from dataclasses import asdict
+from dataclasses import dataclass
+from dataclasses import field
+from dataclasses import replace
+import hashlib
+import importlib
+import json
+import math
+from pathlib import Path
+import numpy as np
+from terrain_pipeline.runoff import RunoffParameters
+from copy import deepcopy
+import dataclasses
+from typing import Any
+from typing import Callable
+from typing import Dict
+from typing import Optional
+import os
+import time
+from numba import njit
+from scipy.ndimage import map_coordinates
 CATEGORY = 'D'
+
+
+def monthly_biome_bucket_step(rain_mm, pet_mm, previous_mm, capacity_mm,
+                              infiltration_fraction, quickflow_fraction, et_fraction,
+                              *, aridity_index=None):
+    """Advance one validated, land-masked monthly soil stock in millimetres."""
+    if aridity_index is not None:
+        # Explicit candidate: reduced dry-climate quickflow becomes infiltration.
+        # The original path below is unchanged when no annual P/PET is supplied.
+        ai = np.asarray(aridity_index, dtype=float)
+        if not np.isfinite(ai).all() or np.any(ai < 0):
+            raise ValueError('finite nonnegative annual P/PET required')
+        adjusted = quickflow_fraction * np.minimum(ai / .65, 1.)
+        infiltration_fraction = infiltration_fraction + quickflow_fraction - adjusted
+        quickflow_fraction = adjusted
+    quick = rain_mm * quickflow_fraction
+    available = previous_mm + rain_mm * infiltration_fraction
+    evaporation = np.minimum(available, pet_mm * et_fraction)
+    after_et = available - evaporation
+    overflow = np.maximum(after_et - capacity_mm, 0.)
+    storage = after_et - overflow
+    runoff = quick + overflow
+    residual = rain_mm - evaporation - runoff - (storage - previous_mm)
+    return storage, runoff, evaporation, residual
+
+
 PET_ET_ALGORITHM = 'pet-et-adapter-v1'
 PET_ET_SCHEMA = 'metric-pet-et-v1'
 PHASE_SCHEMA = 'declared-freezing-threshold-v1'
@@ -79,7 +80,7 @@ REGIME_FIELD = 'et_regime'
 REGIME_WIDTH = 16
 PET_ET_LIMITATIONS = ('PET/ET adapter only: it copies no bucket and no PET formula, it drives regional_surface_forcing.advance_soil with an exact per-cell scalar PET rate.', "available_water from metric_soil_condition is never used as storage and never used as actual ET; storage is the bucket's own soil/fast/slow states.", 'monthly precipitation totals are never turned into a single storm event; the caller must declare interval-average rain on explicit physical time edges.', 'solid_precipitation_swe_mm is an equivalent water depth of withheld solid input, not a snow depth (no density) and not a snowpack state.', 'slow is an internal store fed by percolation; it is not an aquifer and its release is not a groundwater baseflow.', 'no channel, no routing, no boundary condition and no natural-outlet claim.', 'the PET parameters are declared engineering assumptions reused from SeasonalConfig; they are not calibrated and this module reports no Hargreaves or FAO comparison.', 'RunoffParameters.initial_soil_mm/initial_fast_mm/initial_slow_mm are ignored: the initial states are the explicit ``states`` argument.')
 
-@_i26_dataclass(frozen=True)
+@dataclass(frozen=True)
 class PetEtParameters:
     """PET parameters (reused from ``SeasonalConfig``) plus the declared phase threshold.
 
@@ -91,17 +92,17 @@ class PetEtParameters:
     pet_base_mm_per_day: float = 0.5
     pet_temperature_mm_per_day_c: float = 0.12
     freezing_threshold_c: float = 0.0
-    runoff: _i26_RunoffParameters = _i26_field(default_factory=_i26_RunoffParameters)
+    runoff: RunoffParameters = field(default_factory=RunoffParameters)
 
     def __post_init__(self):
         for name in ('pet_base_mm_per_day', 'pet_temperature_mm_per_day_c'):
             value = getattr(self, name)
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or (not _i26_math.isfinite(value)) or (value < 0.0):
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or (not math.isfinite(value)) or (value < 0.0):
                 raise ValueError('invalid %s: a finite nonnegative number is required' % (name,))
         threshold = self.freezing_threshold_c
-        if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or (not _i26_math.isfinite(threshold)):
+        if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or (not math.isfinite(threshold)):
             raise ValueError('invalid freezing_threshold_c: a finite number is required')
-        if not isinstance(self.runoff, _i26_RunoffParameters):
+        if not isinstance(self.runoff, RunoffParameters):
             raise ValueError('runoff must be a RunoffParameters instance')
         self.runoff.__post_init__()
 
@@ -116,20 +117,20 @@ def parameters_from_seasonal_config(climate, runoff=None, *, freezing_threshold_
     it resamples the v1 climate internally, which would replace the caller's v2/G3
     monthly temperature with a v1 one.
     """
-    from terrain_pipeline.runoff import SeasonalConfig as _i26_SeasonalConfig
-    if not isinstance(climate, _i26_SeasonalConfig):
+    from terrain_pipeline.runoff import SeasonalConfig
+    if not isinstance(climate, SeasonalConfig):
         raise ValueError('a SeasonalConfig instance is required')
-    return PetEtParameters(pet_base_mm_per_day=float(climate.pet_base_mm_per_day), pet_temperature_mm_per_day_c=float(climate.pet_temperature_mm_per_day_c), freezing_threshold_c=freezing_threshold_c, runoff=_i26_RunoffParameters() if runoff is None else runoff)
+    return PetEtParameters(pet_base_mm_per_day=float(climate.pet_base_mm_per_day), pet_temperature_mm_per_day_c=float(climate.pet_temperature_mm_per_day_c), freezing_threshold_c=freezing_threshold_c, runoff=RunoffParameters() if runoff is None else runoff)
 
 def _canonical(payload):
-    return _i26_json.dumps(payload, sort_keys=True, separators=(',', ':'), allow_nan=False)
+    return json.dumps(payload, sort_keys=True, separators=(',', ':'), allow_nan=False)
 
 def _digest(payload):
-    return _i26_hashlib.sha256(_canonical(payload).encode('utf-8')).hexdigest()
+    return hashlib.sha256(_canonical(payload).encode('utf-8')).hexdigest()
 
 def _array_digest(array):
-    values = _i26_np.ascontiguousarray(_i26_np.asarray(array))
-    hasher = _i26_hashlib.sha256()
+    values = np.ascontiguousarray(np.asarray(array))
+    hasher = hashlib.sha256()
     hasher.update(str(values.shape).encode('ascii'))
     hasher.update(values.dtype.str.encode('ascii'))
     hasher.update(values.tobytes(order='C'))
@@ -137,20 +138,20 @@ def _array_digest(array):
 
 def _points_digest(x_m, z_m):
     """Order-, shape- and window-independent digest of the world point set."""
-    x = _i26_np.asarray(x_m, _i26_np.float64).reshape(-1)
-    z = _i26_np.asarray(z_m, _i26_np.float64).reshape(-1)
-    return _array_digest(_i26_np.stack((x[_point_order(x, z)], z[_point_order(x, z)])))
+    x = np.asarray(x_m, np.float64).reshape(-1)
+    z = np.asarray(z_m, np.float64).reshape(-1)
+    return _array_digest(np.stack((x[_point_order(x, z)], z[_point_order(x, z)])))
 
 def _point_order(x_m, z_m):
     """Canonical cell order: sort by ``(x, z)`` so identity is order independent."""
-    x = _i26_np.asarray(x_m, _i26_np.float64).reshape(-1)
-    z = _i26_np.asarray(z_m, _i26_np.float64).reshape(-1)
-    return _i26_np.lexsort((z, x))
+    x = np.asarray(x_m, np.float64).reshape(-1)
+    z = np.asarray(z_m, np.float64).reshape(-1)
+    return np.lexsort((z, x))
 
 def _ordered_digest(array, order, axis):
     """Digest an array after putting its cells in canonical point order."""
-    values = _i26_np.asarray(array, _i26_np.float64)
-    return _array_digest(_i26_np.take(values, order, axis=axis))
+    values = np.asarray(array, np.float64)
+    return _array_digest(np.take(values, order, axis=axis))
 
 def _source_identities():
     """Module-byte identities of this adapter and the frozen cores it drives.
@@ -165,12 +166,12 @@ def _source_identities():
         return cached
     identities = {}
     for module_name, basename in _IDENTITY_MODULES:
-        module = _i26_importlib.import_module(module_name)
+        module = importlib.import_module(module_name)
         path = getattr(module, '__file__', None)
         if path is None:
             raise ValueError('no source file for %r' % (module_name,))
         with open(path, 'rb') as stream:
-            identities[module_name] = {'basename': basename, 'source_sha256': _i26_hashlib.sha256(stream.read()).hexdigest()}
+            identities[module_name] = {'basename': basename, 'source_sha256': hashlib.sha256(stream.read()).hexdigest()}
     _source_identities._cache = identities
     return identities
 
@@ -195,12 +196,12 @@ def model_identity(*, parameters, x_m, z_m, time_edges_s, states, monthly_temper
     params = parameters
     if not isinstance(params, PetEtParameters):
         raise ValueError('PetEtParameters required')
-    x = _i26_np.asarray(x_m, _i26_np.float64).reshape(-1)
-    z = _i26_np.asarray(z_m, _i26_np.float64).reshape(-1)
+    x = np.asarray(x_m, np.float64).reshape(-1)
+    z = np.asarray(z_m, np.float64).reshape(-1)
     if x.size != z.size:
         raise ValueError('x_m and z_m must have the same number of points')
     order = _point_order(x, z)
-    return _digest({'schema': PET_ET_SCHEMA, 'algorithm': PET_ET_ALGORITHM, 'pet_parameter_identity_sha256': pet_parameter_identity(params), 'bucket': {'module': BUCKET_MODULE, 'parameters': _i26_asdict(params.runoff), 'pet_realisation': 'exact per-cell scalar grouping: RunoffParameters.potential_et_mm_h is replaced inside each group; no averaging, no bucketing', 'ignored_initial_fields': ['initial_soil_mm', 'initial_fast_mm', 'initial_slow_mm']}, 'code_identities': _source_identities(), 'spacing_m': float(spacing_m), 'temperature_source': temperature_source, 'rain_source': rain_source, 'cell_order': 'canonical lexsort by (x_m, z_m): identity is order independent', 'points_sha256': _points_digest(x, z), 'time_edges_sha256': _array_digest(_i26_np.asarray(time_edges_s, _i26_np.float64)), 'initial_states_sha256': _ordered_digest(states, order, axis=1), 'monthly_temperature_sha256': _ordered_digest(monthly_temperature_c, order, axis=1), 'rain_mm_h_sha256': _ordered_digest(rain_mm_h, order, axis=1)})
+    return _digest({'schema': PET_ET_SCHEMA, 'algorithm': PET_ET_ALGORITHM, 'pet_parameter_identity_sha256': pet_parameter_identity(params), 'bucket': {'module': BUCKET_MODULE, 'parameters': asdict(params.runoff), 'pet_realisation': 'exact per-cell scalar grouping: RunoffParameters.potential_et_mm_h is replaced inside each group; no averaging, no bucketing', 'ignored_initial_fields': ['initial_soil_mm', 'initial_fast_mm', 'initial_slow_mm']}, 'code_identities': _source_identities(), 'spacing_m': float(spacing_m), 'temperature_source': temperature_source, 'rain_source': rain_source, 'cell_order': 'canonical lexsort by (x_m, z_m): identity is order independent', 'points_sha256': _points_digest(x, z), 'time_edges_sha256': _array_digest(np.asarray(time_edges_s, np.float64)), 'initial_states_sha256': _ordered_digest(states, order, axis=1), 'monthly_temperature_sha256': _ordered_digest(monthly_temperature_c, order, axis=1), 'rain_mm_h_sha256': _ordered_digest(rain_mm_h, order, axis=1)})
 
 def pet_et_preflight(cells, intervals):
     """Compute the whole budget before allocating anything.
@@ -236,7 +237,7 @@ def _pet_daily_mm(temperature_c, parameters):
     :class:`PetEtParameters`; the arithmetic is the original arithmetic, so the two
     derived quantities below keep the original operation order.
     """
-    return parameters.pet_base_mm_per_day + parameters.pet_temperature_mm_per_day_c * _i26_np.maximum(temperature_c, 0.0)
+    return parameters.pet_base_mm_per_day + parameters.pet_temperature_mm_per_day_c * np.maximum(temperature_c, 0.0)
 
 def temperature_index_pet_rate_mm_h(temperature_c, parameters=None):
     """Existing temperature-index PET in **mm/hour** (the only unit conversion).
@@ -250,8 +251,8 @@ def temperature_index_pet_rate_mm_h(temperature_c, parameters=None):
     params = parameters
     if not isinstance(params, PetEtParameters):
         raise ValueError('PetEtParameters required')
-    temperature = _i26_np.asarray(temperature_c, _i26_np.float64)
-    if not _i26_np.isfinite(temperature).all():
+    temperature = np.asarray(temperature_c, np.float64)
+    if not np.isfinite(temperature).all():
         raise ValueError('finite monthly temperature required')
     return _pet_daily_mm(temperature, params) / 24.0
 
@@ -267,17 +268,17 @@ def monthly_potential_et_mm(monthly_temperature_c, parameters=None):
     if parameters is None:
         parameters = PetEtParameters()
     params = parameters
-    temperature = _i26_np.asarray(monthly_temperature_c, _i26_np.float64)
+    temperature = np.asarray(monthly_temperature_c, np.float64)
     if temperature.ndim < 2 or temperature.shape[0] != 12:
         raise ValueError('monthly_temperature_c must be [12, ...]')
-    if not _i26_np.isfinite(temperature).all():
+    if not np.isfinite(temperature).all():
         raise ValueError('finite monthly temperature required')
     days = _x44_MONTH_DAYS.reshape((12,) + (1,) * (temperature.ndim - 1))
     return _pet_daily_mm(temperature, params) * days
 
 def _month_index(seconds_in_year):
     from terrain_pipeline.climate_forcing import MONTH_EDGES_S as _x45_MONTH_EDGES_S
-    index = int(_i26_np.searchsorted(_x45_MONTH_EDGES_S, seconds_in_year, side='right') - 1)
+    index = int(np.searchsorted(_x45_MONTH_EDGES_S, seconds_in_year, side='right') - 1)
     return min(11, max(0, index))
 
 def _split_interval(start_s, end_s):
@@ -288,7 +289,7 @@ def _split_interval(start_s, end_s):
     lower = float(start_s)
     upper_bound = float(end_s)
     while lower < upper_bound:
-        year = _i26_math.floor(lower / _x46_YEAR_S)
+        year = math.floor(lower / _x46_YEAR_S)
         in_year = lower - year * _x46_YEAR_S
         month = _month_index(in_year)
         month_end = year * _x46_YEAR_S + float(_x45_MONTH_EDGES_S[month + 1])
@@ -302,7 +303,7 @@ def _split_interval(start_s, end_s):
 def calendar_month_seconds(time_edges_s):
     """``(T, 12)`` seconds each interval actually spends inside each calendar month."""
     edges = _validate_edges(time_edges_s)
-    result = _i26_np.zeros((edges.size - 1, 12), _i26_np.float64)
+    result = np.zeros((edges.size - 1, 12), np.float64)
     for index in range(edges.size - 1):
         for month, seconds in _split_interval(edges[index], edges[index + 1]):
             result[index, month] += seconds
@@ -321,14 +322,14 @@ def interval_pet_mm(monthly_temperature_c, time_edges_s, parameters=None):
     params = parameters
     if not isinstance(params, PetEtParameters):
         raise ValueError('PetEtParameters required')
-    temperature = _i26_np.asarray(monthly_temperature_c, _i26_np.float64)
+    temperature = np.asarray(monthly_temperature_c, np.float64)
     if temperature.ndim != 2 or temperature.shape[0] != 12:
         raise ValueError('monthly_temperature_c must be [12, N]')
-    if not _i26_np.isfinite(temperature).all():
+    if not np.isfinite(temperature).all():
         raise ValueError('finite monthly temperature required')
     edges = _validate_edges(time_edges_s)
     rate_by_month = temperature_index_pet_rate_mm_h(temperature, params)
-    depth = _i26_np.zeros((edges.size - 1, temperature.shape[1]), _i26_np.float64)
+    depth = np.zeros((edges.size - 1, temperature.shape[1]), np.float64)
     for index in range(edges.size - 1):
         for month, seconds in _split_interval(edges[index], edges[index + 1]):
             depth[index] += rate_by_month[month] * (seconds / 3600.0)
@@ -347,59 +348,59 @@ def liquid_fraction(monthly_temperature_c, month_seconds, parameters=None):
     if parameters is None:
         parameters = PetEtParameters()
     params = parameters
-    temperature = _i26_np.asarray(monthly_temperature_c, _i26_np.float64)
+    temperature = np.asarray(monthly_temperature_c, np.float64)
     if temperature.ndim != 2 or temperature.shape[0] != 12:
         raise ValueError('monthly_temperature_c must be [12, N]')
-    seconds = _i26_np.asarray(month_seconds, _i26_np.float64)
+    seconds = np.asarray(month_seconds, np.float64)
     if seconds.ndim != 2 or seconds.shape[1] != 12:
         raise ValueError('month_seconds must be [T, 12]')
-    if seconds.shape[0] != 0 and (not _i26_np.isfinite(seconds).all() or _i26_np.any(seconds < 0)):
+    if seconds.shape[0] != 0 and (not np.isfinite(seconds).all() or np.any(seconds < 0)):
         raise ValueError('finite nonnegative month seconds required')
-    liquid = (temperature >= params.freezing_threshold_c).astype(_i26_np.float64)
+    liquid = (temperature >= params.freezing_threshold_c).astype(np.float64)
     total = seconds.sum(axis=1)
     weighted = seconds @ liquid
-    fraction = _i26_np.zeros(weighted.shape, _i26_np.float64)
-    _i26_np.divide(weighted, total[:, None], out=fraction, where=total[:, None] > 0.0)
-    if total.shape[0] and _i26_np.any(total <= 0.0):
+    fraction = np.zeros(weighted.shape, np.float64)
+    np.divide(weighted, total[:, None], out=fraction, where=total[:, None] > 0.0)
+    if total.shape[0] and np.any(total <= 0.0):
         raise ValueError('every interval must spend positive time inside the calendar')
-    return _i26_np.clip(fraction, 0.0, 1.0)
+    return np.clip(fraction, 0.0, 1.0)
 
 def _validate_edges(time_edges_s):
-    edges = _i26_np.asarray(time_edges_s, _i26_np.float64)
+    edges = np.asarray(time_edges_s, np.float64)
     if edges.ndim != 1 or edges.size < 2:
         raise ValueError('time_edges_s must be a one-dimensional array of at least 2 edges')
-    if not _i26_np.isfinite(edges).all():
+    if not np.isfinite(edges).all():
         raise ValueError('finite physical time edges required')
     if edges[0] < 0.0:
         raise ValueError('time edges must be nonnegative physical seconds')
-    if _i26_np.any(_i26_np.diff(edges) <= 0.0):
+    if np.any(np.diff(edges) <= 0.0):
         raise ValueError('strictly increasing time edges required')
-    longest = float(_i26_np.max(_i26_np.diff(edges)))
+    longest = float(np.max(np.diff(edges)))
     if longest > 3600.0:
         raise ValueError('the bucket only accepts dt_s <= 3600 s; the longest declared interval is %.17g s, so refine the interval edges instead of widening the gate' % (longest,))
     return edges
 
 def _validate_coordinates(x_m, z_m, cells):
-    x = _i26_np.asarray(x_m, _i26_np.float64).reshape(-1)
-    z = _i26_np.asarray(z_m, _i26_np.float64).reshape(-1)
+    x = np.asarray(x_m, np.float64).reshape(-1)
+    z = np.asarray(z_m, np.float64).reshape(-1)
     if x.size != cells or z.size != cells:
         raise ValueError('x_m and z_m must each provide one coordinate per cell')
-    if not _i26_np.isfinite(x).all() or not _i26_np.isfinite(z).all():
+    if not np.isfinite(x).all() or not np.isfinite(z).all():
         raise ValueError('finite absolute world coordinates required')
-    if max(float(_i26_np.max(_i26_np.abs(x))), float(_i26_np.max(_i26_np.abs(z)))) > 1000000000000.0:
+    if max(float(np.max(np.abs(x))), float(np.max(np.abs(z)))) > 1000000000000.0:
         raise ValueError('bounded absolute world coordinates required')
     return (x, z)
 
 def _validate_states(states, cells, parameters):
-    array = _i26_np.asarray(states, _i26_np.float64)
+    array = np.asarray(states, np.float64)
     if array.ndim != 2 or array.shape != (3, cells):
         raise ValueError('states must be a float64 [3, N] block')
-    if not _i26_np.isfinite(array).all():
+    if not np.isfinite(array).all():
         raise ValueError('finite initial soil/fast/slow states required')
-    if _i26_np.any(array < 0.0):
+    if np.any(array < 0.0):
         raise ValueError('nonnegative initial soil/fast/slow states required')
     capacity = parameters.runoff.soil_capacity_mm
-    if _i26_np.any(array[0] > capacity):
+    if np.any(array[0] > capacity):
         raise ValueError('initial soil above the prescribed soil_capacity_mm (%.17g)' % (capacity,))
     return array
 
@@ -418,17 +419,17 @@ def _advance_grouped(liquid_rate_mm_h, states, *, dt_s, pet_rate_mm_h, parameter
     that cell alone, which the test suite asserts bit for bit.
     """
     from terrain_pipeline.climate_forcing import advance_soil as _x43_advance_soil
-    values, inverse = _i26_np.unique(pet_rate_mm_h, return_inverse=True)
+    values, inverse = np.unique(pet_rate_mm_h, return_inverse=True)
     inverse = inverse.reshape(-1)
     cells = int(states.shape[1])
-    next_states = _i26_np.empty((3, cells), _i26_np.float64)
-    release = _i26_np.empty(cells, _i26_np.float64)
-    actual_et = _i26_np.empty(cells, _i26_np.float64)
-    change = _i26_np.empty(cells, _i26_np.float64)
+    next_states = np.empty((3, cells), np.float64)
+    release = np.empty(cells, np.float64)
+    actual_et = np.empty(cells, np.float64)
+    change = np.empty(cells, np.float64)
     sizes = []
     for index, value in enumerate(values):
         mask = inverse == index
-        group_parameters = _i26_replace(parameters, potential_et_mm_h=float(value))
+        group_parameters = replace(parameters, potential_et_mm_h=float(value))
         group_states, group_release, group_et, group_change = _x43_advance_soil(liquid_rate_mm_h[mask], states[:, mask], dt_s=dt_s, parameters=group_parameters)
         next_states[:, mask] = group_states
         release[mask] = group_release
@@ -477,21 +478,21 @@ def advance_pet_et(monthly_temperature_c, rain_mm_h, time_edges_s, states, *, x_
         raise ValueError('PetEtParameters required')
     temperature_source = _validate_source(temperature_source, PET_ET_TEMPERATURE_SOURCES, 'temperature_source')
     rain_source = _validate_source(rain_source, RAIN_SOURCES, 'rain_source')
-    if isinstance(spacing_m, bool) or not isinstance(spacing_m, (int, float)) or (not _i26_math.isfinite(spacing_m)) or (spacing_m <= 0.0):
+    if isinstance(spacing_m, bool) or not isinstance(spacing_m, (int, float)) or (not math.isfinite(spacing_m)) or (spacing_m <= 0.0):
         raise ValueError('finite positive spacing_m required')
-    temperature = _i26_np.asarray(monthly_temperature_c, _i26_np.float64)
+    temperature = np.asarray(monthly_temperature_c, np.float64)
     if temperature.ndim != 2 or temperature.shape[0] != 12:
         raise ValueError('monthly_temperature_c must be [12, N]')
-    if not _i26_np.isfinite(temperature).all():
+    if not np.isfinite(temperature).all():
         raise ValueError('finite monthly temperature required')
     cells = int(temperature.shape[1])
-    rain_rate = _i26_np.asarray(rain_mm_h, _i26_np.float64)
+    rain_rate = np.asarray(rain_mm_h, np.float64)
     if rain_rate.ndim != 2 or rain_rate.shape[1] != cells:
         raise ValueError('rain_mm_h must be [T, N] matching monthly_temperature_c')
     intervals = int(rain_rate.shape[0])
-    if not _i26_np.isfinite(rain_rate).all():
+    if not np.isfinite(rain_rate).all():
         raise ValueError('finite interval-average rain required')
-    if _i26_np.any(rain_rate < 0.0) or _i26_np.any(rain_rate > 1000.0):
+    if np.any(rain_rate < 0.0) or np.any(rain_rate > 1000.0):
         raise ValueError('rain intensity must lie in 0..1000 mm/h')
     edges = _validate_edges(time_edges_s)
     if edges.size - 1 != intervals:
@@ -500,7 +501,7 @@ def advance_pet_et(monthly_temperature_c, rain_mm_h, time_edges_s, states, *, x_
     x, z = _validate_coordinates(x_m, z_m, cells)
     budget = pet_et_preflight(cells, intervals)
     bucket_gate = {'bucket': BUCKET_MODULE, 'max_dt_s': 3600.0, 'max_cells_per_call': 65536, 'calls': 'one advance_soil call per calendar sub-step per distinct PET value; an interval that straddles a month/year edge is sub-stepped', 'streaming_writer_not_used': 'regional_surface_forcing.generate_forcing (MAX_STEPS=288, MAX_CELL_STEPS=25000000) is a streaming file writer and is not part of this adapter; a long run is a caller-side chunking decision'}
-    interval_seconds = _i26_np.diff(edges)
+    interval_seconds = np.diff(edges)
     hours = interval_seconds / 3600.0
     month_seconds = calendar_month_seconds(edges)
     pet_depth = interval_pet_mm(temperature, edges, params)
@@ -508,38 +509,38 @@ def advance_pet_et(monthly_temperature_c, rain_mm_h, time_edges_s, states, *, x_
     liquid = liquid_fraction(temperature, month_seconds, params)
     rain_mm = rain_rate * hours[:, None]
     rate_by_month = temperature_index_pet_rate_mm_h(temperature, params)
-    liquid_by_month = (temperature >= params.freezing_threshold_c).astype(_i26_np.float64)
-    soil_edge = _i26_np.empty((intervals + 1, cells), _i26_np.float64)
-    fast_edge = _i26_np.empty((intervals + 1, cells), _i26_np.float64)
-    slow_edge = _i26_np.empty((intervals + 1, cells), _i26_np.float64)
+    liquid_by_month = (temperature >= params.freezing_threshold_c).astype(np.float64)
+    soil_edge = np.empty((intervals + 1, cells), np.float64)
+    fast_edge = np.empty((intervals + 1, cells), np.float64)
+    slow_edge = np.empty((intervals + 1, cells), np.float64)
     soil_edge[0] = initial[0]
     fast_edge[0] = initial[1]
     slow_edge[0] = initial[2]
-    actual_et = _i26_np.empty((intervals, cells), _i26_np.float64)
-    release = _i26_np.empty((intervals, cells), _i26_np.float64)
-    subsurface = _i26_np.empty((intervals, cells), _i26_np.float64)
-    infiltration = _i26_np.empty((intervals, cells), _i26_np.float64)
-    change = _i26_np.empty((intervals, cells), _i26_np.float64)
-    available_supply = _i26_np.empty((intervals, cells), _i26_np.float64)
-    liquid_rain = _i26_np.empty((intervals, cells), _i26_np.float64)
-    solid_rain = _i26_np.empty((intervals, cells), _i26_np.float64)
-    substeps = _i26_np.empty(intervals, _i26_np.int64)
-    regime = _i26_np.empty((intervals, cells), dtype='<U%d' % (REGIME_WIDTH,))
+    actual_et = np.empty((intervals, cells), np.float64)
+    release = np.empty((intervals, cells), np.float64)
+    subsurface = np.empty((intervals, cells), np.float64)
+    infiltration = np.empty((intervals, cells), np.float64)
+    change = np.empty((intervals, cells), np.float64)
+    available_supply = np.empty((intervals, cells), np.float64)
+    liquid_rain = np.empty((intervals, cells), np.float64)
+    solid_rain = np.empty((intervals, cells), np.float64)
+    substeps = np.empty(intervals, np.int64)
+    regime = np.empty((intervals, cells), dtype='<U%d' % (REGIME_WIDTH,))
     groups = {'unique_pet_groups': [], 'calls': [], 'group_sizes': [], 'substeps_per_interval': [], 'realisation': 'np.unique on the float64 PET rate: exact, no averaging'}
     runoff = params.runoff
     current = initial.copy()
     for step in range(intervals):
         pieces = _split_interval(edges[step], edges[step + 1])
         substeps[step] = len(pieces)
-        step_release = _i26_np.zeros(cells, _i26_np.float64)
-        step_et = _i26_np.zeros(cells, _i26_np.float64)
-        step_change = _i26_np.zeros(cells, _i26_np.float64)
-        step_subsurface = _i26_np.zeros(cells, _i26_np.float64)
-        step_infiltration = _i26_np.zeros(cells, _i26_np.float64)
-        step_liquid = _i26_np.zeros(cells, _i26_np.float64)
-        step_supply = _i26_np.zeros(cells, _i26_np.float64)
-        limited_by_pet = _i26_np.ones(cells, bool)
-        limited_by_supply = _i26_np.ones(cells, bool)
+        step_release = np.zeros(cells, np.float64)
+        step_et = np.zeros(cells, np.float64)
+        step_change = np.zeros(cells, np.float64)
+        step_subsurface = np.zeros(cells, np.float64)
+        step_infiltration = np.zeros(cells, np.float64)
+        step_liquid = np.zeros(cells, np.float64)
+        step_supply = np.zeros(cells, np.float64)
+        limited_by_pet = np.ones(cells, bool)
+        limited_by_supply = np.ones(cells, bool)
         calls_here = 0
         groups_here = 0
         for piece_index, (month, seconds) in enumerate(pieces):
@@ -552,10 +553,10 @@ def advance_pet_et(monthly_temperature_c, rain_mm_h, time_edges_s, states, *, x_
             groups_here += report['unique_pet_groups']
             groups['group_sizes'].append(report['group_sizes'])
             cap_infiltration = runoff.infiltration_capacity_mm_h * piece_hours
-            headroom = _i26_np.maximum(runoff.soil_capacity_mm - current[0], 0.0)
-            piece_infiltration = _i26_np.minimum(_i26_np.minimum(piece_liquid_rate * piece_hours, cap_infiltration), headroom)
+            headroom = np.maximum(runoff.soil_capacity_mm - current[0], 0.0)
+            piece_infiltration = np.minimum(np.minimum(piece_liquid_rate * piece_hours, cap_infiltration), headroom)
             piece_supply = current[0] + piece_infiltration
-            piece_percolation = _i26_np.minimum(piece_supply - piece_et, runoff.percolation_mm_h * piece_hours)
+            piece_percolation = np.minimum(piece_supply - piece_et, runoff.percolation_mm_h * piece_hours)
             piece_pet_limit = piece_pet_rate * piece_hours
             step_release += piece_release
             step_et += piece_et
@@ -579,7 +580,7 @@ def advance_pet_et(monthly_temperature_c, rain_mm_h, time_edges_s, states, *, x_
         available_supply[step] = step_supply
         liquid_rain[step] = step_liquid
         solid_rain[step] = rain_mm[step] - step_liquid
-        regime[step] = _i26_np.where(limited_by_pet, 'pet_limited', _i26_np.where(limited_by_supply, 'supply_limited', 'mixed_boundary'))
+        regime[step] = np.where(limited_by_pet, 'pet_limited', np.where(limited_by_supply, 'supply_limited', 'mixed_boundary'))
         soil_edge[step + 1] = current[0]
         fast_edge[step + 1] = current[1]
         slow_edge[step + 1] = current[2]
@@ -590,24 +591,24 @@ def advance_pet_et(monthly_temperature_c, rain_mm_h, time_edges_s, states, *, x_
     bucket_residual = change - (liquid_rain - actual_et - release)
     volume_factor = cell_area / 1000.0
     total_balance = float(edge_residual.sum()) * volume_factor
-    edge_max = float(_i26_np.max(_i26_np.abs(edge_residual))) if edge_residual.size else 0.0
-    bucket_max = float(_i26_np.max(_i26_np.abs(bucket_residual))) if bucket_residual.size else 0.0
-    edge_vs_bucket = float(_i26_np.max(_i26_np.abs(edge_storage_delta - change))) if change.size else 0.0
+    edge_max = float(np.max(np.abs(edge_residual))) if edge_residual.size else 0.0
+    bucket_max = float(np.max(np.abs(bucket_residual))) if bucket_residual.size else 0.0
+    edge_vs_bucket = float(np.max(np.abs(edge_storage_delta - change))) if change.size else 0.0
     ledger_tolerance_mm = 1e-10
     main_verified = bool(edge_max <= ledger_tolerance_mm and edge_vs_bucket <= ledger_tolerance_mm)
     soil_audit = soil_edge[:-1] + infiltration - actual_et - subsurface
-    soil_mismatch = int(_i26_np.count_nonzero(soil_audit != soil_edge[1:]))
-    soil_abs = _i26_np.abs(soil_audit - soil_edge[1:])
+    soil_mismatch = int(np.count_nonzero(soil_audit != soil_edge[1:]))
+    soil_abs = np.abs(soil_audit - soil_edge[1:])
     solid_total = float(solid_rain.sum())
     rain_total = float(rain_mm.sum())
     liquid_total = float(liquid_rain.sum())
     solid_accounting = {'rain_mm_total': rain_total, 'liquid_mm_total': liquid_total, 'solid_equivalent_water_mm_total': solid_total, 'liquid_plus_solid_minus_rain_mm': liquid_total + solid_total - rain_total, 'solid_is_withheld_not_lost': True, 'solid_destination': 'withheld from the bucket and reported as an equivalent water depth; the G7 snow store is not modelled, so this water is neither stored as snow nor routed as meltwater'}
-    pet_limited = int(_i26_np.count_nonzero(regime == 'pet_limited'))
-    supply_limited = int(_i26_np.count_nonzero(regime == 'supply_limited'))
-    mixed_boundary = int(_i26_np.count_nonzero(regime == 'mixed_boundary'))
+    pet_limited = int(np.count_nonzero(regime == 'pet_limited'))
+    supply_limited = int(np.count_nonzero(regime == 'supply_limited'))
+    mixed_boundary = int(np.count_nonzero(regime == 'mixed_boundary'))
     denominator = intervals * cells
     regimes = {'pet_limited': pet_limited, 'supply_limited': supply_limited, 'mixed_boundary': mixed_boundary, 'denominator': denominator, 'pet_limited_fraction': pet_limited / denominator if denominator else 0.0, 'rule': "per sub-step: pet_limited when soil_before + infiltration >= that step's PET (the equality case is pet_limited, because the bucket then returns the PET cap itself), supply_limited when strictly below it. An interval that straddles a calendar month edge is labelled mixed_boundary when its own sub-steps disagree. The branch counts are a rule-coverage gate; a real window need not realise every branch."}
-    ledger = {'main_account': 'delta(soil+fast+slow) = liquid_rain - actual_et - release', 'main_account_source': "recomputed from the saved state edges, not from the bucket's change array", 'main_max_abs_residual_mm': edge_max, 'main_account_verified': main_verified, 'ledger_tolerance_mm': ledger_tolerance_mm, 'bucket_internal_max_abs_residual_mm': bucket_max, 'edge_vs_bucket_change_max_abs_mm': edge_vs_bucket, 'total_balance_residual_m3': total_balance, 'inventory_delta_m3': float(inventory_edge[-1] - inventory_edge[0]), 'total_liquid_rain_mm': float(liquid_rain.sum()), 'total_actual_et_mm': float(actual_et.sum()), 'total_release_mm': float(release.sum()), 'storage_change_m3': float(inventory_edge[-1] - inventory_edge[0]), 'total_liquid_rain_m3': float(liquid_rain.sum()) * volume_factor, 'total_actual_et_m3': float(actual_et.sum()) * volume_factor, 'total_release_m3': float(release.sum()) * volume_factor, 'total_balance_residual_unit': 'm3', 'release_deducted_once': True, 'subsurface_transfer_is_internal': True, 'solid_accounting': solid_accounting, 'soil_sub_account': {'status': 'audited' if soil_mismatch == 0 else 'audit_mismatch', 'mismatched_cells': soil_mismatch, 'max_abs_difference_mm': float(_i26_np.max(soil_abs)) if soil_abs.size else 0.0, 'definition': 'soil_edge[t] + infiltration - actual_et - subsurface must equal soil_edge[t+1] bit for bit', 'note': 'the bucket returns neither infiltration nor percolation; both are re-derived from the same declared parameters for this audit only'}}
+    ledger = {'main_account': 'delta(soil+fast+slow) = liquid_rain - actual_et - release', 'main_account_source': "recomputed from the saved state edges, not from the bucket's change array", 'main_max_abs_residual_mm': edge_max, 'main_account_verified': main_verified, 'ledger_tolerance_mm': ledger_tolerance_mm, 'bucket_internal_max_abs_residual_mm': bucket_max, 'edge_vs_bucket_change_max_abs_mm': edge_vs_bucket, 'total_balance_residual_m3': total_balance, 'inventory_delta_m3': float(inventory_edge[-1] - inventory_edge[0]), 'total_liquid_rain_mm': float(liquid_rain.sum()), 'total_actual_et_mm': float(actual_et.sum()), 'total_release_mm': float(release.sum()), 'storage_change_m3': float(inventory_edge[-1] - inventory_edge[0]), 'total_liquid_rain_m3': float(liquid_rain.sum()) * volume_factor, 'total_actual_et_m3': float(actual_et.sum()) * volume_factor, 'total_release_m3': float(release.sum()) * volume_factor, 'total_balance_residual_unit': 'm3', 'release_deducted_once': True, 'subsurface_transfer_is_internal': True, 'solid_accounting': solid_accounting, 'soil_sub_account': {'status': 'audited' if soil_mismatch == 0 else 'audit_mismatch', 'mismatched_cells': soil_mismatch, 'max_abs_difference_mm': float(np.max(soil_abs)) if soil_abs.size else 0.0, 'definition': 'soil_edge[t] + infiltration - actual_et - subsurface must equal soil_edge[t+1] bit for bit', 'note': 'the bucket returns neither infiltration nor percolation; both are re-derived from the same declared parameters for this audit only'}}
     not_available = {'deep_loss': {'status': NOT_AVAILABLE, 'reason': 'no deep outlet is modelled; percolation stays inside the fast/slow stores'}, 'aquifer_storage': {'status': NOT_AVAILABLE, 'reason': 'no aquifer exists in this chain; the slow store is not one'}, 'baseflow': {'status': NOT_AVAILABLE, 'reason': 'slow release is an internal store discharge, not a groundwater baseflow'}, 'snowpack_state': {'status': NOT_MODELED, 'reason': 'the G7 snow store is not modelled; solid input is withheld and reported as an equivalent depth'}, 'glacier': {'status': NOT_MODELED, 'reason': 'no multi-year mass balance, ice motion or ice erosion exists in this stage'}}
     sources = {'monthly_temperature_c': {'source': temperature_source, 'units': 'degC_monthly_mean', 'semantics': 'monthly_mean_not_daily_and_not_diurnal', 'note': 'declared input; this adapter never resamples a climate model'}, 'rain_mm_h': {'source': rain_source, 'units': 'mm_per_hour_interval_average', 'time_edges': 'explicit physical seconds', 'note': 'an annual total is never converted into a single storm event'}, 'monthly_potential_et_mm': {'source': 'temperature_index_from_monthly_temperature_c', 'units': 'mm_per_month', 'expression': {'path': SEASONAL_SOURCE_PATH, 'sha256': SEASONAL_SOURCE_SHA256, 'line': SEASONAL_PET_LINE, 'form': SEASONAL_PET_EXPRESSION}, 'note': 'declared engineering assumptions reused from SeasonalConfig; not calibrated'}, 'interval_pet_mm': {'source': 'calendar_integration_of_monthly_potential_et', 'units': 'mm_per_interval', 'calendar': '365 days, no leap day, month edges from metric_noise_forcing.MONTH_EDGES_S'}, 'pet_rate_mm_h': {'source': 'interval_pet_mm / interval hours', 'units': 'mm_per_hour', 'note': 'this is the scalar handed to the bucket, per exact value group'}, 'actual_et_mm': {'source': BUCKET_MODULE + ' returned et', 'units': 'mm_per_interval'}, 'release_mm': {'source': BUCKET_MODULE + ' returned release (fast + slow)', 'units': 'mm_per_interval'}, 'subsurface_transfer_mm': {'source': 'independent audit of percolation (soil -> internal slow store)', 'units': 'mm_per_interval', 'note': 'internal transfer only; never deducted from the main account'}, 'infiltration_mm': {'source': 'independent audit from the same declared parameters', 'units': 'mm_per_interval'}, 'soil_edge_mm': {'source': BUCKET_MODULE + ' states[0] at the edge', 'units': 'mm', 'shape': '[T+1, N]'}, 'fast_edge_mm': {'source': BUCKET_MODULE + ' states[1] at the edge', 'units': 'mm', 'shape': '[T+1, N]'}, 'slow_edge_mm': {'source': BUCKET_MODULE + ' states[2] at the edge', 'units': 'mm', 'shape': '[T+1, N]'}, 'liquid_rain_mm': {'source': 'liquid_rate_mm_h * interval hours', 'units': 'mm_per_interval'}, 'liquid_rate_mm_h': {'source': 'rain_mm_h * liquid_fraction (the rate handed to the bucket)', 'units': 'mm_per_hour'}, 'solid_precipitation_swe_mm': {'source': 'rain_mm * (1 - liquid_fraction)', 'units': 'mm_equivalent_water_depth', 'semantics': 'withheld_solid_input', 'note': 'NOT a snow depth: no density is assumed. The solid part is withheld from the bucket and reported here so it cannot silently vanish'}, 'liquid_fraction': {'source': PET_ET_PHASE_SOURCE, 'units': '1', 'semantics': PHASE_SEMANTICS}, 'inventory_m3_edge': {'source': '(soil+fast+slow) * cell_area / 1000', 'units': 'm3', 'shape': '[T+1]'}, 'available_supply_mm': {'source': "soil_edge[t] + infiltration (the bucket's ET order)", 'units': 'mm_per_interval'}, 'et_regime': {'source': 'available_supply_mm vs interval_pet_mm', 'units': 'label', 'values': ['pet_limited', 'supply_limited']}}
     provenance_split = {'temperature': temperature_source, 'rain': rain_source, 'background_estimate_columns': [] if rain_source != 'background_estimate' else ['rain_mm'], 'event_columns': [] if rain_source != 'declared_event' else ['rain_mm'], 'rule': 'a background-estimate column and a real-event column are never merged into one number; the source label is recorded and enters the identity'}
@@ -618,7 +619,7 @@ def advance_pet_et(monthly_temperature_c, rain_mm_h, time_edges_s, states, *, x_
     if temperature_source != 'g3_monthly_mean':
         limitations.append('monthly temperature is %r, not a G3 production field; the G3 consumer is still to be integrated by the main branch.' % (temperature_source,))
     pet_sha = pet_parameter_identity(params)
-    identity = {'pet_parameter_identity_sha256': pet_sha, 'model_identity_sha256': model_identity(parameters=params, x_m=x, z_m=z, time_edges_s=edges, states=initial, monthly_temperature_c=temperature, rain_mm_h=rain_rate, spacing_m=spacing_m, temperature_source=temperature_source, rain_source=rain_source), 'points_sha256': _points_digest(x, z), 'bucket_module': BUCKET_MODULE, 'bucket_parameters': _i26_asdict(runoff), 'pet_parameters': {'pet_base_mm_per_day': params.pet_base_mm_per_day, 'pet_temperature_mm_per_day_c': params.pet_temperature_mm_per_day_c, 'freezing_threshold_c': params.freezing_threshold_c}, 'ignored_bucket_initial_fields': ['initial_soil_mm', 'initial_fast_mm', 'initial_slow_mm']}
+    identity = {'pet_parameter_identity_sha256': pet_sha, 'model_identity_sha256': model_identity(parameters=params, x_m=x, z_m=z, time_edges_s=edges, states=initial, monthly_temperature_c=temperature, rain_mm_h=rain_rate, spacing_m=spacing_m, temperature_source=temperature_source, rain_source=rain_source), 'points_sha256': _points_digest(x, z), 'bucket_module': BUCKET_MODULE, 'bucket_parameters': asdict(runoff), 'pet_parameters': {'pet_base_mm_per_day': params.pet_base_mm_per_day, 'pet_temperature_mm_per_day_c': params.pet_temperature_mm_per_day_c, 'freezing_threshold_c': params.freezing_threshold_c}, 'ignored_bucket_initial_fields': ['initial_soil_mm', 'initial_fast_mm', 'initial_slow_mm']}
     return {'schema': PET_ET_SCHEMA, 'algorithm': PET_ET_ALGORITHM, 'phase_schema': PHASE_SCHEMA, 'shape': [intervals, cells], 'spacing_m': float(spacing_m), 'cell_area_m2': cell_area, 'x_m': x, 'z_m': z, 'time_edges_s': edges, 'interval_seconds': interval_seconds, 'monthly_temperature_c': temperature, 'monthly_potential_et_mm': monthly_potential_et_mm(temperature, params), 'calendar_month_seconds': month_seconds, 'interval_pet_mm': pet_depth, 'pet_rate_mm_h': pet_rate, 'rain_mm': rain_mm, 'liquid_rain_mm': liquid_rain, 'liquid_rate_mm_h': liquid_rain / hours[:, None], 'solid_precipitation_swe_mm': solid_rain, 'liquid_fraction': liquid, 'substeps_per_interval': substeps, 'soil_edge_mm': soil_edge, 'fast_edge_mm': fast_edge, 'slow_edge_mm': slow_edge, 'actual_et_mm': actual_et, 'release_mm': release, 'subsurface_transfer_mm': subsurface, 'infiltration_mm': infiltration, 'storage_change_mm': change, 'available_supply_mm': available_supply, 'et_regime': regime, 'inventory_m3_edge': inventory_edge, 'ledger': ledger, 'regimes': regimes, 'substep_policy': SUBSTEP_POLICY, 'groups': groups, 'sources': sources, 'units': {'monthly_temperature_c': 'degC_monthly_mean', 'monthly_potential_et_mm': 'mm_per_month', 'interval_pet_mm': 'mm_per_interval', 'pet_rate_mm_h': 'mm_per_hour', 'rain_mm': 'mm_per_interval', 'liquid_rain_mm': 'mm_per_interval', 'liquid_rate_mm_h': 'mm_per_hour', 'solid_precipitation_swe_mm': 'mm_equivalent_water_depth', 'liquid_fraction': '1', 'soil_edge_mm': 'mm', 'fast_edge_mm': 'mm', 'slow_edge_mm': 'mm', 'actual_et_mm': 'mm_per_interval', 'release_mm': 'mm_per_interval', 'subsurface_transfer_mm': 'mm_per_interval', 'infiltration_mm': 'mm_per_interval', 'storage_change_mm': 'mm_per_interval', 'available_supply_mm': 'mm_per_interval', 'inventory_m3_edge': 'm3', 'calendar_month_seconds': 's', 'time_edges_s': 's', 'interval_seconds': 's'}, 'provenance_split': provenance_split, 'sub_seed_registration': sub_seed_registration, 'not_available': not_available, 'budget': budget, 'bucket_gate': bucket_gate, 'identity': identity, 'limitations': limitations}
 
 def advance_pet_et_segment(rain_mm_h, time_edges_s, states, *, x_m, z_m, monthly_temperature_c, spacing_m=30.0, parameters=None, temperature_source='caller_declared_monthly_mean', rain_source='declared_event'):
@@ -632,7 +633,7 @@ def advance_pet_et_segment(rain_mm_h, time_edges_s, states, *, x_m, z_m, monthly
     ODE and its release law integrates ``storage * (1 - exp(-dt/tau))`` per step.
     """
     edges = _validate_edges(time_edges_s)
-    rain = _i26_np.asarray(rain_mm_h, _i26_np.float64)
+    rain = np.asarray(rain_mm_h, np.float64)
     if rain.ndim != 2 or rain.shape[0] != edges.size - 1:
         raise ValueError('rain_mm_h must be [T, N] for the given T+1 edges')
     return advance_pet_et(monthly_temperature_c, rain, edges, states, x_m=x_m, z_m=z_m, spacing_m=spacing_m, parameters=parameters, temperature_source=temperature_source, rain_source=rain_source)
@@ -647,14 +648,14 @@ def save_pet_et_checkpoint(path, *, states, edge_index, time_edges_s, parameters
     if parameters is None:
         parameters = PetEtParameters()
     params = parameters
-    array = _i26_np.asarray(states, _i26_np.float64)
-    if array.ndim != 2 or array.shape[0] != 3 or (not _i26_np.isfinite(array).all()):
+    array = np.asarray(states, np.float64)
+    if array.ndim != 2 or array.shape[0] != 3 or (not np.isfinite(array).all()):
         raise ValueError('finite [3, N] states required')
     edges = _validate_edges(time_edges_s)
     if isinstance(edge_index, bool) or not isinstance(edge_index, int) or (not 0 <= edge_index < edges.size):
         raise ValueError('edge_index outside 0..T')
-    rain = _i26_np.asarray(rain_mm_h, _i26_np.float64)
-    temperature = _i26_np.asarray(monthly_temperature_c, _i26_np.float64)
+    rain = np.asarray(rain_mm_h, np.float64)
+    temperature = np.asarray(monthly_temperature_c, np.float64)
     if rain.ndim != 2 or rain.shape[1] != array.shape[1]:
         raise ValueError('rain_mm_h must be [T, N] matching the states')
     if temperature.ndim != 2 or temperature.shape[0] != 12 or temperature.shape[1] != array.shape[1]:
@@ -663,13 +664,13 @@ def save_pet_et_checkpoint(path, *, states, edge_index, time_edges_s, parameters
         raise ValueError('rain_mm_h has fewer rows than the checkpoint edge index')
     x, z = _validate_coordinates(x_m, z_m, array.shape[1])
     order = _point_order(x, z)
-    destination = _i26_Path(path)
+    destination = Path(path)
     if destination.exists():
         raise FileExistsError(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    metadata = {'schema': CHECKPOINT_SCHEMA, 'algorithm': PET_ET_ALGORITHM, 'edge_index': int(edge_index), 'edge_seconds': float(edges[edge_index]), 'states_shape': list(array.shape), 'rain_shape': list(rain.shape), 'monthly_temperature_shape': list(temperature.shape), 'pet_parameter_identity_sha256': pet_parameter_identity(params), 'bucket_parameters': _i26_asdict(params.runoff), 'points_sha256': _points_digest(x, z), 'cell_order': 'canonical lexsort by (x_m, z_m)', 'monthly_temperature_sha256': _ordered_digest(temperature, order, axis=1), 'rain_prefix_sha256': _ordered_digest(rain[:edge_index], order, axis=1), 'cell_count': int(array.shape[1])}
+    metadata = {'schema': CHECKPOINT_SCHEMA, 'algorithm': PET_ET_ALGORITHM, 'edge_index': int(edge_index), 'edge_seconds': float(edges[edge_index]), 'states_shape': list(array.shape), 'rain_shape': list(rain.shape), 'monthly_temperature_shape': list(temperature.shape), 'pet_parameter_identity_sha256': pet_parameter_identity(params), 'bucket_parameters': asdict(params.runoff), 'points_sha256': _points_digest(x, z), 'cell_order': 'canonical lexsort by (x_m, z_m)', 'monthly_temperature_sha256': _ordered_digest(temperature, order, axis=1), 'rain_prefix_sha256': _ordered_digest(rain[:edge_index], order, axis=1), 'cell_count': int(array.shape[1])}
     with open(destination, 'wb') as stream:
-        _i26_np.savez_compressed(stream, states=array, time_edges_s=edges, metadata_json=_i26_np.array(_i26_json.dumps(metadata, sort_keys=True, allow_nan=False)), points_x=x, points_z=z, rain_prefix=rain[:edge_index], monthly_temperature=temperature)
+        np.savez_compressed(stream, states=array, time_edges_s=edges, metadata_json=np.array(json.dumps(metadata, sort_keys=True, allow_nan=False)), points_x=x, points_z=z, rain_prefix=rain[:edge_index], monthly_temperature=temperature)
     return metadata
 
 def load_pet_et_checkpoint(path, *, time_edges_s, parameters, x_m, z_m, rain_mm_h, monthly_temperature_c, states_shape=None):
@@ -683,28 +684,28 @@ def load_pet_et_checkpoint(path, *, time_edges_s, parameters, x_m, z_m, rain_mm_
         parameters = PetEtParameters()
     params = parameters
     edges = _validate_edges(time_edges_s)
-    with _i26_np.load(path, allow_pickle=False) as archive:
-        metadata = _i26_json.loads(str(archive['metadata_json']))
+    with np.load(path, allow_pickle=False) as archive:
+        metadata = json.loads(str(archive['metadata_json']))
         if metadata.get('schema') != CHECKPOINT_SCHEMA:
             raise ValueError('unknown checkpoint schema')
         if metadata.get('pet_parameter_identity_sha256') != pet_parameter_identity(params):
             raise ValueError('checkpoint PET parameters differ from the declared ones')
-        if metadata.get('bucket_parameters') != _i26_asdict(params.runoff):
+        if metadata.get('bucket_parameters') != asdict(params.runoff):
             raise ValueError('checkpoint bucket parameters differ from the declared ones')
-        stored_edges = _i26_np.asarray(archive['time_edges_s'], _i26_np.float64)
+        stored_edges = np.asarray(archive['time_edges_s'], np.float64)
         edge_index = int(metadata['edge_index'])
         if edge_index < 0 or edge_index >= stored_edges.size:
             raise ValueError('checkpoint edge_index outside its own edge array')
         if stored_edges.size > edges.size:
             raise ValueError('checkpoint partition is longer than the declared one')
-        if not _i26_np.array_equal(stored_edges[:edge_index + 1], edges[:edge_index + 1]):
+        if not np.array_equal(stored_edges[:edge_index + 1], edges[:edge_index + 1]):
             raise ValueError('checkpoint does not belong to the declared partition prefix; only the original interval edges give a bit-for-bit resume')
-        states = _i26_np.asarray(archive['states'], _i26_np.float64)
-        if states.ndim != 2 or states.shape[0] != 3 or (not _i26_np.isfinite(states).all()):
+        states = np.asarray(archive['states'], np.float64)
+        if states.ndim != 2 or states.shape[0] != 3 or (not np.isfinite(states).all()):
             raise ValueError('invalid checkpoint states')
-        if _i26_np.any(states < 0.0):
+        if np.any(states < 0.0):
             raise ValueError('negative checkpoint states')
-        if _i26_np.any(states[0] > params.runoff.soil_capacity_mm):
+        if np.any(states[0] > params.runoff.soil_capacity_mm):
             raise ValueError('checkpoint soil above soil_capacity_mm')
         if states_shape is not None and tuple(states.shape) != tuple(states_shape):
             raise ValueError('checkpoint states shape differs from the declared one')
@@ -713,16 +714,16 @@ def load_pet_et_checkpoint(path, *, time_edges_s, parameters, x_m, z_m, rain_mm_
         order = _point_order(x, z)
         if metadata.get('points_sha256') != _points_digest(x, z):
             raise ValueError('checkpoint points differ from the declared point set; a same-shaped state from another location cannot be restored')
-        stored_x = _i26_np.asarray(archive['points_x'], _i26_np.float64)
-        stored_z = _i26_np.asarray(archive['points_z'], _i26_np.float64)
-        if not (_i26_np.array_equal(stored_x, x) and _i26_np.array_equal(stored_z, z)):
+        stored_x = np.asarray(archive['points_x'], np.float64)
+        stored_z = np.asarray(archive['points_z'], np.float64)
+        if not (np.array_equal(stored_x, x) and np.array_equal(stored_z, z)):
             raise ValueError('checkpoint stores a different point set than declared')
-        temperature = _i26_np.asarray(monthly_temperature_c, _i26_np.float64)
+        temperature = np.asarray(monthly_temperature_c, np.float64)
         if temperature.ndim != 2 or temperature.shape[0] != 12 or temperature.shape[1] != cells:
             raise ValueError('monthly_temperature_c must be [12, N] matching the states')
         if metadata.get('monthly_temperature_sha256') != _ordered_digest(temperature, order, axis=1):
             raise ValueError('checkpoint monthly temperature differs from the declared one')
-        rain = _i26_np.asarray(rain_mm_h, _i26_np.float64)
+        rain = np.asarray(rain_mm_h, np.float64)
         if rain.ndim != 2 or rain.shape[1] != cells or rain.shape[0] < edge_index:
             raise ValueError('rain_mm_h must be [T, N] with T >= the checkpoint edge index')
         if metadata.get('rain_prefix_sha256') != _ordered_digest(rain[:edge_index], order, axis=1):
@@ -746,10 +747,10 @@ ENGINEERING_REFERENCE = 'engineering_reference_uncalibrated'
 WEATHERING_LIMITATIONS = ('weathering depth rate is a declared engineering rule of the available conditions; it is not a calibrated global weathering law', 'bedrock solid removed equals regolith solid produced plus dissolved solid exported; the ledger checks this every step', 'parent material is a fine-fraction view of the regolith, never a second store', 'a delivery is debited from the single regolith account and recorded as delivered_regolith_solid_m3, so a soil and a river request cannot double count', 'pore conversion from solid to bulk is applied once, at production', 'negative temperature is a legal input and only reduces the rate factor', 'supply functions report availability only: nothing is transported to the river, the sea or the ground water here')
 
 def _weathering_finite(value, name):
-    if isinstance(value, (bool, _i27_np.bool_)) or not isinstance(value, (int, float, _i27_np.integer, _i27_np.floating)):
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.integer, np.floating)):
         raise ValueError(name + ' must be numeric')
     result = float(value)
-    if not _i27_math.isfinite(result):
+    if not math.isfinite(result):
         raise ValueError(name + ' must be finite')
     return result
 
@@ -772,20 +773,20 @@ def _fraction(value, name):
     return result
 
 def _series(value, n, name, *, nonnegative=True):
-    array = _i27_np.asarray(value, _i27_np.float64)
+    array = np.asarray(value, np.float64)
     if array.ndim == 0:
-        array = _i27_np.full(n, float(array), _i27_np.float64)
-    array = _i27_np.ascontiguousarray(array.reshape(-1), _i27_np.float64)
+        array = np.full(n, float(array), np.float64)
+    array = np.ascontiguousarray(array.reshape(-1), np.float64)
     if array.size != n:
         raise ValueError(name + ' must have one value per column')
-    if not _i27_np.isfinite(array).all():
+    if not np.isfinite(array).all():
         raise ValueError(name + ' must be finite')
-    if nonnegative and _i27_np.any(array < 0.0):
+    if nonnegative and np.any(array < 0.0):
         raise ValueError(name + ' must be non-negative')
     return array
 
 def _check_columns(n):
-    if isinstance(n, (bool, _i27_np.bool_)) or not isinstance(n, (int, _i27_np.integer)):
+    if isinstance(n, (bool, np.bool_)) or not isinstance(n, (int, np.integer)):
         raise ValueError('column count must be an integer')
     columns = int(n)
     if columns <= 0:
@@ -837,30 +838,30 @@ def weathering_preflight(n_columns):
 
 def initial_state(*, bedrock_thickness_m, area_m2, bed_hardness, solubility, density_kg_m3=None):
     """A finite weatherable column. No weathering has happened yet."""
-    thickness = _i27_np.asarray(bedrock_thickness_m, _i27_np.float64)
+    thickness = np.asarray(bedrock_thickness_m, np.float64)
     if thickness.ndim == 0:
-        thickness = _i27_np.atleast_1d(_i27_np.asarray(thickness, _i27_np.float64))
-    thickness = _i27_np.ascontiguousarray(thickness.reshape(-1), _i27_np.float64)
+        thickness = np.atleast_1d(np.asarray(thickness, np.float64))
+    thickness = np.ascontiguousarray(thickness.reshape(-1), np.float64)
     n = _check_columns(thickness.size)
     budget = weathering_preflight(n)
     thickness = _series(thickness, n, 'bedrock_thickness_m')
     area = _series(area_m2, n, 'area_m2', nonnegative=False)
-    if _i27_np.any(area <= 0.0):
+    if np.any(area <= 0.0):
         raise ValueError('area_m2 must be positive per column')
     hardness = _series(bed_hardness, n, 'bed_hardness')
     solubility_series = _series(solubility, n, 'solubility')
-    if _i27_np.any(hardness > 1.0) or _i27_np.any(solubility_series > 1.0):
+    if np.any(hardness > 1.0) or np.any(solubility_series > 1.0):
         raise ValueError('hardness and solubility must lie in [0, 1]')
     solid = thickness * area
-    state = {'bedrock_solid_m3': _i27_np.ascontiguousarray(solid, _i27_np.float64), 'regolith_solid_m3': _i27_np.zeros(n, _i27_np.float64), 'regolith_bulk_m3': _i27_np.zeros(n, _i27_np.float64), 'parent_solid_m3': _i27_np.zeros(n, _i27_np.float64), 'dissolved_solid_m3': _i27_np.zeros(n, _i27_np.float64), 'delivered_regolith_solid_m3': _i27_np.zeros(n, _i27_np.float64), 'delivered_parent_solid_m3': _i27_np.zeros(n, _i27_np.float64), 'weatherable_thickness_m': _i27_np.ascontiguousarray(thickness, _i27_np.float64), 'area_m2': _i27_np.ascontiguousarray(area, _i27_np.float64), 'bed_hardness': _i27_np.ascontiguousarray(hardness, _i27_np.float64), 'solubility': _i27_np.ascontiguousarray(solubility_series, _i27_np.float64), 'initial_bedrock_solid_m3': _i27_np.ascontiguousarray(solid.copy(), _i27_np.float64), 'status': _i27_np.full(n, ACTIVE, dtype=object), 'density_kg_m3': None if density_kg_m3 is None else _series(density_kg_m3, n, 'density_kg_m3', nonnegative=False), 'parameters': normalize_parameters(None), 'budget': budget}
-    if density_kg_m3 is not None and _i27_np.any(state['density_kg_m3'] <= 0.0):
+    state = {'bedrock_solid_m3': np.ascontiguousarray(solid, np.float64), 'regolith_solid_m3': np.zeros(n, np.float64), 'regolith_bulk_m3': np.zeros(n, np.float64), 'parent_solid_m3': np.zeros(n, np.float64), 'dissolved_solid_m3': np.zeros(n, np.float64), 'delivered_regolith_solid_m3': np.zeros(n, np.float64), 'delivered_parent_solid_m3': np.zeros(n, np.float64), 'weatherable_thickness_m': np.ascontiguousarray(thickness, np.float64), 'area_m2': np.ascontiguousarray(area, np.float64), 'bed_hardness': np.ascontiguousarray(hardness, np.float64), 'solubility': np.ascontiguousarray(solubility_series, np.float64), 'initial_bedrock_solid_m3': np.ascontiguousarray(solid.copy(), np.float64), 'status': np.full(n, ACTIVE, dtype=object), 'density_kg_m3': None if density_kg_m3 is None else _series(density_kg_m3, n, 'density_kg_m3', nonnegative=False), 'parameters': normalize_parameters(None), 'budget': budget}
+    if density_kg_m3 is not None and np.any(state['density_kg_m3'] <= 0.0):
         raise ValueError('density_kg_m3 must be positive where declared')
     return state
 
 def _temperature_factor(temperature_c, reference_c, q10):
     """Q10 factor; a negative temperature is legal and just lowers it."""
     exponent = (temperature_c - reference_c) / 10.0
-    return _i27_np.power(q10, exponent)
+    return np.power(q10, exponent)
 
 def advance(state, *, dt_s, temperature_c, moisture, bio_activity=0.0, parameters=None):
     """Advance one declared time step; returns ``(next_state, flux)``.
@@ -878,10 +879,10 @@ def advance(state, *, dt_s, temperature_c, moisture, bio_activity=0.0, parameter
         raise ValueError('state arrays disagree in length')
     temperature = _series(temperature_c, n, 'temperature_c', nonnegative=False)
     wetness = _series(moisture, n, 'moisture')
-    if _i27_np.any(wetness > 1.0):
+    if np.any(wetness > 1.0):
         raise ValueError('moisture must lie in [0, 1]')
     biology = _series(bio_activity, n, 'bio_activity')
-    if _i27_np.any(biology > 1.0):
+    if np.any(biology > 1.0):
         raise ValueError('bio_activity must lie in [0, 1]')
     factor = _temperature_factor(temperature, _value(config, 'temperature_reference_c'), _value(config, 'q10'))
     physical = _value(config, 'k_physical_m_per_s') * (1.0 - state['bed_hardness'])
@@ -890,8 +891,8 @@ def advance(state, *, dt_s, temperature_c, moisture, bio_activity=0.0, parameter
     requested_depth = (physical + chemical + biogenic) * dt
     area = state['area_m2']
     available_depth = state['bedrock_solid_m3'] / area
-    weathered_depth = _i27_np.minimum(requested_depth, available_depth)
-    weathered_depth = _i27_np.maximum(weathered_depth, 0.0)
+    weathered_depth = np.minimum(requested_depth, available_depth)
+    weathered_depth = np.maximum(weathered_depth, 0.0)
     weathered_solid = weathered_depth * area
     dissolved_fraction = _value(config, 'dissolved_fraction_of_solid')
     dissolved = weathered_solid * dissolved_fraction
@@ -901,32 +902,32 @@ def advance(state, *, dt_s, temperature_c, moisture, bio_activity=0.0, parameter
     fines_fraction = _value(config, 'fines_fraction_of_regolith')
     parent = regolith_solid * fines_fraction
     next_state = dict(state)
-    next_state['bedrock_solid_m3'] = _i27_np.ascontiguousarray(state['bedrock_solid_m3'] - weathered_solid, _i27_np.float64)
-    next_state['regolith_solid_m3'] = _i27_np.ascontiguousarray(state['regolith_solid_m3'] + regolith_solid, _i27_np.float64)
-    next_state['regolith_bulk_m3'] = _i27_np.ascontiguousarray(state['regolith_bulk_m3'] + regolith_bulk, _i27_np.float64)
-    next_state['parent_solid_m3'] = _i27_np.ascontiguousarray(state['parent_solid_m3'] + parent, _i27_np.float64)
-    next_state['dissolved_solid_m3'] = _i27_np.ascontiguousarray(state['dissolved_solid_m3'] + dissolved, _i27_np.float64)
+    next_state['bedrock_solid_m3'] = np.ascontiguousarray(state['bedrock_solid_m3'] - weathered_solid, np.float64)
+    next_state['regolith_solid_m3'] = np.ascontiguousarray(state['regolith_solid_m3'] + regolith_solid, np.float64)
+    next_state['regolith_bulk_m3'] = np.ascontiguousarray(state['regolith_bulk_m3'] + regolith_bulk, np.float64)
+    next_state['parent_solid_m3'] = np.ascontiguousarray(state['parent_solid_m3'] + parent, np.float64)
+    next_state['dissolved_solid_m3'] = np.ascontiguousarray(state['dissolved_solid_m3'] + dissolved, np.float64)
     next_state['parameters'] = config
-    next_state['status'] = _i27_np.where(next_state['bedrock_solid_m3'] <= 0.0, EXHAUSTED, ACTIVE).astype(object)
-    scale = _i27_np.maximum(state['initial_bedrock_solid_m3'], 1.0)
+    next_state['status'] = np.where(next_state['bedrock_solid_m3'] <= 0.0, EXHAUSTED, ACTIVE).astype(object)
+    scale = np.maximum(state['initial_bedrock_solid_m3'], 1.0)
     residual = weathered_solid - regolith_solid - dissolved
     tolerance = CLOSURE_RELATIVE_TOLERANCE * scale
-    if _i27_np.any(_i27_np.abs(residual) > tolerance):
+    if np.any(np.abs(residual) > tolerance):
         raise ValueError('solid closure broken: weathered minus regolith minus dissolved exceeds the declared tolerance')
-    flux = {'dt_s': dt, 'weathered_depth_m': _i27_np.ascontiguousarray(weathered_depth, _i27_np.float64), 'weathered_solid_m3': _i27_np.ascontiguousarray(weathered_solid, _i27_np.float64), 'regolith_solid_m3': _i27_np.ascontiguousarray(regolith_solid, _i27_np.float64), 'regolith_bulk_m3': _i27_np.ascontiguousarray(regolith_bulk, _i27_np.float64), 'parent_solid_m3': _i27_np.ascontiguousarray(parent, _i27_np.float64), 'dissolved_solid_m3': _i27_np.ascontiguousarray(dissolved, _i27_np.float64), 'capped_by_stock': _i27_np.ascontiguousarray(requested_depth > available_depth + 0.0, bool), 'temperature_factor': _i27_np.ascontiguousarray(factor, _i27_np.float64), 'budget': weathering_preflight(n)}
+    flux = {'dt_s': dt, 'weathered_depth_m': np.ascontiguousarray(weathered_depth, np.float64), 'weathered_solid_m3': np.ascontiguousarray(weathered_solid, np.float64), 'regolith_solid_m3': np.ascontiguousarray(regolith_solid, np.float64), 'regolith_bulk_m3': np.ascontiguousarray(regolith_bulk, np.float64), 'parent_solid_m3': np.ascontiguousarray(parent, np.float64), 'dissolved_solid_m3': np.ascontiguousarray(dissolved, np.float64), 'capped_by_stock': np.ascontiguousarray(requested_depth > available_depth + 0.0, bool), 'temperature_factor': np.ascontiguousarray(factor, np.float64), 'budget': weathering_preflight(n)}
     return (next_state, flux)
 
 def soil_parent_supply(state, fraction=0.1):
     """Parent material available to a soil consumer; nothing is removed here."""
     share = _fraction(fraction, 'fraction')
     available = state['parent_solid_m3'] * share
-    return {'available_parent_solid_m3': _i27_np.ascontiguousarray(available, _i27_np.float64), 'fraction_of_parent_stock': share, 'supply_semantics': 'availability only; the caller must debit the stock', 'consumer': 'G6 soil supply (not wired by this module)', 'transported': False}
+    return {'available_parent_solid_m3': np.ascontiguousarray(available, np.float64), 'fraction_of_parent_stock': share, 'supply_semantics': 'availability only; the caller must debit the stock', 'consumer': 'G6 soil supply (not wired by this module)', 'transported': False}
 
 def sediment_supply(state, fraction=0.1):
     """Loose regolith solid available as river sediment source; not transported."""
     share = _fraction(fraction, 'fraction')
     available = state['regolith_solid_m3'] * share
-    return {'available_sediment_solid_m3': _i27_np.ascontiguousarray(available, _i27_np.float64), 'fraction_of_regolith_stock': share, 'supply_semantics': 'availability only; the caller must debit the stock', 'consumer': 'river sediment source (not wired by this module)', 'transported': False}
+    return {'available_sediment_solid_m3': np.ascontiguousarray(available, np.float64), 'fraction_of_regolith_stock': share, 'supply_semantics': 'availability only; the caller must debit the stock', 'consumer': 'river sediment source (not wired by this module)', 'transported': False}
 
 def allocate(state, *, soil_parent_solid_m3=0.0, sediment_solid_m3=0.0, shortage_policy='reject'):
     """Debit the two consumers; parent material is a *finite subset* of regolith.
@@ -962,43 +963,43 @@ def allocate(state, *, soil_parent_solid_m3=0.0, sediment_solid_m3=0.0, shortage
     sediment_request = _series(sediment_solid_m3, n, 'sediment_solid_m3')
     regolith = state['regolith_solid_m3']
     parent = state['parent_solid_m3']
-    if _i27_np.any(parent > regolith + 0.0):
+    if np.any(parent > regolith + 0.0):
         raise ValueError('parent material must be a subset of the regolith solid')
     non_parent = regolith - parent
     requested = soil_request + sediment_request
     total_short = requested > regolith
     soil_short = soil_request > parent
-    if shortage_policy == 'reject' and (_i27_np.any(total_short) or _i27_np.any(soil_short)):
+    if shortage_policy == 'reject' and (np.any(total_short) or np.any(soil_short)):
         raise ValueError('requested delivery exceeds the stock: the regolith total or the parent fine-particle subset is too small (parent is a subset, not a second stock)')
     if shortage_policy == 'proportional':
-        ratio = _i27_np.ones(n, _i27_np.float64)
-        _i27_np.divide(regolith, requested, out=ratio, where=requested > 0.0)
-        ratio = _i27_np.minimum(ratio, 1.0)
-        soil_ratio = _i27_np.ones(n, _i27_np.float64)
-        _i27_np.divide(parent, soil_request, out=soil_ratio, where=soil_request > 0.0)
-        ratio = _i27_np.minimum(ratio, _i27_np.minimum(soil_ratio, 1.0))
-        ratio = _i27_np.clip(ratio, 0.0, 1.0)
+        ratio = np.ones(n, np.float64)
+        np.divide(regolith, requested, out=ratio, where=requested > 0.0)
+        ratio = np.minimum(ratio, 1.0)
+        soil_ratio = np.ones(n, np.float64)
+        np.divide(parent, soil_request, out=soil_ratio, where=soil_request > 0.0)
+        ratio = np.minimum(ratio, np.minimum(soil_ratio, 1.0))
+        ratio = np.clip(ratio, 0.0, 1.0)
     else:
-        ratio = _i27_np.ones(n, _i27_np.float64)
-    soil_delivered = _i27_np.minimum(soil_request * ratio, parent)
-    sediment_delivered = _i27_np.minimum(sediment_request * ratio, _i27_np.maximum(regolith - soil_delivered, 0.0))
-    sediment_from_non_parent = _i27_np.minimum(sediment_delivered, non_parent)
+        ratio = np.ones(n, np.float64)
+    soil_delivered = np.minimum(soil_request * ratio, parent)
+    sediment_delivered = np.minimum(sediment_request * ratio, np.maximum(regolith - soil_delivered, 0.0))
+    sediment_from_non_parent = np.minimum(sediment_delivered, non_parent)
     sediment_from_parent = sediment_delivered - sediment_from_non_parent
     parent_delivered = soil_delivered + sediment_from_parent
     total_delivered = soil_delivered + sediment_delivered
     next_state = dict(state)
-    next_state['regolith_solid_m3'] = _i27_np.ascontiguousarray(regolith - total_delivered, _i27_np.float64)
-    next_state['parent_solid_m3'] = _i27_np.ascontiguousarray(parent - parent_delivered, _i27_np.float64)
+    next_state['regolith_solid_m3'] = np.ascontiguousarray(regolith - total_delivered, np.float64)
+    next_state['parent_solid_m3'] = np.ascontiguousarray(parent - parent_delivered, np.float64)
     porosity = _declared_porosity(state)
-    next_state['regolith_bulk_m3'] = _i27_np.ascontiguousarray(state['regolith_bulk_m3'] - total_delivered / (1.0 - porosity), _i27_np.float64)
-    next_state['delivered_regolith_solid_m3'] = _i27_np.ascontiguousarray(state['delivered_regolith_solid_m3'] + total_delivered, _i27_np.float64)
-    next_state['delivered_parent_solid_m3'] = _i27_np.ascontiguousarray(state.get('delivered_parent_solid_m3', _i27_np.zeros(n, _i27_np.float64)) + parent_delivered, _i27_np.float64)
-    if _i27_np.any(next_state['parent_solid_m3'] < -0.0):
+    next_state['regolith_bulk_m3'] = np.ascontiguousarray(state['regolith_bulk_m3'] - total_delivered / (1.0 - porosity), np.float64)
+    next_state['delivered_regolith_solid_m3'] = np.ascontiguousarray(state['delivered_regolith_solid_m3'] + total_delivered, np.float64)
+    next_state['delivered_parent_solid_m3'] = np.ascontiguousarray(state.get('delivered_parent_solid_m3', np.zeros(n, np.float64)) + parent_delivered, np.float64)
+    if np.any(next_state['parent_solid_m3'] < -0.0):
         raise ValueError('parent subset went negative on delivery')
-    if _i27_np.any(next_state['parent_solid_m3'] > next_state['regolith_solid_m3'] + 0.0):
+    if np.any(next_state['parent_solid_m3'] > next_state['regolith_solid_m3'] + 0.0):
         raise ValueError('parent subset exceeded the regolith on delivery')
-    remaining = {'regolith_solid_m3': _i27_np.ascontiguousarray(next_state['regolith_solid_m3'], _i27_np.float64), 'parent_solid_m3': _i27_np.ascontiguousarray(next_state['parent_solid_m3'], _i27_np.float64), 'non_parent_solid_m3': _i27_np.ascontiguousarray(next_state['regolith_solid_m3'] - next_state['parent_solid_m3'], _i27_np.float64)}
-    return (next_state, {'soil_parent_solid_m3': _i27_np.ascontiguousarray(soil_delivered, _i27_np.float64), 'taken_from_parent_solid_m3': _i27_np.ascontiguousarray(soil_delivered, _i27_np.float64), 'consumer': 'soil parent material', 'transported': False}, {'sediment_solid_m3': _i27_np.ascontiguousarray(sediment_delivered, _i27_np.float64), 'from_non_parent_solid_m3': _i27_np.ascontiguousarray(sediment_from_non_parent, _i27_np.float64), 'from_parent_solid_m3': _i27_np.ascontiguousarray(sediment_from_parent, _i27_np.float64), 'consumer': 'river sediment', 'transported': False}, remaining, ledger(next_state))
+    remaining = {'regolith_solid_m3': np.ascontiguousarray(next_state['regolith_solid_m3'], np.float64), 'parent_solid_m3': np.ascontiguousarray(next_state['parent_solid_m3'], np.float64), 'non_parent_solid_m3': np.ascontiguousarray(next_state['regolith_solid_m3'] - next_state['parent_solid_m3'], np.float64)}
+    return (next_state, {'soil_parent_solid_m3': np.ascontiguousarray(soil_delivered, np.float64), 'taken_from_parent_solid_m3': np.ascontiguousarray(soil_delivered, np.float64), 'consumer': 'soil parent material', 'transported': False}, {'sediment_solid_m3': np.ascontiguousarray(sediment_delivered, np.float64), 'from_non_parent_solid_m3': np.ascontiguousarray(sediment_from_non_parent, np.float64), 'from_parent_solid_m3': np.ascontiguousarray(sediment_from_parent, np.float64), 'consumer': 'river sediment', 'transported': False}, remaining, ledger(next_state))
 
 def _declared_porosity(state):
     """Porosity used for the bulk view; re-read from the parameters at debit time."""
@@ -1016,15 +1017,15 @@ def ledger(state):
     delivered = state['delivered_regolith_solid_m3']
     removed = initial - bedrock
     residual = removed - regolith - dissolved - delivered
-    result = {'initial_bedrock_solid_m3': _i27_np.ascontiguousarray(initial, _i27_np.float64), 'current_bedrock_solid_m3': _i27_np.ascontiguousarray(bedrock, _i27_np.float64), 'removed_bedrock_solid_m3': _i27_np.ascontiguousarray(removed, _i27_np.float64), 'regolith_solid_m3': _i27_np.ascontiguousarray(regolith, _i27_np.float64), 'regolith_bulk_m3': _i27_np.ascontiguousarray(state['regolith_bulk_m3'], _i27_np.float64), 'parent_solid_m3': _i27_np.ascontiguousarray(state['parent_solid_m3'], _i27_np.float64), 'dissolved_exported_solid_m3': _i27_np.ascontiguousarray(dissolved, _i27_np.float64), 'delivered_regolith_solid_m3': _i27_np.ascontiguousarray(delivered, _i27_np.float64), 'closure_residual_m3': _i27_np.ascontiguousarray(residual, _i27_np.float64), 'closure_relative_tolerance': CLOSURE_RELATIVE_TOLERANCE, 'status': _i27_np.array(state['status'], dtype=object), 'units': {'solid': 'm3', 'bulk': 'm3', 'depth': 'm', 'dt': 's'}}
+    result = {'initial_bedrock_solid_m3': np.ascontiguousarray(initial, np.float64), 'current_bedrock_solid_m3': np.ascontiguousarray(bedrock, np.float64), 'removed_bedrock_solid_m3': np.ascontiguousarray(removed, np.float64), 'regolith_solid_m3': np.ascontiguousarray(regolith, np.float64), 'regolith_bulk_m3': np.ascontiguousarray(state['regolith_bulk_m3'], np.float64), 'parent_solid_m3': np.ascontiguousarray(state['parent_solid_m3'], np.float64), 'dissolved_exported_solid_m3': np.ascontiguousarray(dissolved, np.float64), 'delivered_regolith_solid_m3': np.ascontiguousarray(delivered, np.float64), 'closure_residual_m3': np.ascontiguousarray(residual, np.float64), 'closure_relative_tolerance': CLOSURE_RELATIVE_TOLERANCE, 'status': np.array(state['status'], dtype=object), 'units': {'solid': 'm3', 'bulk': 'm3', 'depth': 'm', 'dt': 's'}}
     if state['density_kg_m3'] is None:
         result['mass_status'] = MASS_PENDING
     else:
         density = state['density_kg_m3']
         result['mass_status'] = MASS_DECLARED
-        result['current_bedrock_mass_kg'] = _i27_np.ascontiguousarray(bedrock * density, _i27_np.float64)
-        result['regolith_mass_kg'] = _i27_np.ascontiguousarray(regolith * density, _i27_np.float64)
-        result['dissolved_exported_mass_kg'] = _i27_np.ascontiguousarray(dissolved * density, _i27_np.float64)
+        result['current_bedrock_mass_kg'] = np.ascontiguousarray(bedrock * density, np.float64)
+        result['regolith_mass_kg'] = np.ascontiguousarray(regolith * density, np.float64)
+        result['dissolved_exported_mass_kg'] = np.ascontiguousarray(dissolved * density, np.float64)
     return result
 
 def weathering_describe():
@@ -1039,7 +1040,7 @@ STATUS_PENDING = 'pending'
 STATUS_NOT_AVAILABLE = 'not_available'
 LAND_COVER_LIMITATIONS = ('land cover is a classified surface condition, not vegetation: no biomass, no growth, no succession and no species competition is modelled.', 'soil thickness is bulk thickness derived from a parent **solid** volume and a declared porosity; it is not a measured soil depth and not an equivalent solid thickness.', 'soil water capacity and the G5 bucket state are different quantities: capacity is how much the layer could hold, the bucket state is what it holds now. Neither is derived from the other.', 'available_water_fraction, the suitability weights and every threshold below are declared engineering assumptions, not calibrated values.', 'the parent material is whatever the caller declares (G9 delivered volumes in the default use); this module does not weather rock itself.', 'no channel, no routing, no erosion and no sediment transport is touched.')
 
-@_i28_dataclass(frozen=True)
+@dataclass(frozen=True)
 class LandCoverParameters:
     """Declared engineering constants. Every one is an assumption, not a measurement."""
     available_water_fraction: float = 0.15
@@ -1059,7 +1060,7 @@ class LandCoverParameters:
     def __post_init__(self):
         for name in ('available_water_fraction', 'rock_thickness_m', 'full_thickness_m', 'temperature_optimum_c', 'temperature_tolerance_c', 'weight_temperature', 'weight_water', 'weight_material', 'sparse_threshold', 'grass_threshold', 'shrub_threshold', 'forest_threshold', 'wetland_water_fraction'):
             value = getattr(self, name)
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or (not _i28_math.isfinite(value)) or (value < 0.0):
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or (not math.isfinite(value)) or (value < 0.0):
                 raise ValueError('invalid %s: a finite nonnegative number is required' % (name,))
         if not self.available_water_fraction < 1.0:
             raise ValueError('available_water_fraction must be below 1')
@@ -1080,7 +1081,7 @@ class LandCoverParameters:
         return _digest({'schema': LAND_COVER_SCHEMA, 'algorithm': LAND_COVER_ALGORITHM, 'parameters': {name: getattr(self, name) for name in self.__dataclass_fields__}})
 
 def _land_cover_positive(value, name, maximum):
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or (not _i28_math.isfinite(value)) or (not 0.0 < value <= maximum):
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or (not math.isfinite(value)) or (not 0.0 < value <= maximum):
         raise ValueError('invalid %s: finite positive <= %g required' % (name, maximum))
     return float(value)
 
@@ -1090,11 +1091,11 @@ def bulk_thickness_m(solid_m3, *, porosity, horizontal_area_m2):
     ``bulk = solid / ((1 - porosity) * area)``. Dividing by the area alone would give an
     equivalent solid thickness and would understate the layer by ``1/(1-porosity)``.
     """
-    solid = _i28_np.asarray(solid_m3, _i28_np.float64)
-    if not _i28_np.isfinite(solid).all() or _i28_np.any(solid < 0.0):
+    solid = np.asarray(solid_m3, np.float64)
+    if not np.isfinite(solid).all() or np.any(solid < 0.0):
         raise ValueError('finite nonnegative parent solid volume required')
-    pore = _i28_np.asarray(porosity, _i28_np.float64)
-    if not _i28_np.isfinite(pore).all() or _i28_np.any(pore < 0.0) or _i28_np.any(pore >= 1.0):
+    pore = np.asarray(porosity, np.float64)
+    if not np.isfinite(pore).all() or np.any(pore < 0.0) or np.any(pore >= 1.0):
         raise ValueError('porosity must be finite and lie in [0, 1)')
     area = _land_cover_positive(horizontal_area_m2, 'horizontal_area_m2', 1000000000000.0)
     return solid / ((1.0 - pore) * area)
@@ -1102,8 +1103,8 @@ def bulk_thickness_m(solid_m3, *, porosity, horizontal_area_m2):
 def soil_water_capacity_mm(thickness_m, parameters=None):
     """Water the layer could hold, in mm of depth. Capacity, never a stock."""
     params = parameters or LandCoverParameters()
-    thickness = _i28_np.asarray(thickness_m, _i28_np.float64)
-    if not _i28_np.isfinite(thickness).all() or _i28_np.any(thickness < 0.0):
+    thickness = np.asarray(thickness_m, np.float64)
+    if not np.isfinite(thickness).all() or np.any(thickness < 0.0):
         raise ValueError('finite nonnegative thickness required')
     return thickness * 1000.0 * params.available_water_fraction
 
@@ -1145,18 +1146,18 @@ def assess_land_cover(*, parent_solid_m3, porosity, horizontal_area_m2, family_t
     params = parameters or LandCoverParameters()
     if not isinstance(params, LandCoverParameters):
         raise ValueError('LandCoverParameters required')
-    solid = _i28_np.asarray(parent_solid_m3, _i28_np.float64).reshape(-1)
-    pore = _i28_np.asarray(porosity, _i28_np.float64).reshape(-1)
-    temperature = _i28_np.asarray(family_temperature_c, _i28_np.float64).reshape(-1)
+    solid = np.asarray(parent_solid_m3, np.float64).reshape(-1)
+    pore = np.asarray(porosity, np.float64).reshape(-1)
+    temperature = np.asarray(family_temperature_c, np.float64).reshape(-1)
     cells = solid.size
     if cells == 0:
         raise ValueError('at least one column is required')
     for name, array in (('porosity', pore), ('family_temperature_c', temperature)):
         if array.size != cells:
             raise ValueError('%s must provide one value per column' % (name,))
-        if not _i28_np.isfinite(array).all():
+        if not np.isfinite(array).all():
             raise ValueError('%s must be finite' % (name,))
-    water = _i28_np.asarray(water_state_mm, _i28_np.float64)
+    water = np.asarray(water_state_mm, np.float64)
     if water.ndim == 2:
         if water.shape != (3, cells):
             raise ValueError('a bucket water state must be [3, N]')
@@ -1169,7 +1170,7 @@ def assess_land_cover(*, parent_solid_m3, porosity, horizontal_area_m2, family_t
         water_shape_reported = [cells]
     else:
         raise ValueError('water_state_mm must be [3, N] or [N]')
-    if not _i28_np.isfinite(water_total).all() or _i28_np.any(water_total < 0.0):
+    if not np.isfinite(water_total).all() or np.any(water_total < 0.0):
         raise ValueError('finite nonnegative water state required')
     thickness = bulk_thickness_m(solid, porosity=pore, horizontal_area_m2=horizontal_area_m2)
     capacity = soil_water_capacity_mm(thickness, params)
@@ -1177,41 +1178,41 @@ def assess_land_cover(*, parent_solid_m3, porosity, horizontal_area_m2, family_t
         capacity_reference = capacity
         capacity_source = 'derived_from_this_call_thickness'
     else:
-        capacity_reference = _i28_np.asarray(water_capacity_reference_mm, _i28_np.float64).reshape(-1)
-        if capacity_reference.size != cells or not _i28_np.isfinite(capacity_reference).all() or _i28_np.any(capacity_reference < 0.0):
+        capacity_reference = np.asarray(water_capacity_reference_mm, np.float64).reshape(-1)
+        if capacity_reference.size != cells or not np.isfinite(capacity_reference).all() or np.any(capacity_reference < 0.0):
             raise ValueError('water_capacity_reference_mm must be finite nonnegative [N]')
         capacity_source = 'caller_declared'
-    normalised_temperature = _i28_np.clip(1.0 - _i28_np.abs(temperature - params.temperature_optimum_c) / params.temperature_tolerance_c, 0.0, 1.0)
-    water_ratio = _i28_np.zeros(cells, _i28_np.float64)
+    normalised_temperature = np.clip(1.0 - np.abs(temperature - params.temperature_optimum_c) / params.temperature_tolerance_c, 0.0, 1.0)
+    water_ratio = np.zeros(cells, np.float64)
     positive = capacity_reference > 0.0
-    _i28_np.divide(water_total, capacity_reference, out=water_ratio, where=positive)
-    normalised_water = _i28_np.clip(water_ratio, 0.0, 1.0)
-    normalised_material = _i28_np.clip(thickness / params.full_thickness_m, 0.0, 1.0)
+    np.divide(water_total, capacity_reference, out=water_ratio, where=positive)
+    normalised_water = np.clip(water_ratio, 0.0, 1.0)
+    normalised_material = np.clip(thickness / params.full_thickness_m, 0.0, 1.0)
     suitability = params.weight_temperature * normalised_temperature + params.weight_water * normalised_water + params.weight_material * normalised_material
-    cover = _i28_np.full(cells, BARE_ROCK, _i28_np.int64)
-    cover = _i28_np.where(suitability >= params.sparse_threshold, SPARSE, cover)
-    cover = _i28_np.where(suitability >= params.grass_threshold, GRASS, cover)
-    cover = _i28_np.where(suitability >= params.shrub_threshold, SHRUB, cover)
-    cover = _i28_np.where(suitability >= params.forest_threshold, FOREST, cover)
+    cover = np.full(cells, BARE_ROCK, np.int64)
+    cover = np.where(suitability >= params.sparse_threshold, SPARSE, cover)
+    cover = np.where(suitability >= params.grass_threshold, GRASS, cover)
+    cover = np.where(suitability >= params.shrub_threshold, SHRUB, cover)
+    cover = np.where(suitability >= params.forest_threshold, FOREST, cover)
     too_thin = thickness < params.rock_thickness_m
-    cover = _i28_np.where(too_thin, BARE_ROCK, cover)
+    cover = np.where(too_thin, BARE_ROCK, cover)
     if hard_substrate is not None:
-        substrate = _i28_np.asarray(hard_substrate, bool).reshape(-1)
+        substrate = np.asarray(hard_substrate, bool).reshape(-1)
         if substrate.size != cells:
             raise ValueError('hard_substrate must provide one value per column')
-        cover = _i28_np.where(substrate, BARE_ROCK, cover)
+        cover = np.where(substrate, BARE_ROCK, cover)
         substrate_status = STATUS_DECLARED
     else:
         substrate_status = STATUS_PENDING
     wetland = water_ratio >= params.wetland_water_fraction
-    cover = _i28_np.where(wetland & ~too_thin, WETLAND, cover)
-    cover_names = _i28_np.asarray([COVER_CLASSES[int(v)] for v in cover])
+    cover = np.where(wetland & ~too_thin, WETLAND, cover)
+    cover_names = np.asarray([COVER_CLASSES[int(v)] for v in cover])
     status = dict(status or {})
     field_status = {'parent_solid_m3': status.get('material', STATUS_DECLARED), 'porosity': status.get('material', STATUS_DECLARED), 'soil_thickness_bulk_m': STATUS_COMPUTED, 'soil_water_capacity_mm': STATUS_DECLARED, 'water_state_total_mm': status.get('water_state', STATUS_DECLARED), 'family_temperature_c': status.get('family_temperature', STATUS_DECLARED), 'suitability': STATUS_COMPUTED, 'land_cover': STATUS_COMPUTED if substrate_status == STATUS_DECLARED else STATUS_PENDING, 'land_cover_hard_substrate': substrate_status}
     if status.get('family_temperature') == STATUS_PENDING or status.get('water_state') == STATUS_PENDING:
         field_status['suitability'] = STATUS_PENDING
         field_status['land_cover'] = STATUS_PENDING
-        cover_names = _i28_np.full(cells, 'pending', dtype=object).astype(str)
+        cover_names = np.full(cells, 'pending', dtype=object).astype(str)
     return {'schema': LAND_COVER_SCHEMA, 'algorithm': LAND_COVER_ALGORITHM, 'columns': int(cells), 'horizontal_area_m2': float(horizontal_area_m2), 'soil_thickness_bulk_m': thickness, 'soil_water_capacity_mm': capacity, 'soil_water_capacity_source': capacity_source, 'water_capacity_reference_mm': capacity_reference, 'water_state_total_mm': water_total, 'water_state_shape': water_shape_reported, 'water_ratio_of_capacity': water_ratio, 'family_temperature_c': temperature, 'normalised_temperature': normalised_temperature, 'normalised_water': normalised_water, 'normalised_material': normalised_material, 'suitability': suitability, 'land_cover_index': cover, 'land_cover': cover_names, 'cover_classes': list(COVER_CLASSES), 'porosity': pore, 'parameters_identity_sha256': params.identity_sha256, 'parameters': {name: getattr(params, name) for name in params.__dataclass_fields__}, 'identity': {'inputs_sha256': _digest({'parent_solid_m3': _array_digest(solid), 'porosity': _array_digest(pore), 'family_temperature_c': _array_digest(temperature), 'water_state': _array_digest(water), 'horizontal_area_m2': float(horizontal_area_m2), 'parameters': params.identity_sha256})}, 'field_status': field_status, 'units': {'soil_thickness_bulk_m': 'm_bulk', 'soil_water_capacity_mm': 'mm', 'water_state_total_mm': 'mm', 'family_temperature_c': 'degC', 'porosity': '1', 'suitability': '1_normalised', 'normalised_temperature': '1_normalised', 'normalised_water': '1_normalised', 'normalised_material': '1_normalised', 'water_ratio_of_capacity': '1_ratio', 'land_cover': 'class_label'}, 'limitations': list(LAND_COVER_LIMITATIONS)}
 
 def land_cover_describe():
@@ -1233,10 +1234,10 @@ NOT_MODELLED = ('snow_depth', 'glacier', 'ice_flow', 'ice_erosion', 'hydraulic_s
 SNOW_ICE_LIMITATIONS = ('seasonal snow store only: no snow depth (no density), no glacier, no ice flow, no ice erosion', 'no verdict on whether this snow is a glacier; multi-year net balance is not modelled', 'degree-day coefficients and the sublimation demand are declared engineering assumptions, uncalibrated, carried in the identity', 'a monthly total is never converted into one storm event; the caller declares interval depths on explicit physical time edges', 'the liquid path enters the existing soil bucket once; this module adds no second bucket, no channel routing and no hydraulic state', 'the bucket accepts at most a 3600 s step, so a longer snow interval is consumed in fixed sub-steps and the module reports that split; the old limit is not relaxed')
 
 def _snow_ice_finite(value, name, *, minimum=None, maximum=None, positive=False):
-    if isinstance(value, bool) or not isinstance(value, (int, float, _i29_np.integer, _i29_np.floating)):
+    if isinstance(value, bool) or not isinstance(value, (int, float, np.integer, np.floating)):
         raise ValueError('%s must be numeric' % name)
     number = float(value)
-    if not _i29_math.isfinite(number):
+    if not math.isfinite(number):
         raise ValueError('%s must be finite' % name)
     if positive and number <= 0.0:
         raise ValueError('%s must be positive' % name)
@@ -1246,7 +1247,7 @@ def _snow_ice_finite(value, name, *, minimum=None, maximum=None, positive=False)
         raise ValueError('%s must be <= %r' % (name, maximum))
     return number
 
-@_i29_dataclass(frozen=True)
+@dataclass(frozen=True)
 class SnowParameters:
     """Declared engineering parameters. Uncalibrated; every value enters the identity."""
     freezing_threshold_c: float = 0.0
@@ -1254,7 +1255,7 @@ class SnowParameters:
     sublimation_demand_mm_per_day: float = 0.5
     max_swe_mm: float = 5000.0
     min_melt_temperature_c: float = 0.0
-    phase_parameters: PetEtParameters = _i29_field(default_factory=PetEtParameters)
+    phase_parameters: PetEtParameters = field(default_factory=PetEtParameters)
 
     def __post_init__(self):
         _snow_ice_finite(self.freezing_threshold_c, 'freezing_threshold_c')
@@ -1268,33 +1269,33 @@ class SnowParameters:
             raise ValueError('the phase threshold must be the one the adapter is given; two thresholds would be two phases')
 
     def identity(self):
-        payload = _i29_asdict(self)
-        payload['phase_parameters'] = _i29_asdict(self.phase_parameters)
+        payload = asdict(self)
+        payload['phase_parameters'] = asdict(self.phase_parameters)
         payload['phase_parameters'].pop('runoff', None)
         return payload
 
 def _edges(time_edges_s):
-    edges = _i29_np.asarray(time_edges_s, _i29_np.float64)
+    edges = np.asarray(time_edges_s, np.float64)
     if edges.ndim != 1 or edges.size < 2 or edges.size - 1 > MAX_INTERVALS:
         raise ValueError('time_edges_s must be 1D with 1..%d intervals' % MAX_INTERVALS)
-    if not _i29_np.isfinite(edges).all() or _i29_np.any(_i29_np.diff(edges) <= 0.0):
+    if not np.isfinite(edges).all() or np.any(np.diff(edges) <= 0.0):
         raise ValueError('time_edges_s must be finite and strictly increasing')
     return edges
 
 def _cells(values, name, shape):
-    array = _i29_np.asarray(values, _i29_np.float64)
+    array = np.asarray(values, np.float64)
     if array.shape != shape:
         raise ValueError('%s must have shape %s, got %s' % (name, list(shape), list(array.shape)))
-    if not _i29_np.isfinite(array).all():
+    if not np.isfinite(array).all():
         raise ValueError('%s must be finite' % name)
     return array
 
 def _points(x_m, z_m):
-    x = _i29_np.asarray(x_m, _i29_np.float64).reshape(-1)
-    z = _i29_np.asarray(z_m, _i29_np.float64).reshape(-1)
+    x = np.asarray(x_m, np.float64).reshape(-1)
+    z = np.asarray(z_m, np.float64).reshape(-1)
     if x.shape != z.shape or x.size == 0 or x.size > SNOW_ICE_MAX_CELLS:
         raise ValueError('x_m/z_m must be 1..%d matching points' % SNOW_ICE_MAX_CELLS)
-    if not _i29_np.isfinite(x).all() or not _i29_np.isfinite(z).all():
+    if not np.isfinite(x).all() or not np.isfinite(z).all():
         raise ValueError('world coordinates must be finite')
     return (x, z)
 
@@ -1320,18 +1321,18 @@ def _temperature_intervals(temperature_c, temperature_source, edges, parameters)
     intervals = int(edges.size - 1)
     if temperature_source not in SNOW_ICE_TEMPERATURE_SOURCES:
         raise ValueError('temperature_source must be one of %s' % (SNOW_ICE_TEMPERATURE_SOURCES,))
-    array = _i29_np.asarray(temperature_c, _i29_np.float64)
+    array = np.asarray(temperature_c, np.float64)
     if temperature_source == 'monthly_mean':
         if array.ndim != 2 or array.shape[0] != 12:
             raise ValueError('monthly_mean temperature must be [12, N]')
         cells = array.shape[1]
         _cells(array, 'monthly_temperature_c', (12, cells))
-        longest = float(_i29_np.max(_i29_np.diff(edges)))
+        longest = float(np.max(np.diff(edges)))
         if longest > MAX_BUCKET_STEP_S:
             raise ValueError("the monthly_mean contract reads the calendar through metric_pet_et, whose own gate refuses dt_s > %r s; the longest interval here is %r s. Use edges of at most one hour, or declare per-interval temperatures with temperature_source='declared_interval', which has no such ceiling. The PET gate is not widened here." % (MAX_BUCKET_STEP_S, longest))
         month_seconds = calendar_month_seconds(edges)
         total = month_seconds.sum(axis=1)
-        if _i29_np.any(total <= 0.0):
+        if np.any(total <= 0.0):
             raise ValueError('every interval must spend positive time inside the calendar')
         interval_temperature = month_seconds @ array / total[:, None]
         fraction = liquid_fraction(array, month_seconds, parameters.phase_parameters)
@@ -1340,7 +1341,7 @@ def _temperature_intervals(temperature_c, temperature_source, edges, parameters)
         raise ValueError('declared_interval temperature must be [intervals, N] = [%d, N]' % intervals)
     cells = array.shape[1]
     _cells(array, 'interval_temperature_c', (intervals, cells))
-    fraction = (array >= parameters.freezing_threshold_c).astype(_i29_np.float64)
+    fraction = (array >= parameters.freezing_threshold_c).astype(np.float64)
     return (array, fraction)
 
 def advance_snow_ice(*, swe_start_mm, temperature_c, precip_mm, time_edges_s, x_m, z_m, temperature_source='monthly_mean', order='melt_then_sublimation', parameters=None):
@@ -1356,8 +1357,8 @@ def advance_snow_ice(*, swe_start_mm, temperature_c, precip_mm, time_edges_s, x_
     handed to the PET adapter as well: the phase decision has already been made here, and
     sending melt back through the adapter would freeze it a second time on a cold month mean.
     """
-    from terrain_pipeline.artifacts.contracts import array_hash as _i29_array_hash
-    from terrain_pipeline.artifacts.contracts import digest as _i29_digest
+    from terrain_pipeline.artifacts.contracts import array_hash
+    from terrain_pipeline.artifacts.contracts import digest
     edges = _edges(time_edges_s)
     intervals = int(edges.size - 1)
     parameters = SnowParameters() if parameters is None else parameters
@@ -1370,54 +1371,54 @@ def advance_snow_ice(*, swe_start_mm, temperature_c, precip_mm, time_edges_s, x_
     x, z = _points(x_m, z_m)
     if x.size != cells:
         raise ValueError('one world point per cell is required: %d points for %d cells' % (x.size, cells))
-    start = _i29_np.asarray(swe_start_mm, _i29_np.float64)
+    start = np.asarray(swe_start_mm, np.float64)
     if start.shape != (cells,):
         raise ValueError('swe_start_mm must be one value per cell')
-    if not _i29_np.isfinite(start).all() or _i29_np.any(start < 0.0):
+    if not np.isfinite(start).all() or np.any(start < 0.0):
         raise ValueError('swe_start_mm must be finite and nonnegative')
-    if _i29_np.any(start > parameters.max_swe_mm):
+    if np.any(start > parameters.max_swe_mm):
         raise ValueError('swe_start_mm exceeds the declared ceiling %r mm' % parameters.max_swe_mm)
     precip = _cells(precip_mm, 'precip_mm', (intervals, cells))
-    if _i29_np.any(precip < 0.0):
+    if np.any(precip < 0.0):
         raise ValueError('precip_mm must be nonnegative')
-    dt_days = _i29_np.diff(edges) / 86400.0
-    swe = _i29_np.zeros((intervals + 1, cells), _i29_np.float64)
+    dt_days = np.diff(edges) / 86400.0
+    swe = np.zeros((intervals + 1, cells), np.float64)
     swe[0] = start
-    solid = _i29_np.zeros((intervals, cells), _i29_np.float64)
-    liquid = _i29_np.zeros((intervals, cells), _i29_np.float64)
-    melt = _i29_np.zeros((intervals, cells), _i29_np.float64)
-    sublimation = _i29_np.zeros((intervals, cells), _i29_np.float64)
+    solid = np.zeros((intervals, cells), np.float64)
+    liquid = np.zeros((intervals, cells), np.float64)
+    melt = np.zeros((intervals, cells), np.float64)
+    sublimation = np.zeros((intervals, cells), np.float64)
     for index in range(intervals):
         solid[index] = (1.0 - fraction[index]) * precip[index]
         liquid[index] = fraction[index] * precip[index]
         available = swe[index] + solid[index]
-        if _i29_np.any(available > parameters.max_swe_mm):
+        if np.any(available > parameters.max_swe_mm):
             raise ValueError('interval %d would exceed the declared SWE ceiling %r mm' % (index, parameters.max_swe_mm))
-        potential_melt = parameters.degree_day_melt_mm_per_day_c * _i29_np.maximum(temperature[index] - parameters.min_melt_temperature_c, 0.0) * dt_days[index]
+        potential_melt = parameters.degree_day_melt_mm_per_day_c * np.maximum(temperature[index] - parameters.min_melt_temperature_c, 0.0) * dt_days[index]
         demand = parameters.sublimation_demand_mm_per_day * dt_days[index]
         if order == 'melt_then_sublimation':
-            removed_melt = _i29_np.minimum(potential_melt, available)
-            removed_sublimation = _i29_np.minimum(demand, available - removed_melt)
+            removed_melt = np.minimum(potential_melt, available)
+            removed_sublimation = np.minimum(demand, available - removed_melt)
         else:
-            removed_sublimation = _i29_np.minimum(demand, available)
-            removed_melt = _i29_np.minimum(potential_melt, available - removed_sublimation)
+            removed_sublimation = np.minimum(demand, available)
+            removed_melt = np.minimum(potential_melt, available - removed_sublimation)
         melt[index] = removed_melt
         sublimation[index] = removed_sublimation
         swe[index + 1] = available - removed_melt - removed_sublimation
-    if _i29_np.any(swe < 0.0):
+    if np.any(swe < 0.0):
         raise RuntimeError('the snow store went negative')
     liquid_to_land = liquid + melt
     residual = swe[-1] - swe[0] - solid.sum(axis=0) + melt.sum(axis=0) + sublimation.sum(axis=0)
-    if _i29_np.abs(residual).max() > 1e-09:
-        raise RuntimeError('the SWE ledger does not close (max |residual| = %r mm)' % float(_i29_np.abs(residual).max()))
+    if np.abs(residual).max() > 1e-09:
+        raise RuntimeError('the SWE ledger does not close (max |residual| = %r mm)' % float(np.abs(residual).max()))
     payload = {'schema': SNOW_ICE_SCHEMA, 'logical_version': LOGICAL_VERSION, 'algorithm': SNOW_ICE_ALGORITHM, 'temperature_source': temperature_source, 'order': order, 'parameters': parameters.identity(), 'phase_source': SNOW_ICE_PHASE_SOURCE, 'calendar_source': CALENDAR_SOURCE, 'sublimation_policy': SUBLIMATION_POLICY, 'time_edges_s': [float(v) for v in edges], 'x_m': [float(v) for v in x], 'z_m': [float(v) for v in z], 'cell_area_m2': CELL_AREA_M2, 'spacing_m': NATIVE_SPACING_M, 'claims_denied': {'snow_depth': True, 'glacier': True, 'ice_flow': True, 'ice_erosion': True, 'hydraulics': True, 'channel': True, 'calibrated': True, 'one_metre_accuracy': True}}
     arrays = {'swe_edge_mm': swe, 'solid_precip_mm': solid, 'liquid_precip_mm': liquid, 'melt_mm': melt, 'sublimation_mm': sublimation, 'liquid_to_land_mm': liquid_to_land}
-    return {'arrays': arrays, 'ledger_mm': {'swe_start_mm': [float(v) for v in swe[0]], 'swe_end_mm': [float(v) for v in swe[-1]], 'solid_precip_mm_total': [float(v) for v in solid.sum(axis=0)], 'liquid_precip_mm_total': [float(v) for v in liquid.sum(axis=0)], 'melt_mm_total': [float(v) for v in melt.sum(axis=0)], 'sublimation_mm_total': [float(v) for v in sublimation.sum(axis=0)], 'liquid_to_land_mm_total': [float(v) for v in liquid_to_land.sum(axis=0)], 'residual_mm': [float(v) for v in residual], 'max_abs_residual_mm': float(_i29_np.abs(residual).max()), 'sublimation_leaves_the_cell': True, 'note': 'SWE closes as swe_end - swe_start = solid - melt - sublimation; the melt and the direct liquid precipitation both go to the land surface once, and the sublimation does not'}, 'metadata': payload, 'identity_sha256': _i29_digest({'metadata': payload, 'arrays': {name: _i29_array_hash(value) for name, value in sorted(arrays.items())}})}
+    return {'arrays': arrays, 'ledger_mm': {'swe_start_mm': [float(v) for v in swe[0]], 'swe_end_mm': [float(v) for v in swe[-1]], 'solid_precip_mm_total': [float(v) for v in solid.sum(axis=0)], 'liquid_precip_mm_total': [float(v) for v in liquid.sum(axis=0)], 'melt_mm_total': [float(v) for v in melt.sum(axis=0)], 'sublimation_mm_total': [float(v) for v in sublimation.sum(axis=0)], 'liquid_to_land_mm_total': [float(v) for v in liquid_to_land.sum(axis=0)], 'residual_mm': [float(v) for v in residual], 'max_abs_residual_mm': float(np.abs(residual).max()), 'sublimation_leaves_the_cell': True, 'note': 'SWE closes as swe_end - swe_start = solid - melt - sublimation; the melt and the direct liquid precipitation both go to the land surface once, and the sublimation does not'}, 'metadata': payload, 'identity_sha256': digest({'metadata': payload, 'arrays': {name: array_hash(value) for name, value in sorted(arrays.items())}})}
 
 def bucket_substeps(dt_s):
     """Fixed sub-step split so the existing bucket's own ``dt_s <= 3600`` bound is honoured."""
     dt = _snow_ice_finite(dt_s, 'dt_s', positive=True)
-    count = int(_i29_math.ceil(dt / MAX_BUCKET_STEP_S))
+    count = int(math.ceil(dt / MAX_BUCKET_STEP_S))
     if count < 1:
         raise ValueError('at least one sub-step is required')
     return [dt / count for _ in range(count)]
@@ -1433,37 +1434,37 @@ def advance_soil_with_liquid(liquid_to_land_mm, time_edges_s, states, *, x_m, z_
     Only :func:`advance_soil` is called: the melt is not re-phased and not passed to the PET
     adapter, so no water is frozen twice and none is deducted twice.
     """
-    from terrain_pipeline.runoff import RunoffParameters as _i29_RunoffParameters
+    from terrain_pipeline.runoff import RunoffParameters
     from terrain_pipeline.climate_forcing import advance_soil as _x47_advance_soil
     edges = _edges(time_edges_s)
     intervals = int(edges.size - 1)
-    liquid = _i29_np.asarray(liquid_to_land_mm, _i29_np.float64)
+    liquid = np.asarray(liquid_to_land_mm, np.float64)
     if liquid.ndim != 2 or liquid.shape[0] != intervals:
         raise ValueError('liquid_to_land_mm must be [intervals, N]')
-    if not _i29_np.isfinite(liquid).all() or _i29_np.any(liquid < 0.0):
+    if not np.isfinite(liquid).all() or np.any(liquid < 0.0):
         raise ValueError('liquid_to_land_mm must be finite and nonnegative')
     cells = liquid.shape[1]
     x, z = _points(x_m, z_m)
     if x.size != cells:
         raise ValueError('one world point per cell is required')
-    parameters = runoff_parameters or _i29_RunoffParameters()
-    if not isinstance(parameters, _i29_RunoffParameters):
+    parameters = runoff_parameters or RunoffParameters()
+    if not isinstance(parameters, RunoffParameters):
         raise ValueError('runoff_parameters must be RunoffParameters')
     if max_step_s > MAX_BUCKET_STEP_S:
         raise ValueError('the bucket ceiling is %r s; it is never raised here' % MAX_BUCKET_STEP_S)
-    state = _i29_np.array(states, _i29_np.float64, copy=True)
+    state = np.array(states, np.float64, copy=True)
     if state.shape != (3, cells):
         raise ValueError('states must be [3, N] (soil, fast, slow)')
-    if not _i29_np.isfinite(state).all() or _i29_np.any(state < 0.0):
+    if not np.isfinite(state).all() or np.any(state < 0.0):
         raise ValueError('states must be finite and nonnegative')
-    released = _i29_np.zeros((intervals, cells), _i29_np.float64)
-    evaporated = _i29_np.zeros((intervals, cells), _i29_np.float64)
-    change = _i29_np.zeros((intervals, cells), _i29_np.float64)
+    released = np.zeros((intervals, cells), np.float64)
+    evaporated = np.zeros((intervals, cells), np.float64)
+    change = np.zeros((intervals, cells), np.float64)
     substeps_used = []
     for index in range(intervals):
-        span = float(_i29_np.diff(edges)[index])
+        span = float(np.diff(edges)[index])
         if span > max_step_s:
-            count = int(_i29_math.ceil(span / max_step_s))
+            count = int(math.ceil(span / max_step_s))
             parts = [span / count] * count
         else:
             parts = [span]
@@ -1491,7 +1492,7 @@ def _climate():
     return environment_climate_driver
 
 def driver_slices(context, driver):
-    shape = _i30_np.asarray(context['height_m']).shape
+    shape = np.asarray(context['height_m']).shape
     origin = context['origin_native_xz']
     base = driver['metadata']['origin_native_xz']
     extent = driver['metadata']['shape_zx']
@@ -1501,15 +1502,15 @@ def driver_slices(context, driver):
     return (slice(row, row + shape[0]), slice(col, col + shape[1]))
 
 def initialize(product, driver, climate_state=None, parameters=None, *, material_source, version=1):
-    from terrain_pipeline.runoff import RunoffParameters as _i30_RunoffParameters
+    from terrain_pipeline.runoff import RunoffParameters
     from terrain_pipeline.environment_contract import array as _x48_array
     climate = _climate()
     climate.validate_climate_driver(driver)
-    config = _i30_deepcopy(parameters or {})
+    config = deepcopy(parameters or {})
     if set(config) - {'runoff', 'pet', 'snow', 'initial_swe_mm', 'initial_swe_source', 'initial_time_s'}:
         raise ValueError('unsupported seasonal configuration')
     initial_time = float(config.get('initial_time_s', 0.0 if climate_state is None else climate_state['metadata']['time_s']))
-    if not _i30_math.isfinite(initial_time) or initial_time < 0.0:
+    if not math.isfinite(initial_time) or initial_time < 0.0:
         raise ValueError('finite nonnegative seasonal initial physical time required')
     product['time_s'] = initial_time
     climate_state = climate.initial_climate_state(driver, time_s=initial_time) if climate_state is None else climate_state
@@ -1524,7 +1525,7 @@ def initialize(product, driver, climate_state=None, parameters=None, *, material
     if driver['metadata'].get('world_seed', 20261020) != ctx['world_seed']:
         raise ValueError('climate and environment world seeds must match')
     validate_source_binding(product, driver)
-    runoff = _i30_RunoffParameters(**config.get('runoff', {}))
+    runoff = RunoffParameters(**config.get('runoff', {}))
     pet = PetEtParameters(runoff=runoff, **config.get('pet', {}))
     snow_values = dict(config.get('snow', {}))
     snow_values['phase_parameters'] = pet
@@ -1532,17 +1533,17 @@ def initialize(product, driver, climate_state=None, parameters=None, *, material
     snow = SnowParameters(**snow_values)
     active = ctx['valid_mask'] & ~ctx['ocean_mask'] & ~ctx['protected_mask']
     swe = _x48_array(config.get('initial_swe_mm', 0.0), shape, 'initial_swe_mm') * active
-    if _i30_np.any(swe > snow.max_swe_mm):
+    if np.any(swe > snow.max_swe_mm):
         raise ValueError('initial SWE exceeds declared ceiling')
     source = config.get('initial_swe_source', 'declared_zero_no_observed_snow_initialization')
     if swe.any() and (not isinstance(source, str) or not source.strip() or 'initial_swe_source' not in config):
         raise ValueError('nonzero initial snow requires an explicit initial_swe_source')
-    if _i30_np.any(product['states']['frozen_ground']['snow_swe_m']):
+    if np.any(product['states']['frozen_ground']['snow_swe_m']):
         raise ValueError('G7 owns seasonal snow; G12 initial snow_swe_m must be zero')
-    if _i30_np.any(product['states']['soil_chemistry']['water_m3'] / 0.9 > runoff.soil_capacity_mm):
+    if np.any(product['states']['soil_chemistry']['water_m3'] / 0.9 > runoff.soil_capacity_mm):
         raise ValueError('initial chemistry soil water exceeds G5 capacity')
     product['algorithm'] = SEASONAL_COUPLING_ALGORITHM if version == 1 else ALGORITHM_V2
-    product['seasonal'] = {'climate_driver': _i30_deepcopy(driver), 'climate_state': _i30_deepcopy(climate_state), 'material_source': _i30_deepcopy(material_source), 'snow_swe_mm': swe, 'fast_mm': _i30_np.full(shape, runoff.initial_fast_mm) * active, 'slow_mm': _i30_np.full(shape, runoff.initial_slow_mm) * active, 'pending_et_kg': _i30_np.zeros(tuple(driver['metadata']['shape_zx'])), 'initial_swe_source': source, 'initial_time_s': initial_time, 'runoff_parameters': _i30_asdict(runoff), 'pet_parameters': _i30_asdict(pet), 'snow_parameters': snow.identity(), 'kernel_sources': _source_identities(), 'network_policy': 'frozen_saved_receiver_and_height; derived bed changes are diagnostics', 'soil_water_owner': 'states.soil_chemistry.water_m3; G5 fast/slow are separate inventories', 'ground_water_owner': 'G12 liquid/ground ice are separately declared thermal-layer stocks; no rainfall partition', 'temperature_contract': 'G3 monthly-mean integral on real interval, not measured short-time temperature', 'pet_policy': 'existing monthly temperature-index PET capped by radiation evaporation energy', 'G2_status': 'native-anchor G2 hardness/solubility drive G9; bedrock porosity read-only; permeability/layer geometry pending'}
+    product['seasonal'] = {'climate_driver': deepcopy(driver), 'climate_state': deepcopy(climate_state), 'material_source': deepcopy(material_source), 'snow_swe_mm': swe, 'fast_mm': np.full(shape, runoff.initial_fast_mm) * active, 'slow_mm': np.full(shape, runoff.initial_slow_mm) * active, 'pending_et_kg': np.zeros(tuple(driver['metadata']['shape_zx'])), 'initial_swe_source': source, 'initial_time_s': initial_time, 'runoff_parameters': asdict(runoff), 'pet_parameters': asdict(pet), 'snow_parameters': snow.identity(), 'kernel_sources': _source_identities(), 'network_policy': 'frozen_saved_receiver_and_height; derived bed changes are diagnostics', 'soil_water_owner': 'states.soil_chemistry.water_m3; G5 fast/slow are separate inventories', 'ground_water_owner': 'G12 liquid/ground ice are separately declared thermal-layer stocks; no rainfall partition', 'temperature_contract': 'G3 monthly-mean integral on real interval, not measured short-time temperature', 'pet_policy': 'existing monthly temperature-index PET capped by radiation evaporation energy', 'G2_status': 'native-anchor G2 hardness/solubility drive G9; bedrock porosity read-only; permeability/layer geometry pending'}
     product['parameters']['rain_partition'] = 'G7 phase once; liquid enters existing G5; release enters saved network once'
     product['limitations'].extend(['seasonal mode uses declared initial SWE, never fabricated cold/warm temperatures', 'G5 slow store owns percolation; it is not also injected into groundwater', 'seasonal mode freezes saved water geometry and receiver; bed changes are diagnostic only', 'G7 degree-day melt has its own empirical energy closure, not a complete radiation melt model', 'seasonal mode excludes soil/coast exchange packets; coastal river-mouth exchange remains active', 'G2 extended permeability and layer geometry remain pending; sampled bedrock porosity does not replace regolith porosity'])
     if version == 2:
@@ -1557,60 +1558,60 @@ def advance_driver(product, forcing, dt_s):
     if {'rainfall_m_s', 'air_temperature_c'} & set(forcing):
         raise ValueError('seasonal rain and temperature come only from the pinned climate driver')
     seasonal = product['seasonal']
-    request = _i30_deepcopy(forcing.get('climate', {}))
+    request = deepcopy(forcing.get('climate', {}))
     if not isinstance(request, dict) or set(request) - {'external_inflow_kg_per_s', 'wind_speed_m_s', 'uplift_gain'}:
         raise ValueError('unsupported seasonal climate boundary fields')
     if 'external_inflow_kg_per_s' not in request:
         raise ValueError('seasonal climate requires an explicitly declared external_inflow_kg_per_s boundary')
     request = {'wind_speed_m_s': 5.0, 'uplift_gain': 1.0, **request}
-    if _i30_np.any(_i30_np.asarray(forcing.get('soil_chemistry', {}).get('drainage_m3_s', 0.0))):
+    if np.any(np.asarray(forcing.get('soil_chemistry', {}).get('drainage_m3_s', 0.0))):
         raise ValueError('seasonal soil drainage is owned by G5 percolation')
-    if _i30_np.any(_i30_np.asarray(forcing.get('coastal_exchange', {}).get('soil_exchange_m3_s', 0.0))):
+    if np.any(np.asarray(forcing.get('coastal_exchange', {}).get('soil_exchange_m3_s', 0.0))):
         raise ValueError('seasonal soil/coast exchange packets are outside this mode')
-    if _i30_np.any(product['pending_packets']['soil_water_m3']) or _i30_np.any(product['pending_packets']['soil_salt_kg']):
+    if np.any(product['pending_packets']['soil_water_m3']) or np.any(product['pending_packets']['soil_salt_kg']):
         raise ValueError('seasonal mode cannot consume external coastal soil packets')
     recycled = seasonal['pending_et_kg'].copy()
     state, driving = _climate().advance_climate_driver(seasonal['climate_driver'], seasonal['climate_state'], product['time_s'] + dt_s, et_recycle_kg=recycled, **request)
     seasonal['climate_state'] = state
-    seasonal['pending_et_kg'] = _i30_np.zeros_like(recycled)
+    seasonal['pending_et_kg'] = np.zeros_like(recycled)
     window = driver_slices(product['context'], seasonal['climate_driver'])
-    result = _i30_deepcopy(forcing)
+    result = deepcopy(forcing)
     for key in ('rainfall_m_s', 'air_temperature_c'):
-        result[key] = _i30_np.asarray(driving[key])[window].copy()
-    result['wind_x_m_s'] = _i30_np.asarray(seasonal['climate_driver']['arrays']['wind_bearing_x'])[window] * float(request.get('wind_speed_m_s', 5.0))
-    result['wind_z_m_s'] = _i30_np.asarray(seasonal['climate_driver']['arrays']['wind_bearing_z'])[window] * float(request.get('wind_speed_m_s', 5.0))
+        result[key] = np.asarray(driving[key])[window].copy()
+    result['wind_x_m_s'] = np.asarray(seasonal['climate_driver']['arrays']['wind_bearing_x'])[window] * float(request.get('wind_speed_m_s', 5.0))
+    result['wind_z_m_s'] = np.asarray(seasonal['climate_driver']['arrays']['wind_bearing_z'])[window] * float(request.get('wind_speed_m_s', 5.0))
     return (result, driving, recycled)
 
 def snow_and_bucket(product, forcing, dt_s, radiation, infiltration_factor):
-    from terrain_pipeline.runoff import RunoffParameters as _i30_RunoffParameters
+    from terrain_pipeline.runoff import RunoffParameters
     from terrain_pipeline.climate_forcing import advance_soil as _x49_advance_soil
     seasonal, ctx = (product['seasonal'], product['context'])
     shape = ctx['height_m'].shape
     active = ctx['valid_mask'] & ~ctx['ocean_mask'] & ~ctx['protected_mask']
     area = float(ctx['spacing_m']) ** 2
-    edges = _i30_np.array([product['time_s'], product['time_s'] + dt_s])
-    runoff = _i30_RunoffParameters(**seasonal['runoff_parameters'])
+    edges = np.array([product['time_s'], product['time_s'] + dt_s])
+    runoff = RunoffParameters(**seasonal['runoff_parameters'])
     pet_values = dict(seasonal['pet_parameters'])
     pet_values.pop('runoff')
     pet = PetEtParameters(runoff=runoff, **pet_values)
     snow_values = dict(seasonal['snow_parameters'])
     snow_values['phase_parameters'] = pet
-    snow = advance_snow_ice(swe_start_mm=seasonal['snow_swe_mm'].ravel(), temperature_c=_i30_np.asarray(forcing['air_temperature_c']).reshape(1, -1), precip_mm=(_i30_np.asarray(forcing['rainfall_m_s']) * dt_s * 1000.0 * active).reshape(1, -1), time_edges_s=edges, x_m=ctx['node_x_m'].ravel(), z_m=ctx['node_z_m'].ravel(), temperature_source='declared_interval', parameters=SnowParameters(**snow_values))
+    snow = advance_snow_ice(swe_start_mm=seasonal['snow_swe_mm'].ravel(), temperature_c=np.asarray(forcing['air_temperature_c']).reshape(1, -1), precip_mm=(np.asarray(forcing['rainfall_m_s']) * dt_s * 1000.0 * active).reshape(1, -1), time_edges_s=edges, x_m=ctx['node_x_m'].ravel(), z_m=ctx['node_z_m'].ravel(), temperature_source='declared_interval', parameters=SnowParameters(**snow_values))
     seasonal['snow_swe_mm'] = snow['arrays']['swe_edge_mm'][-1].reshape(shape)
     window = driver_slices(ctx, seasonal['climate_driver'])
     monthly = seasonal['climate_driver']['arrays']['monthly_temperature_c'][:, window[0], window[1]].reshape(12, -1)
     pet_mm = interval_pet_mm(monthly, edges, pet)[0].reshape(shape)
-    limited_pet_mm = _i30_np.minimum(pet_mm, radiation['fluxes']['potential_evaporation_m'] * 1000.0) * active
+    limited_pet_mm = np.minimum(pet_mm, radiation['fluxes']['potential_evaporation_m'] * 1000.0) * active
     liquid = snow['arrays']['liquid_to_land_mm'][0].reshape(shape)
-    states = _i30_np.stack((product['states']['soil_chemistry']['water_m3'] * 1000.0 / area, seasonal['fast_mm'], seasonal['slow_mm'])).reshape(3, -1)
+    states = np.stack((product['states']['soil_chemistry']['water_m3'] * 1000.0 / area, seasonal['fast_mm'], seasonal['slow_mm'])).reshape(3, -1)
     rates = limited_pet_mm.ravel() * 3600.0 / dt_s
-    capacity = runoff.infiltration_capacity_mm_h * _i30_np.asarray(infiltration_factor).ravel() * active.ravel()
-    groups, inverse = _i30_np.unique(_i30_np.stack((rates, capacity), axis=1), axis=0, return_inverse=True)
-    updated = _i30_np.empty_like(states)
-    arrays = {key: _i30_np.zeros(states.shape[1]) for key in ('infiltration_mm', 'percolation_mm', 'actual_et_mm', 'release_mm', 'fast_release_mm', 'slow_release_mm')}
+    capacity = runoff.infiltration_capacity_mm_h * np.asarray(infiltration_factor).ravel() * active.ravel()
+    groups, inverse = np.unique(np.stack((rates, capacity), axis=1), axis=0, return_inverse=True)
+    updated = np.empty_like(states)
+    arrays = {key: np.zeros(states.shape[1]) for key in ('infiltration_mm', 'percolation_mm', 'actual_et_mm', 'release_mm', 'fast_release_mm', 'slow_release_mm')}
     for index, (et_rate, infiltration_capacity) in enumerate(groups):
         mask = inverse == index
-        params = _i30_replace(runoff, potential_et_mm_h=float(et_rate), infiltration_capacity_mm_h=float(infiltration_capacity))
+        params = replace(runoff, potential_et_mm_h=float(et_rate), infiltration_capacity_mm_h=float(infiltration_capacity))
         next_state, release, et, _, fluxes = _x49_advance_soil(liquid.ravel()[mask] * 3600.0 / dt_s, states[:, mask], dt_s=dt_s, parameters=params, return_fluxes=True)
         updated[:, mask] = next_state
         arrays['infiltration_mm'][mask] = fluxes['infiltration_mm']
@@ -1640,7 +1641,7 @@ def validate_source_binding(product, driver):
             raise ValueError('climate and environment saved-source binding mismatch: ' + environment_key)
     window = driver_slices(product['context'], driver)
     bed = product['context'].get('source_height_m', product['context']['height_m'])
-    if not _i30_np.array_equal(driver['arrays']['elevation_m'][window], bed):
+    if not np.array_equal(driver['arrays']['elevation_m'][window], bed):
         raise ValueError('climate must use the same saved TD-derived bed as the environment network')
 
 def seasonal_coupling_validate(product):
@@ -1659,15 +1660,15 @@ def seasonal_coupling_validate(product):
     for key in ('snow_swe_mm', 'fast_mm', 'slow_mm'):
         _x48_array(seasonal[key], shape, key)
     _x48_array(seasonal['pending_et_kg'], tuple(seasonal['climate_driver']['metadata']['shape_zx']), 'pending_et_kg')
-    if _i30_np.any(product['states']['frozen_ground']['snow_swe_m']):
+    if np.any(product['states']['frozen_ground']['snow_swe_m']):
         raise ValueError('persistent G7/G12 snow ownership overlaps')
     if product['algorithm'] == ALGORITHM_V2:
         validate_land_cover = land_cover_coupling_validate
         validate_land_cover(product)
 SOIL_ALGORITHM = 'synthetic-surface-soil-condition-v1'
-Sampler = _i31_Callable[[_i31_np.ndarray, _i31_np.ndarray], _i31_np.ndarray]
+Sampler = Callable[[np.ndarray, np.ndarray], np.ndarray]
 
-@_i31_dataclass(frozen=True)
+@dataclass(frozen=True)
 class SoilParameters:
     """合成土壤条件参数，全部为工程假设量。"""
     slope_spacing_m: float = 10000.0
@@ -1681,7 +1682,7 @@ class SoilParameters:
     def __post_init__(self) -> None:
         for name in ('slope_spacing_m', 'soil_slope_scale', 'available_water_span_mm', 'retention_penalty_per_class'):
             value = getattr(self, name)
-            if not _i31_math.isfinite(value) or value <= 0.0:
+            if not math.isfinite(value) or value <= 0.0:
                 raise ValueError(f'{name} 必须为有限正数，得到 {value!r}')
         low = self.drainage_threshold_low
         mid = self.drainage_threshold_mid
@@ -1689,42 +1690,42 @@ class SoilParameters:
         if not 0.0 < low < mid < high <= 1.0:
             raise ValueError(f'排水阈值必须满足 0 < low < mid < high <= 1，得到 low={low!r}, mid={mid!r}, high={high!r}')
 
-def _resolve_parameters(parameters: _i31_Optional[SoilParameters]) -> SoilParameters:
+def _resolve_parameters(parameters: Optional[SoilParameters]) -> SoilParameters:
     if parameters is None:
         return SoilParameters()
     if not isinstance(parameters, SoilParameters):
         raise ValueError('parameters 必须是 SoilParameters 实例或 None')
     return parameters
 
-def _validate_seed(seed: _i31_Any) -> int:
-    if isinstance(seed, bool) or not isinstance(seed, (int, _i31_np.integer)):
+def _validate_seed(seed: Any) -> int:
+    if isinstance(seed, bool) or not isinstance(seed, (int, np.integer)):
         raise ValueError(f'seed 必须为非布尔整数，得到 {type(seed).__name__}')
     seed_int = int(seed)
     if not 0 <= seed_int < 2 ** 64:
         raise ValueError(f'seed 必须满足 0 <= seed < 2**64，得到 {seed_int}')
     return seed_int
 
-def _as_broadcast_arrays(x_m: _i31_Any, z_m: _i31_Any) -> tuple[_i31_np.ndarray, _i31_np.ndarray]:
-    x = _i31_np.asarray(x_m)
-    z = _i31_np.asarray(z_m)
-    if not _i31_np.issubdtype(x.dtype, _i31_np.floating):
-        x = x.astype(_i31_np.float64, copy=False)
-    if not _i31_np.issubdtype(z.dtype, _i31_np.floating):
-        z = z.astype(_i31_np.float64, copy=False)
-    x, z = _i31_np.broadcast_arrays(x, z)
-    if not _i31_np.all(_i31_np.isfinite(x)) or not _i31_np.all(_i31_np.isfinite(z)):
+def _as_broadcast_arrays(x_m: Any, z_m: Any) -> tuple[np.ndarray, np.ndarray]:
+    x = np.asarray(x_m)
+    z = np.asarray(z_m)
+    if not np.issubdtype(x.dtype, np.floating):
+        x = x.astype(np.float64, copy=False)
+    if not np.issubdtype(z.dtype, np.floating):
+        z = z.astype(np.float64, copy=False)
+    x, z = np.broadcast_arrays(x, z)
+    if not np.all(np.isfinite(x)) or not np.all(np.isfinite(z)):
         raise ValueError('x_m/z_m 必须为有限值')
     return (x, z)
 
-def _sample(sampler: Sampler, x: _i31_np.ndarray, z: _i31_np.ndarray, shape: tuple[int, ...]) -> _i31_np.ndarray:
-    values = _i31_np.asarray(sampler(x, z), dtype=_i31_np.float64)
+def _sample(sampler: Sampler, x: np.ndarray, z: np.ndarray, shape: tuple[int, ...]) -> np.ndarray:
+    values = np.asarray(sampler(x, z), dtype=np.float64)
     if values.shape != shape:
         raise ValueError(f'采样器返回形状 {values.shape} 与期望形状 {shape} 不符')
-    if not _i31_np.all(_i31_np.isfinite(values)):
+    if not np.all(np.isfinite(values)):
         raise ValueError('采样器返回值必须为有限值')
     return values
 
-def required_halo_m(parameters: _i31_Optional[SoilParameters]=None) -> float:
+def required_halo_m(parameters: Optional[SoilParameters]=None) -> float:
     """返回逐点查询所需的外部边缘（halo）宽度，单位 m。
 
     坡度用中心差分，取 `x ± slope_spacing_m` 与 `z ± slope_spacing_m` 四点，
@@ -1732,13 +1733,13 @@ def required_halo_m(parameters: _i31_Optional[SoilParameters]=None) -> float:
     """
     return float(_resolve_parameters(parameters).slope_spacing_m)
 
-def metadata(seed: _i31_Any, parameters: _i31_Optional[SoilParameters]=None) -> _i31_Dict[str, _i31_Any]:
+def metadata(seed: Any, parameters: Optional[SoilParameters]=None) -> Dict[str, Any]:
     """返回合成土壤条件算法的元数据。"""
     params = _resolve_parameters(parameters)
     seed_int = _validate_seed(seed)
-    return {'algorithm': SOIL_ALGORITHM, 'seed': seed_int, 'parameters': _i31_dataclasses.asdict(params), 'halo_m': required_halo_m(params), 'synthetic_soil': True, 'measured_soil': False, 'provenance': 'declared engineering assumption; no soil survey, no USDA texture class, no Soil Taxonomy'}
+    return {'algorithm': SOIL_ALGORITHM, 'seed': seed_int, 'parameters': dataclasses.asdict(params), 'halo_m': required_halo_m(params), 'synthetic_soil': True, 'measured_soil': False, 'provenance': 'declared engineering assumption; no soil survey, no USDA texture class, no Soil Taxonomy'}
 
-def soil_condition(seed: _i31_Any, x_m: _i31_Any, z_m: _i31_Any, *, elevation: Sampler, bio12_mm: Sampler, thickness_m: Sampler, parameters: _i31_Optional[SoilParameters]=None) -> _i31_Dict[str, _i31_np.ndarray]:
+def soil_condition(seed: Any, x_m: Any, z_m: Any, *, elevation: Sampler, bio12_mm: Sampler, thickness_m: Sampler, parameters: Optional[SoilParameters]=None) -> Dict[str, np.ndarray]:
     """逐点计算合成土壤条件：`soil_depth_m`、`drainage`、`available_water`。
 
     `drainage` 方向为 **0=排水快、3=易滞水**（与"坡度越大越不滞水"一致）。
@@ -1754,23 +1755,23 @@ def soil_condition(seed: _i31_Any, x_m: _i31_Any, z_m: _i31_Any, *, elevation: S
     h_zm = _sample(elevation, x, z - s, shape)
     dhdx = (h_xp - h_xm) / (2.0 * s)
     dhdz = (h_zp - h_zm) / (2.0 * s)
-    slope = _i31_np.hypot(dhdx, dhdz)
+    slope = np.hypot(dhdx, dhdz)
     thickness = _sample(thickness_m, x, z, shape)
     precipitation = _sample(bio12_mm, x, z, shape)
-    if _i31_np.any(thickness < 0.0):
+    if np.any(thickness < 0.0):
         raise ValueError('thickness_m 必须非负')
-    if _i31_np.any(precipitation < 0.0):
+    if np.any(precipitation < 0.0):
         raise ValueError('bio12_mm 必须非负')
     soil_depth_m = thickness * (1.0 / (1.0 + (slope / params.soil_slope_scale) ** 2))
-    wetness = _i31_np.clip(precipitation / params.available_water_span_mm, 0.0, 1.0)
-    flatness = 1.0 - _i31_np.clip(slope / params.soil_slope_scale, 0.0, 1.0)
+    wetness = np.clip(precipitation / params.available_water_span_mm, 0.0, 1.0)
+    flatness = 1.0 - np.clip(slope / params.soil_slope_scale, 0.0, 1.0)
     waterlog_index = flatness * wetness
-    drainage = _i31_np.full(shape, 0, dtype=_i31_np.int64)
-    drainage = _i31_np.where(waterlog_index >= params.drainage_threshold_high, 3, drainage)
-    drainage = _i31_np.where((waterlog_index >= params.drainage_threshold_mid) & (waterlog_index < params.drainage_threshold_high), 2, drainage)
-    drainage = _i31_np.where((waterlog_index >= params.drainage_threshold_low) & (waterlog_index < params.drainage_threshold_mid), 1, drainage)
-    available_water = _i31_np.clip(wetness * (1.0 - params.retention_penalty_per_class * drainage.astype(_i31_np.float64)), 0.0, 1.0)
-    if _i31_np.any(soil_depth_m > thickness + 1e-12):
+    drainage = np.full(shape, 0, dtype=np.int64)
+    drainage = np.where(waterlog_index >= params.drainage_threshold_high, 3, drainage)
+    drainage = np.where((waterlog_index >= params.drainage_threshold_mid) & (waterlog_index < params.drainage_threshold_high), 2, drainage)
+    drainage = np.where((waterlog_index >= params.drainage_threshold_low) & (waterlog_index < params.drainage_threshold_mid), 1, drainage)
+    available_water = np.clip(wetness * (1.0 - params.retention_penalty_per_class * drainage.astype(np.float64)), 0.0, 1.0)
+    if np.any(soil_depth_m > thickness + 1e-12):
         raise ValueError('soil_depth_m 不得超过 thickness_m')
     return {'soil_depth_m': soil_depth_m, 'drainage': drainage, 'available_water': available_water}
 LAND_COVER_COUPLING_ALGORITHM = 'environment-delivered-soil-land-cover-v1'
@@ -1788,7 +1789,7 @@ def assess(product):
     result = assess_land_cover(parent_solid_m3=soil.ravel(), porosity=states['mass']['regolith_porosity'].ravel(), horizontal_area_m2=area, family_temperature_c=annual.ravel(), water_state_mm=(states['soil_chemistry']['water_m3'] * 1000.0 / area).ravel(), hard_substrate=(soil <= 0.0).ravel(), parameters=LandCoverParameters(), status={'material': 'computed', 'family_temperature': 'computed', 'water_state': 'computed'})
     result['land_cover'] = result['land_cover'].tolist()
     for key, value in result.items():
-        if isinstance(value, _i32_np.ndarray) and value.size == soil.size:
+        if isinstance(value, np.ndarray) and value.size == soil.size:
             result[key] = value.reshape(shape)
     result['material_solid_m3'] = soil.copy()
     result['unallocated_parent_potential_solid_m3'] = states['mass']['parent_solid_m3'].copy()
@@ -1801,19 +1802,19 @@ def land_cover_coupling_validate(product):
     record = product['seasonal']['land_cover']
     shape = product['context']['height_m'].shape
     for key in ('soil_thickness_bulk_m', 'soil_water_capacity_mm', 'suitability', 'land_cover_index', 'growth_support_factor'):
-        values = _i32_np.asarray(record[key])
-        if values.shape != shape or not _i32_np.isfinite(values).all():
+        values = np.asarray(record[key])
+        if values.shape != shape or not np.isfinite(values).all():
             raise ValueError('invalid persistent G6 field: ' + key)
-    if not _i32_np.array_equal(record['material_solid_m3'], product['states']['mass']['soil_solid_m3']):
+    if not np.array_equal(record['material_solid_m3'], product['states']['mass']['soil_solid_m3']):
         raise ValueError('G6 delivered-soil source differs from current G9 inventory')
-    if not _i32_np.array_equal(record['porosity'], product['states']['mass']['regolith_porosity']):
+    if not np.array_equal(record['porosity'], product['states']['mass']['regolith_porosity']):
         raise ValueError('G6 must use the current regolith porosity')
 
 def query(product, row, col):
     record = product['seasonal']['land_cover']
     index = int(record['land_cover_index'][row, col])
     result = {key: float(record[key][row, col]) for key in ('soil_thickness_bulk_m', 'soil_water_capacity_mm', 'suitability', 'growth_support_factor', 'material_solid_m3', 'unallocated_parent_potential_solid_m3', 'porosity')}
-    result.update(land_cover_index=index, land_cover=record['cover_classes'][index], active=bool(record['active_mask'][row, col]), adapter=_i32_deepcopy(record['adapter']))
+    result.update(land_cover_index=index, land_cover=record['cover_classes'][index], active=bool(record['active_mask'][row, col]), adapter=deepcopy(record['adapter']))
     return result
 
 def snapshot(product, *, city_name='saved seasonal environment'):
@@ -1825,17 +1826,17 @@ def snapshot(product, *, city_name='saved seasonal environment'):
     api._validate_product(product)
     record, ctx, states = (product['seasonal']['land_cover'], product['context'], product['states'])
     area = float(ctx['spacing_m']) ** 2
-    rows, cols = _i32_np.indices(ctx['height_m'].shape)
+    rows, cols = np.indices(ctx['height_m'].shape)
     x = (cols + ctx['origin_native_xz'][0]) * ctx['spacing_m']
     z = (rows + ctx['origin_native_xz'][1]) * ctx['spacing_m']
-    fields = {'elevation_m': ctx['height_m'].ravel(), 'annual_temperature_c': record['family_temperature_c'].ravel(), 'water_state_mm': _i32_np.stack((states['soil_chemistry']['water_m3'] * 1000.0 / area, product['seasonal']['fast_mm'], product['seasonal']['slow_mm'])).reshape(3, -1), 'parent_solid_m3': record['material_solid_m3'].ravel(), 'parent_bulk_m3': (record['soil_thickness_bulk_m'] * area).ravel(), 'porosity': record['porosity'].ravel(), 'bed_hardness': states['mass']['bed_hardness'].ravel(), 'solubility': states['mass']['solubility'].ravel(), 'snow_state': product['seasonal']['snow_swe_mm'].ravel()}
+    fields = {'elevation_m': ctx['height_m'].ravel(), 'annual_temperature_c': record['family_temperature_c'].ravel(), 'water_state_mm': np.stack((states['soil_chemistry']['water_m3'] * 1000.0 / area, product['seasonal']['fast_mm'], product['seasonal']['slow_mm'])).reshape(3, -1), 'parent_solid_m3': record['material_solid_m3'].ravel(), 'parent_bulk_m3': (record['soil_thickness_bulk_m'] * area).ravel(), 'porosity': record['porosity'].ravel(), 'bed_hardness': states['mass']['bed_hardness'].ravel(), 'solubility': states['mass']['solubility'].ravel(), 'snow_state': product['seasonal']['snow_swe_mm'].ravel()}
     for key in ('soil_thickness_bulk_m', 'soil_water_capacity_mm', 'suitability', 'land_cover_index'):
         fields[key] = record[key].ravel()
-    selected = _i32_np.flatnonzero(record['active_mask'].ravel())
+    selected = np.flatnonzero(record['active_mask'].ravel())
     if not selected.size:
         raise ValueError('no active land accounts available for a G6 snapshot')
     fields = {key: value[:, selected] if value.ndim == 2 else value[selected] for key, value in fields.items()}
-    return world.assemble(city_name=city_name, world_seed=int(ctx['world_seed']), spacing_m=float(ctx['spacing_m']), x_m=x.ravel()[selected], z_m=z.ravel()[selected], fields={key: _i32_np.array(value, copy=True) for key, value in fields.items()}, statuses={key: 'declared' if key in ('porosity', 'bed_hardness', 'solubility', 'soil_water_capacity_mm') else 'computed' for key in fields}, source_identities={'process_identity_sha256': api.product_identity(product), 'saved_world_identity': product['sources']['source_world_identity'], 'climate_driver_identity': product['seasonal']['climate_driver']['identity_sha256'], 'material_source_identity': product['seasonal']['material_source']['identity_sha256'], 'material_semantics': 'G2 same-world engineering rock-table lookup; regolith porosity is separately declared', 'support_masks': 'active land only: valid & ~ocean & ~protected; other accounts excluded', 'parent_solid_semantics': 'allocated G9 soil only; no unallocated parent potential added'}, model_parameters={'adapter': record['adapter'], 'G6': record['parameters'], 'G6_parameters_identity': record['parameters_identity_sha256']}, time_record={'physical_time_s': float(product['time_s']), 'step_index': int(product['step_index']), 'temperature_statistic': record['adapter']['temperature_source']})
+    return world.assemble(city_name=city_name, world_seed=int(ctx['world_seed']), spacing_m=float(ctx['spacing_m']), x_m=x.ravel()[selected], z_m=z.ravel()[selected], fields={key: np.array(value, copy=True) for key, value in fields.items()}, statuses={key: 'declared' if key in ('porosity', 'bed_hardness', 'solubility', 'soil_water_capacity_mm') else 'computed' for key in fields}, source_identities={'process_identity_sha256': api.product_identity(product), 'saved_world_identity': product['sources']['source_world_identity'], 'climate_driver_identity': product['seasonal']['climate_driver']['identity_sha256'], 'material_source_identity': product['seasonal']['material_source']['identity_sha256'], 'material_semantics': 'G2 same-world engineering rock-table lookup; regolith porosity is separately declared', 'support_masks': 'active land only: valid & ~ocean & ~protected; other accounts excluded', 'parent_solid_semantics': 'allocated G9 soil only; no unallocated parent potential added'}, model_parameters={'adapter': record['adapter'], 'G6': record['parameters'], 'G6_parameters_identity': record['parameters_identity_sha256']}, time_record={'physical_time_s': float(product['time_s']), 'step_index': int(product['step_index']), 'temperature_statistic': record['adapter']['temperature_source']})
 
 def prepare_snapshot(process_path, *, expected_sha256, arrays_path, record_path):
     import terrain_pipeline.environment_product as api
@@ -1854,12 +1855,12 @@ def advance_cover_carbon(elevation, ocean, lake, river, receiver, origin_native,
     area = 8100.0
     context = dict(height_m=elevation, spacing_m=90.0, world_seed=seed, origin_native_xz=origin_native, receiver=receiver.reshape(shape), valid_mask=~ocean & ~lake, protected_mask=lake, ocean_mask=ocean, river_mask=river)
     state = _x57_initialize_succession(context, biomass_carbon_kg_m2=2.0)
-    nutrient = _i33_np.full(shape, 0.05 * area) * (~ocean & ~lake)
+    nutrient = np.full(shape, 0.05 * area) * (~ocean & ~lake)
     initial_nutrient = float(nutrient.sum() + state['plant_nutrient_kg'].sum())
     records = []
     litter = 0.0
     for month, days in enumerate(_x53_MONTH_DAYS):
-        result = _x58_advance_succession(state, dict(temperature_c=monthly_temperature[month].reshape(shape), water_available_fraction=_i33_np.clip(monthly_water_mm[month].reshape(shape) / 150.0, 0.0, 1.0), plant_nutrient_uptake_kg=nutrient), context, float(days * 86400.0))
+        result = _x58_advance_succession(state, dict(temperature_c=monthly_temperature[month].reshape(shape), water_available_fraction=np.clip(monthly_water_mm[month].reshape(shape) / 150.0, 0.0, 1.0), plant_nutrient_uptake_kg=nutrient), context, float(days * 86400.0))
         nutrient = result['fluxes']['plant_nutrient_return_kg']
         state = result['state']
         litter += result['ledger']['soil_litter_carbon_kg']
@@ -1873,30 +1874,30 @@ def constant_month_soil(liquid_mm, states, temperature_c, days, *, failure_path=
     Once the entire state changes less than 1e-12 mm/h, the constant-forcing
     fixed point is repeated. The final release is repaired by the water ledger.
     """
-    from terrain_pipeline.runoff import RunoffParameters as _i33_RunoffParameters
+    from terrain_pipeline.runoff import RunoffParameters
     from terrain_pipeline.environment_product import atomic_npz as _x172_atomic_npz
     from terrain_pipeline.climate_forcing import advance_soil as _x50_advance_soil
     hours = int(days * 24)
     rain = liquid_mm / hours
-    runoff = _i33_np.zeros(rain.size)
-    actual_et = _i33_np.zeros(rain.size)
+    runoff = np.zeros(rain.size)
+    actual_et = np.zeros(rain.size)
     initial = states.copy()
-    bands = _i33_np.floor(temperature_c * 4.0) / 4.0
-    for band in _i33_np.unique(bands):
-        ids = _i33_np.flatnonzero(bands == band)
+    bands = np.floor(temperature_c * 4.0) / 4.0
+    for band in np.unique(bands):
+        ids = np.flatnonzero(bands == band)
         current = states[:, ids].copy()
         group_rain = rain[ids]
-        parameters = _i33_RunoffParameters(potential_et_mm_h=float(temperature_index_pet_rate_mm_h(_i33_np.array([band]))[0]))
+        parameters = RunoffParameters(potential_et_mm_h=float(temperature_index_pet_rate_mm_h(np.array([band]))[0]))
         for hour in range(hours):
             try:
                 updated, release, et, _ = _x50_advance_soil(group_rain, current, dt_s=3600.0, parameters=parameters)
             except ValueError:
                 if failure_path is not None:
-                    _x172_atomic_npz(failure_path, rain_mm_h=group_rain, states=current, global_cell_ids=ids, parameters_json=_i33_np.array(_i33_json.dumps(_i33_asdict(parameters))), metadata_json=_i33_np.array(_i33_json.dumps(dict(frame_metadata or {}, hour=hour, temperature_band_c=float(band), rain_dtype=str(group_rain.dtype), state_dtype=str(current.dtype)))))
+                    _x172_atomic_npz(failure_path, rain_mm_h=group_rain, states=current, global_cell_ids=ids, parameters_json=np.array(json.dumps(asdict(parameters))), metadata_json=np.array(json.dumps(dict(frame_metadata or {}, hour=hour, temperature_band_c=float(band), rain_dtype=str(group_rain.dtype), state_dtype=str(current.dtype)))))
                 raise
             runoff[ids] += release
             actual_et[ids] += et
-            difference = _i33_np.max(_i33_np.abs(updated - current))
+            difference = np.max(np.abs(updated - current))
             current = updated
             if difference < 1e-12:
                 remaining = hours - hour - 1
@@ -1906,6 +1907,6 @@ def constant_month_soil(liquid_mm, states, temperature_c, days, *, failure_path=
         states[:, ids] = current
     residual = liquid_mm - actual_et - runoff - (states - initial).sum(axis=0)
     runoff += residual
-    if _i33_np.min(runoff) < -1e-08:
+    if np.min(runoff) < -1e-08:
         raise RuntimeError('negative runoff after soil ledger closure')
-    return (_i33_np.maximum(runoff, 0.0), actual_et)
+    return (np.maximum(runoff, 0.0), actual_et)

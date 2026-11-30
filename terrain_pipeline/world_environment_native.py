@@ -19,6 +19,55 @@ from terrain_pipeline.world_glacier import advance_flowline
 ALGORITHM = "world-native-prism-glacier-basin-v1"
 PACKET_SCHEMA = "world-environment-exchange-v1"
 HEAT_CAPACITY = 4_000_000.0
+CLIMATE_MONTH_DAYS = np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
+CLIMATE_MONTH_EDGES_S = np.r_[0.0, np.cumsum(CLIMATE_MONTH_DAYS) * 86400.0]
+
+
+def climate_month_at_time(physical_time_s):
+    """One-based noleap month at an absolute physical canonical-step start."""
+    if not np.isfinite(physical_time_s) or physical_time_s < 0:
+        raise ValueError("nonnegative finite climate physical time required")
+    phase = float(physical_time_s) % float(CLIMATE_MONTH_EDGES_S[-1])
+    return int(np.searchsorted(CLIMATE_MONTH_EDGES_S, phase, side="right"))
+
+
+def monthly_region_wind(arrays, coarse_nodes, world_shape):
+    """Area-sample a saved monthly vector over the actual native coarse support."""
+    names = ("monthly_wind_x_m_s", "monthly_wind_z_m_s")
+    present = [name in arrays for name in names]
+    if not any(present):
+        return None
+    if not all(present):
+        raise ValueError("both monthly wind components required")
+    nodes = np.asarray(coarse_nodes, np.int64).ravel()
+    if not nodes.size or np.any(nodes < 0) or np.any(nodes >= math.prod(world_shape)):
+        raise ValueError("monthly wind requires actual native coarse_nodes support")
+    components = []
+    for name in names:
+        value = np.asarray(arrays[name])
+        if value.ndim != 3 or value.shape[1:] != tuple(world_shape) or value.shape[0] < 12 or value.shape[0] % 12:
+            raise ValueError("complete twelve-month same-grid wind cycle required")
+        samples = value[-12:].reshape(12, -1)[:, nodes]
+        if not np.isfinite(samples).all():
+            raise ValueError("finite monthly winds on native support required")
+        components.append(samples.mean(axis=1))
+    return dict(monthly_wind_xz_m_s=np.column_stack(components), climate_calendar="noleap365",
+                climate_wind_source="last saved complete twelve-month cycle")
+
+
+def monthly_driver_at_time(driver, physical_time_s):
+    """Select an existing monthly vector; never average opposing seasons away."""
+    if "monthly_wind_xz_m_s" not in driver:
+        return dict(driver)
+    values = np.asarray(driver["monthly_wind_xz_m_s"], float)
+    if values.shape != (12, 2) or not np.isfinite(values).all():
+        raise ValueError("finite twelve-month native wind vector required")
+    if driver.get("climate_calendar", "noleap365") != "noleap365":
+        raise ValueError("native monthly forcing requires noleap365 calendar")
+    month = climate_month_at_time(physical_time_s)
+    return dict(driver, wind_xz_m_s=values[month - 1].tolist(), climate_month=month,
+                climate_sample_time_s=float(physical_time_s))
+
 QUANTITIES = (
     "water_m3",
     "solid_m3",
@@ -47,11 +96,14 @@ DEFAULTS = {
     "mean_sea_level_m": 0.0,
     "max_canonical_steps": 100000,
     "sea_temperature_consumer": False,
+    "coast_backend": "prism-v1",
 }
 
 
 def _config(config):
     cfg = dict(DEFAULTS, **(config or {}))
+    if cfg['coast_backend'] not in ('prism-v1','regional-existing-delta-v1'):
+        raise ValueError('unknown versioned coast backend')
     for key, upper in [
         ("max_glaciers", 2),
         ("max_coasts", 4),
@@ -441,6 +493,24 @@ def prepare(source, *, native_terrain=(), config=None):
     regions, states, statuses = [], {}, deepcopy(selected["statuses"])
     occupied = set()
     for candidate in selected["candidates"]:
+        if candidate['kind']=='coast' and cfg['coast_backend']=='regional-existing-delta-v1':
+            from terrain_pipeline.world_coast_reuse import prepare_candidate
+            region, status=prepare_candidate(source,candidate,terrains,cfg)
+            if region is None:
+                statuses[candidate['id']]=status
+                statuses['coastal_exchange']=status
+                continue
+            support={tuple(point) for point in region['world_xz_m'].reshape(-1,2)}
+            if occupied & support:
+                statuses[candidate['id']]=dict(status='pending-geometry',reason='overlapping native stock ownership')
+                continue
+            occupied|=support
+            regions.append(region)
+            states[region['id']]=dict(core=region.pop('initial_core'),physical_time_s=0.,
+                consumed_packet_ids=[],accepted_packet_ids=[],refused_packets=[],pending_packets=[],
+                initial_inventory_origin='finite parent allocated construction and physical stock')
+            statuses[candidate['id']]=dict(status='prepared',kind='coast',backend=cfg['coast_backend'])
+            continue
         terrain = _native_for(candidate, terrains)
         if terrain is None:
             statuses[candidate["id"]] = {
@@ -576,7 +646,7 @@ def prepare(source, *, native_terrain=(), config=None):
         "config": cfg,
         "candidate_policy": selected["metadata"]["candidate_policy"],
         "initial_sea": "declared external mixed-layer/prism stock, no duplication of coarse lake/soil water",
-        "sea_temperature_consumer": "pending-task03"
+        "sea_temperature_consumer": "saved-for-next-interval"
         if not cfg["sea_temperature_consumer"]
         else "declared-by-caller",
     }
@@ -886,7 +956,17 @@ def _coast(prepared, region, state, forcing, inputs, edges, cfg):
         # explicitly before its real mixing/export step and count it separately.
         core["salt_kg"] += totals["salt_kg"] * dt / (end - begin)
         context["height_m"] = core["bed_m"]
-        result = kernels.advance_coastal_exchange(core, drivers, context, dt)
+        step_drivers = drivers
+        if "monthly_wind_xz_m_s" in forcing:
+            sampled = monthly_driver_at_time(forcing, start)
+            step_drivers = dict(drivers, wind_xz_m_s=sampled["wind_xz_m_s"],
+                                climate_month=sampled["climate_month"])
+            if "wave_height_m" not in forcing:
+                wind = np.asarray(sampled["wind_xz_m_s"], float)
+                step_drivers["wave_height_m"] = 0.016 * float(wind @ wind) / 9.80665
+                if "wave_direction_xz" not in forcing:
+                    step_drivers["wave_direction_xz"] = wind.tolist() if np.linalg.norm(wind) > 0 else [1.0, 0.0]
+        result = kernels.advance_coastal_exchange(core, step_drivers, context, dt)
         core = result["state"]
         _add(ledger, result["ledger"])
         for key, value in result["fluxes"].items():
@@ -932,6 +1012,8 @@ def _coast(prepared, region, state, forcing, inputs, edges, cfg):
         **last,
     )
     state["core"] = core
+    if "monthly_wind_xz_m_s" in forcing:
+        ledger["monthly_wind_months"] = sorted({climate_month_at_time(t) for t in np.arange(begin, end, cfg["time_quantum_s"])})
     return state, snapshots, fluxes, ledger
 
 
@@ -975,6 +1057,8 @@ def _basin(region, state, forcing, inputs, edges, cfg):
     begin, end = edges[0], edges[-1]
     for start in np.arange(begin, end, cfg["time_quantum_s"]):
         dt = min(cfg["time_quantum_s"], end - start)
+        if "monthly_wind_xz_m_s" in forcing:
+            wind = np.asarray(monthly_driver_at_time(forcing, start)["wind_xz_m_s"], float)
         volume += totals["water_m3"] * dt / (end - begin)
         heat += totals["sensible_heat_j"] * dt / (end - begin)
         exchanged = atmosphere * region["spacing_m"] ** 2 * region["wet_mask"] * dt
@@ -1046,6 +1130,8 @@ def _basin(region, state, forcing, inputs, edges, cfg):
             - heat.sum()
         ),
     }
+    if "monthly_wind_xz_m_s" in forcing:
+        ledger["monthly_wind_months"] = sorted({climate_month_at_time(t) for t in np.arange(begin, end, cfg["time_quantum_s"])})
     return state, arrays, {}, ledger
 
 
@@ -1112,9 +1198,11 @@ def advance(prepared, state, forcing, *, time_edges_s):
                 refused.append({"id": packet.get("id"), "reason": str(error)})
         driver = forcing.get("regions", {}).get(rid, {})
         if region["kind"] == "coast":
-            result, data, moved, ledger = _coast(
-                prepared, region, previous, driver, inputs, edges, cfg
-            )
+            if region.get('backend')=='regional-existing-delta-v1':
+                from terrain_pipeline.world_coast_reuse import advance_region
+                result,data,moved,ledger=advance_region(prepared,region,previous,driver,inputs,edges,cfg)
+            else:
+                result, data, moved, ledger = _coast(prepared, region, previous, driver, inputs, edges, cfg)
         elif region["kind"] == "basin":
             result, data, moved, ledger = _basin(
                 region, previous, driver, inputs, edges, cfg
@@ -1216,7 +1304,7 @@ def advance(prepared, state, forcing, *, time_edges_s):
             else "not-modelled"
         )
         if region["kind"] == "basin" and not cfg["sea_temperature_consumer"]:
-            statuses[rid]["consumer_status"] = "pending-task03"
+            statuses[rid]["consumer_status"] = "saved-for-next-interval"
         if "bed_change_m" in data and np.any(data["bed_change_m"]):
             commit = {
                 "schema": "environment_bed_commit-v1",
@@ -1264,14 +1352,18 @@ def advance(prepared, state, forcing, *, time_edges_s):
                     outgoing.append(record)
                     result["pending_packets"].append(record)
     exchange["refused_packets"].extend(refused)
-    for kind, label in [("glacier", "glacier"), ("coast", "coastal_exchange")]:
+    for kind, label in [("glacier", "glacier"), ("coast", "coastal_exchange"), ('basin','basin_water_heat')]:
         prepared_ids = [row["id"] for row in prepared["plans"] if row["kind"] == kind]
+        unresolved=[row['id'] for row in prepared.get('candidates',[]) if row['kind']==kind and
+            (row['id'] not in prepared_ids or statuses.get(row['id'],{}).get('status')!='computed')]
         if prepared_ids:
             statuses[label] = {
                 "status": "computed"
-                if all(statuses[rid]["status"] == "computed" for rid in prepared_ids)
-                else "pending-input",
+                if not unresolved and all(statuses[rid]["status"] == "computed" for rid in prepared_ids)
+                else "partial-or-pending",
                 "supports": prepared_ids,
+                "computed_supports":[rid for rid in prepared_ids if statuses[rid]['status']=='computed'],
+                "pending_candidates":{rid:deepcopy(statuses.get(rid,{'status':'pending-source'})) for rid in unresolved},
             }
     return {
         "state": out,
@@ -1286,7 +1378,7 @@ def advance(prepared, state, forcing, *, time_edges_s):
         "metadata": dict(
             prepared["metadata"],
             physical_time_s=float(edges[-1]),
-            sea_temperature_consumer="pending-task03"
+            sea_temperature_consumer="saved-for-next-interval"
             if not cfg["sea_temperature_consumer"]
             else "declared-by-caller",
         ),

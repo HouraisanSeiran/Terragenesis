@@ -215,7 +215,50 @@ def prepare_local_tributary_source_declaration(plan, declaration, output, *, bud
     dependencies, the caller may invoke existing prepare_projection_source with
     generate=True. Original97 assembly must honor this custom frozen selection.
     """
+    from diffusion.physical_config import PhysicalGenerationConfig
+    from terrain_pipeline.td_source import source_contract
     raise NotImplementedError("This adapter requires the private development tools.")
+
+    if type(maximum_source_tiles) is not int or not 1 <= maximum_source_tiles <= 15:
+        raise ValueError("explicit canonical source dependency bound must be 1..15")
+    window = build_local_tributary_window(plan, declaration, highest_lake_level_m=highest_lake_level_m, lake_mask=lake_mask)
+    budget_record = asdict(budget)
+    if budget_record["channel_max_cut_m"] > 4:
+        raise ValueError("local tributary channel budget cannot exceed 4m")
+    config = PhysicalGenerationConfig()
+    generation_identity, _ = config.generation_identity()
+    # Use the source tool's exact identity convention, not the sidecar convention.
+    from terrain_pipeline.td_source import _hydrology_td_digest as source_digest
+    canonical_identity = source_digest(source_contract(generation_identity))
+    output = Path(output)
+    child = output / "confluence"
+    child.mkdir(parents=True, exist_ok=True)
+    collection = {"schema": "hydrology-formal-local-tributary-confluence-v1",
+                  "source_plan_identity": plan["identity_sha256"], "windows": [window],
+                  "budget": budget_record, "budget_status": "frozen_after_calibration",
+                  "local_tributary_sidecar": declaration,
+                  "local_tributary_sidecar_identity_sha256": declaration["identity_sha256"],
+                  "maximum_source_tiles": maximum_source_tiles, "global_hydrology_certified": False,
+                  "scope": "single explicit subthreshold tributary confluence; historical five-window collection unchanged"}
+    detail = {"schema": "hydrology-detail-execution-v1", "seed": int(plan["seed"]),
+              "plan_identity": plan["identity_sha256"], "generation_identity": generation_identity,
+              "canonical_source_identity": canonical_identity, "raw_source_schema": "hydrology-canonical-td-window-v1",
+              "windows": [window], "budget": budget_record, "budget_status": "frozen_after_calibration",
+              "physical_config": json.loads(json.dumps(config.record(), allow_nan=False)), "divide_taper_width_m": 0.0,
+              "local_tributary_sidecar_identity_sha256": declaration["identity_sha256"],
+              "scope": "frozen local tributary source request; geometry unverified"}
+    _save_matching_json(output / "collection-plan.json", collection)
+    _save_matching_json(child / "detail-plan.json", detail)
+    dependencies = projection_source_declaration(plan, output, "confluence")
+    if len(dependencies["required_source_tile_xz"]) > maximum_source_tiles:
+        raise ValueError("local tributary source declaration exceeds frozen dependency bound")
+    record = prepare_projection_source(plan, output, "light", "confluence", generate=False)
+    return {**record, "collection_path": str(output / "collection-plan.json"),
+            "detail_plan_path": str(child / "detail-plan.json"), "window": window,
+            "local_tributary_sidecar_identity_sha256": declaration["identity_sha256"],
+            "required_source_tile_xz": dependencies["required_source_tile_xz"],
+            "required_coarse_node_zx": dependencies["required_coarse_node_zx"],
+            "maximum_source_tiles": maximum_source_tiles, "fine_geometry_certified": False}
 
 
 def prepare_local_tributary_original(plan, declaration, output, *, budget, highest_lake_level_m, lake_mask,
@@ -226,4 +269,99 @@ def prepare_local_tributary_original(plan, declaration, output, *, budget, highe
     backend inference method is explicitly disabled, including a later cache
     race. This does not perform a macro projection or continuous bed solve.
     """
+    from diffusion.physical_config import PhysicalGenerationConfig
+    from terrain_pipeline.hydrology_detail import derive_detail, file_sha256, load_raw_td, required_td_nodes, save_detail
+    from terrain_pipeline.hydrology_detail_conditioning import ResourcePhysicalTerrainDiffusionBackend
+    from terrain_pipeline.td_source import CanonicalTDSource
     raise NotImplementedError("This adapter requires the private development tools.")
+
+    preparation = prepare_local_tributary_source_declaration(plan, declaration, output, budget=budget,
+        highest_lake_level_m=highest_lake_level_m, lake_mask=lake_mask)
+    output = Path(output)
+    child = output / "confluence"
+    detail_declaration = json.loads((child / "detail-plan.json").read_text(encoding="utf-8"))
+    cache_root = Path(canonical_cache_root) if canonical_cache_root is not None else CANONICAL_CACHE
+    folder = cache_root / detail_declaration["canonical_source_identity"] / str(plan["seed"] & 0xFFFFFFFFFFFFFFFF)
+    missing = []
+    for tx, tz in preparation["required_source_tile_xz"]:
+        tile = folder / f"tile-x{tx}-z{tz}.npz"
+        pin = tile.with_suffix(".sha256")
+        if not tile.exists() or not pin.exists():
+            missing.append({"tile_xz": [tx, tz], "missing_npz": not tile.exists(), "missing_pin": not pin.exists()})
+        elif file_sha256(tile) != pin.read_text(encoding="ascii").strip():
+            raise ValueError("declared local tributary TD cache pin mismatch")
+    if missing:
+        return {**preparation, "status": "source_unprepared", "missing_source_tiles": missing,
+                "backend_created": False, "model_inference_run": False, "macro_projection_run": False}
+    backend = ResourcePhysicalTerrainDiffusionBackend(PhysicalGenerationConfig(), resource_tier)
+    def forbidden_inference(*args, **kwargs):
+        raise ValueError("local tributary original assembly forbids new TD inference")
+    backend.generate = forbidden_inference
+    canonical = CanonicalTDSource(backend, cache_root)
+    if canonical.identity != detail_declaration["canonical_source_identity"]:
+        canonical.close()
+        raise ValueError("local tributary cached source scientific identity mismatch")
+    window = preparation["window"]
+    nodes = {}
+    try:
+        node_folder = child / "td-coarse-node-cache"
+        node_folder.mkdir(exist_ok=True)
+        for cz, cx in required_td_nodes(plan, window):
+            cz, cx = int(cz), int(cx)
+            key = f"{cz}:{cx}"
+            world = np.asarray(plan["origin_xz_m"]) + np.array([cx, cz]) * plan["spacing_m"]
+            native = world / 30.0
+            floor = np.floor(native).astype(int)
+            elevation, _, metadata = canonical.generate(int(plan["seed"]), int(floor[0]), int(floor[1]), 2)
+            wx, wz = native - floor
+            sampled = (1 - wz) * ((1 - wx) * elevation[0, 0] + wx * elevation[0, 1]) + wz * ((1 - wx) * elevation[1, 0] + wx * elevation[1, 1])
+            record = {"elevation_m": float(sampled), "world_xz_m": world.tolist(),
+                      "generation_identity": canonical.identity, "seed": plan["seed"], "generation_metadata": metadata,
+                      "native_elevation_m": elevation.tolist(), "sampling": "bilinear fixed globally aligned native 2x2 TD nodes"}
+            _save_matching_json(node_folder / f"{cz}-{cx}.json", record)
+            nodes[key] = record
+        raw_path = child / "confluence-original-td.npz"
+        pin = raw_path.with_suffix(".sha256")
+        if not raw_path.exists():
+            x, z = window["native_origin_xz"]
+            elevation, climate, metadata = canonical.generate(int(plan["seed"]), x, z, 97)
+            with raw_path.open("xb") as stream:
+                np.savez_compressed(stream, elevation_m=elevation, climate=climate,
+                                    metadata_json=np.array(json.dumps(metadata, allow_nan=False)))
+            with pin.open("x", encoding="ascii") as stream:
+                stream.write(file_sha256(raw_path))
+        if not pin.exists():
+            raise ValueError("local tributary original TD requires a saved pin")
+        raw, source_metadata = load_raw_td(raw_path, pin.read_text(encoding="ascii").strip())
+        provenance = source_metadata["provenance"]
+        generated = provenance["generation_metadata"]
+        if (generated["identity"] != canonical.identity or int(generated["seed"]) != plan["seed"]
+                or generated["native_origin"] != window["native_origin_xz"] or generated["shape"] != window["shape"]):
+            raise ValueError("saved local tributary original differs from the frozen source window")
+        derived_plan = dict(plan, frozen_td_baseline_nodes=nodes)
+        result = derive_detail(derived_plan, raw["arrays"]["height_m"], origin_xz_m=window["origin_xz_m"],
+            spacing_m=30.0, raw_provenance=provenance, budget=budget, window_kind="confluence")
+        result["metadata"]["local_tributary_sidecar_identity_sha256"] = declaration["identity_sha256"]
+        result["metadata"]["local_tributary_semantics"] = window["river_selection_semantics"]
+        result["metadata"]["model_inference_run"] = False
+        from terrain_pipeline.hydrology_detail import _digest as detail_digest
+        unsigned_metadata = {key: value for key, value in result["metadata"].items() if key != "identity"}
+        result["metadata"]["identity"] = detail_digest({"metadata": unsigned_metadata, "arrays": {
+            name: hashlib.sha256(value.tobytes()).hexdigest() for name, value in sorted(result["arrays"].items())}})
+        detail_path = child / "confluence-detail.npz"
+        if detail_path.exists():
+            with np.load(detail_path, allow_pickle=False) as archive:
+                previous = json.loads(str(archive["metadata_json"].item()))
+            if previous["identity"] != result["metadata"]["identity"]:
+                raise ValueError("immutable local tributary native detail differs")
+        else:
+            save_detail(detail_path, result)
+    finally:
+        canonical.close()
+    report = {**preparation, "status": "cached_original_assembled_geometry_unverified", "backend_created": True,
+              "raw_path": str(raw_path), "raw_sha256": pin.read_text(encoding="ascii").strip(),
+              "detail_path": str(detail_path), "detail_metadata": result["metadata"],
+              "original_raw_source_is_genuine_td": True, "model_inference_run": False, "macro_projection_run": False,
+              "scope": "cached genuine original97 and native diagnostic crop; full confluence geometry not certified"}
+    _save_matching_json(child / "detail-review.json", report)
+    return report

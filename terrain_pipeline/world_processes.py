@@ -28,7 +28,7 @@ def _content_metadata(record):
         if isinstance(value,dict):
             result={}
             for key,item in value.items():
-                if key in ('costs','cpu_seconds'):
+                if key in ('costs','cpu_seconds','wall_seconds'):
                     observed['/'.join(path+[key])]=item
                 else:
                     result[key]=clean(item,path+[key])
@@ -41,10 +41,17 @@ def _content_metadata(record):
 SCHEMA = 'terragenesis-world-process-v1'
 ALGORITHM = 'world-generation-water-solid-closure-v2'
 INTEGRATED_ALGORITHM = 'world-generation-integrated-environment-v3'
+REGIONAL_CLIMATE_ALGORITHM = 'world-generation-regional-climate-environment-1'
 DEFAULTS = dict(shaping_rounds=16, equivalent_exposure_seconds=86400. * 365. * 100.,
                 max_round_bed_change_m=2., initial_loose_thickness_m=1., rock_reserve_m=1000.,
                 roughness=.04, chunk_cells=32768, max_cells=25_000_000,
                 spinup_years=1, output_years=1, history_stages=50, history_span_ma=500.)
+
+
+def _algorithm(config):
+    if config.get('integrated_environment'):
+        return REGIONAL_CLIMATE_ALGORITHM if config.get('climate_backend') == 'regional-coupled' else INTEGRATED_ALGORITHM
+    return ALGORITHM
 
 
 def _config(config):
@@ -100,7 +107,7 @@ def plan(source, config=None):
         # Retained float64 owners, monthly diagnostics, climate and routing/
         # shaping workspace; publication aliases owners instead of copying them.
         estimate = max(estimate,int(bed.size*8*727+256*2**20))
-    return dict(schema=SCHEMA, algorithm=INTEGRATED_ALGORITHM if cfg.get('integrated_environment') else ALGORITHM, source_identity=source['source_identity'],
+    return dict(schema=SCHEMA, algorithm=_algorithm(cfg), source_identity=source['source_identity'],
                 shape_zx=list(bed.shape), spacing_m=float(source['spacing_m']), world_seed=int(source['world_seed']),
                 fixed_shaping_rounds=cfg['shaping_rounds'], estimated_memory_bytes=estimate,
                 detailed_limits=dict(native_td_tiles=4, channel_nodes=2048, estuary_cells=65536),
@@ -154,6 +161,9 @@ def _seasons(source, bed, route, lake_id, materials, cfg, climate=None, initial_
     from terrain_pipeline import world_environment
     if cfg.get('integrated_environment'):
         cfg = deepcopy(cfg)
+        if cfg.get('climate_backend') == 'regional-coupled':
+            cfg.setdefault('climate_source_identity',source['source_identity'])
+            cfg.setdefault('climate_plate_identity',source.get('plate_identity',source['source_identity']))
         cfg['environment'] = dict(cfg.get('environment',{}), source_identity=source['source_identity'],
             terrain_revision=array_sha256(bed))
         if cfg['environment'].get('dated_events'):
@@ -485,15 +495,22 @@ def compute(source, config=None, *, checkpoint_callback=None, _initial_state=Non
         materials = exposed.get('arrays',exposed)
     native_preparation = None
     final_climate = None
+    climate_metadata = None
     if cfg.get('integrated_environment'):
         # No trial owner is retained alongside the authoritative final solve.
         del seasonal
         from terrain_pipeline.world_environment import climate_fields
         from terrain_pipeline.world_environment_world import sea_climate_preparation, persist_seasonal
+        if cfg.get('climate_backend') == 'regional-coupled':
+            cfg.setdefault('climate_source_identity',source['source_identity'])
+            cfg.setdefault('climate_plate_identity',source.get('plate_identity',source['source_identity']))
         climate = source.get('climate') or climate_fields(bed,world_seed=source['world_seed'],
             first_xz_m=source['first_xz_m'],spacing_m=source['spacing_m'],ocean_mask=ocean,config=cfg)
+        climate_metadata = climate.get('metadata',{})
         final_climate,native_preparation,sea_temperature,sea_feedback = sea_climate_preparation(source,bed,climate,cfg)
-    final_seasonal = _seasons(source, bed, route, final_lakes, materials, cfg, final_climate)
+    seasonal_forcing = (dict(arrays=final_climate,metadata=climate_metadata)
+        if climate_metadata else final_climate)
+    final_seasonal = _seasons(source, bed, route, final_lakes, materials, cfg, seasonal_forcing)
     if cfg.get('integrated_environment'):
         # The generation trial supplied rates for equivalent shaping. It is not
         # a second retained ecological/water inventory. Only final state owns it.
@@ -563,7 +580,7 @@ def compute(source, config=None, *, checkpoint_callback=None, _initial_state=Non
     for name, value in materials.items():
         if isinstance(value, np.ndarray) and value.shape == shape:
             arrays[name] = value
-    metadata = dict(schema=SCHEMA, algorithm=INTEGRATED_ALGORITHM if cfg.get('integrated_environment') else ALGORITHM, source_identity=source['source_identity'], world_seed=int(source['world_seed']),
+    metadata = dict(schema=SCHEMA, algorithm=_algorithm(cfg), source_identity=source['source_identity'], world_seed=int(source['world_seed']),
         plate_identity=source.get('plate_identity',source['source_identity']),
         island_provenance=source.get('island_provenance'), generation_environment=generation_environment,
         first_xz_m=list(source['first_xz_m']), spacing_m=float(source['spacing_m']), config=cfg, status='complete',
@@ -583,6 +600,8 @@ def compute(source, config=None, *, checkpoint_callback=None, _initial_state=Non
     metadata['geological_bed_application'] = dict(sampling='nearest geological cell in absolute coordinates; local procedural relief retained as column offset',
         applied_displacement_m3=float(geology_delta.sum()*source['spacing_m']**2),
         protection_layout_adjustment_m3=float(geology_protection.sum()*source['spacing_m']**2))
+    if climate_metadata:
+        metadata['climate_product'] = dict(climate_metadata,fields=list(final_climate))
     metadata['input_binding'] = dict(elevation_m=array_sha256(source_bed),ocean_mask=array_sha256(ocean),
         lagoon_mask=array_sha256(lagoon),protected_mask=array_sha256(protected),
         mesh=identity({name:np.asarray(getattr(mesh,name)) for name in
@@ -598,6 +617,9 @@ def compute(source, config=None, *, checkpoint_callback=None, _initial_state=Non
             plate_identity=source.get('plate_identity',source['source_identity']),rock_reserve_m=np.maximum(
                 cfg['rock_reserve_m']-rock.reshape(shape)/source['spacing_m']**2,0.),
             discharge_m3_s=discharge,protected_mask=protected,climate=dict(arrays=final_climate))
+        native_source['coast_parent_materials']=dict(loose_solid_m3=arrays['loose_solid_m3'],
+            rock_reserve_m=native_source['rock_reserve_m'],porosity=arrays['porosity'])
+        native_source['requested_interval_s']=float(cfg['output_years']*365.*86400.)
         native_plan=world_environment_native.plan(native_source,cfg.get('native_environment'))
         native_source['snow_history']=native_plan['history']
         native_source['authorized_river_detail_global_ids']=[candidate['node'] for candidate in native_plan['candidates']
@@ -620,21 +642,21 @@ def compute(source, config=None, *, checkpoint_callback=None, _initial_state=Non
             discharge_m3_s=flow.reshape(shape)/(365.*86400.*cfg['output_years']),
             drainage_area_m2=drainage.accumulate_graph(route.receiver,route.order,np.full(shape,source['spacing_m']**2)))
         metadata['water_budget']=water
+        from terrain_pipeline.world_environment_world import basin_publication_evidence
+        basin_evidence=basin_publication_evidence(native_result,native_preparation['metadata']['actual_consumer'])
         metadata['native_environment']=dict(metadata=native_result['metadata'],statuses=native_result['statuses'],candidates=prepared['candidates'],
             inbound_packets=inbound,ledger=native_result['ledger'],
             result_record=pack_state(native_result,arrays,'native_result'),
             prepared_record=pack_state(prepared,arrays,'native_prepared'))
         metadata['environment']['processes'].update({key:native_result['statuses'][key] for key in ('glacier','coastal_exchange','basin_water_heat')})
-        if native_result['statuses']['basin_water_heat']['status']=='computed':
-            metadata['environment']['processes']['basin_water_heat']=dict(status='computed',
-                scope='finite prior sea water/heat; actual temperature consumed by coastal air forcing',
-                actual_consumer=native_preparation['metadata']['actual_consumer'])
+        metadata['environment']['processes']['basin_water_heat']=basin_evidence
         metadata['final_owner_semantics']='one retained final seasonal owner; native stocks separate; state arrays preserve clocks, packets and events'
         native_solid=sum(float(np.sum(stock['core']['bed_solid_m3'])) for rid,stock in prepared['state'].items()
             if rid!='_exchange' and isinstance(stock.get('core'),dict) and 'bed_solid_m3' in stock['core'])
         solid.update(final_native_coast_solid_m3=native_solid,final_loose_solid_m3=float(arrays['loose_solid_m3'].sum()),
             final_mobile_solid_m3=float(arrays['mobile_solid_m3'].sum()),rock_removed_m3=float(arrays['rock_removed_m3'].sum()),
             marine_received_solid_m3=float(arrays['marine_received_solid_m3'].sum()))
+        solid['external_dependency_solid_m3']+=float(native_result['metadata'].get('publication',{}).get('external_export_solid_delta_m3',0.))
         solid['final_bedrock_reserve_m3']=solid['initial_bedrock_reserve_m3']-solid['rock_removed_m3']
         solid['residual_m3']=(solid['initial_loose_solid_m3']+solid['rock_removed_m3']-
             sum(solid.get(key,0.) for key in ('final_loose_solid_m3','final_mobile_solid_m3','marine_received_solid_m3',
@@ -883,7 +905,7 @@ def query(product, fields=None, *, window=None, verify=True, expected_identity=N
     return dict(arrays=arrays, metadata=manifest['metadata'], details=manifest['details'], identity=manifest['identity'])
 
 
-def continue_details(product, out_dir, *, terrain_entries=(), config=None, plate_identity=None):
+def continue_details(product, out_dir, *, terrain_entries=(), config=None, plate_identity=None, coast_preparation=None):
     """Run prepared native tasks serially and publish an immutable new version.
 
     Missing TD stays pending; this function never starts GPU inference. An author
@@ -898,7 +920,7 @@ def continue_details(product, out_dir, *, terrain_entries=(), config=None, plate
     previous = json.loads((root/'manifest.json').read_text(encoding='utf-8'))
     current = query(root)
     if current['metadata']['config'].get('integrated_environment'):
-        return continue_environment(product,out_dir,terrain_entries=terrain_entries,config=config)
+        return continue_environment(product,out_dir,terrain_entries=terrain_entries,config=config,coast_preparation=coast_preparation)
     cfg = dict(config or {})
     if len(terrain_entries)>4:
         raise ValueError('first detailed batch may use at most four native TD tiles')
@@ -996,7 +1018,7 @@ def continue_details(product, out_dir, *, terrain_entries=(), config=None, plate
     return manifest
 
 
-def continue_environment(product, out_dir, *, terrain_entries=(), config=None):
+def continue_environment(product, out_dir, *, terrain_entries=(), config=None, coast_preparation=None, climate_product=None):
     """Advance one real annual interval from the complete published owners.
 
     Bed/forcing rebases are explicit and retain all arrays and scalar controls.
@@ -1029,13 +1051,44 @@ def continue_environment(product, out_dir, *, terrain_entries=(), config=None):
     lakes=np.asarray(arrays['lake_id'])
     materials={name:np.asarray(arrays[name]) for name in ('porosity','erodibility','permeability_m2','bed_hardness',
         'bank_hardness','soil_thickness_m','solubility','fracture_density','rock_index') if name in arrays}
+    climate_fields = metadata.get('climate_product',{}).get('fields',
+        ('monthly_temperature_c','monthly_precipitation_mm','wind_x_m_s','wind_z_m_s','orographic_lift','orographic_shelter'))
     climate={name:np.asarray(arrays[name])[:12].copy() if name.startswith('monthly_') else np.asarray(arrays[name]).copy()
-        for name in ('monthly_temperature_c','monthly_precipitation_mm','wind_x_m_s','wind_z_m_s','orographic_lift','orographic_shelter') if name in arrays}
+        for name in climate_fields if name in arrays}
+    if climate_product is not None:
+        from terrain_pipeline.world_climate import query_climate
+        replacement = query_climate(climate_product)
+        cm = replacement['metadata']
+        if (cm['shape_zx'] != list(shape) or cm['first_xz_m'] != metadata['first_xz_m'] or
+                cm['spacing_m'] != metadata['spacing_m'] or cm['world_seed'] != metadata['world_seed'] or
+                cm['plate_identity'] != metadata['plate_identity'] or cm['terrain_sha256'] != array_sha256(bed)):
+            raise ValueError('Climate revision does not match the actual parent terrain/grid/seed/plate')
+        climate = dict(replacement['arrays'])
+        cfg['climate_backend'] = 'regional-coupled'
+        cfg['regional_climate'] = cm['config']
+        metadata['climate_product'] = dict(cm,fields=list(climate),
+            revision_parent_identity=current['identity'],product_path=str(Path(climate_product).resolve()))
     source=dict(metadata,elevation_m=bed,ocean_mask=ocean,lagoon_mask=lagoon,protected_mask=protected,
         parent_terrain_revision=array_sha256(bed),rock_reserve_m=np.maximum(
             cfg['rock_reserve_m']-np.asarray(arrays['rock_removed_m3'])/metadata['spacing_m']**2,0.))
     previous_lakes=np.asarray(arrays['final_lake_storage_m3']).copy()
     prepared=unpack_state(metadata['native_environment']['prepared_record'],arrays)
+    if coast_preparation is not None:
+        if coast_preparation.get('schema')!='world-coast-backend-revision-v1' or coast_preparation.get('backend')!='regional-existing-delta-v1':
+            raise ValueError('explicit versioned coast preparation revision required')
+        if any(region['kind']=='coast' for region in prepared['plans']):
+            raise ValueError('initialized coast physical state cannot be silently reinterpreted')
+        settings=dict(prepared['metadata']['config'],coast_backend=coast_preparation['backend'],
+            coast_regions=coast_preparation.get('regions',{}))
+        prepared['metadata']['config']=settings
+        cfg['native_environment']=settings
+        metadata['coast_preparation_revision']=dict(schema=coast_preparation['schema'],
+            backend=coast_preparation['backend'],parent_product_identity=current['identity'],
+            revision_identity=json_sha256(coast_preparation),ownership='existing owners and clocks retained')
+    source['coast_parent_materials']=dict(loose_solid_m3=arrays['loose_solid_m3'],
+        rock_reserve_m=source['rock_reserve_m'],porosity=arrays['porosity'])
+    source['discharge_m3_s']=np.asarray(arrays['discharge_m3_s'])
+    source['requested_interval_s']=float(cfg['output_years']*365.*86400.)
     if terrain_entries:
         source['authorized_river_detail_global_ids']=[candidate['node'] for candidate in prepared['candidates']
             if candidate['kind']=='coast']
@@ -1050,10 +1103,27 @@ def continue_environment(product, out_dir, *, terrain_entries=(), config=None):
         for candidate in prepared['candidates']:
             if candidate['id'] in by_id:
                 continue
-            terrain=native._native_for(candidate,terrains)
-            if terrain is None:
-                continue
-            region=native._native_region(source,candidate,terrain,prepared['metadata']['config'])
+            regional=candidate['kind']=='coast' and prepared['metadata']['config'].get('coast_backend')=='regional-existing-delta-v1'
+            if regional:
+                from terrain_pipeline.world_coast_reuse import prepare_candidate
+                region,status=prepare_candidate(source,candidate,terrains,prepared['metadata']['config'])
+                if region is None:
+                    prepared['statuses'][candidate['id']]=status
+                    prepared['statuses']['coastal_exchange']=status
+                    continue
+                overlapping=any(row['kind']=='basin' and np.any(np.isin(row['coarse_nodes'],region['coarse_nodes']) & row['wet_mask']) for row in prepared['plans'])
+                if overlapping:
+                    prepared['statuses'][candidate['id']]=dict(status='pending-owner-transfer',reason='initialized basin water/heat overlaps new coast; finite owner transfer required')
+                    continue
+            else:
+                terrain=native._native_for(candidate,terrains)
+                if terrain is None:
+                    continue
+                try:
+                    region=native._native_region(source,candidate,terrain,prepared['metadata']['config'])
+                except ValueError as error:
+                    prepared['statuses'][candidate['id']]=dict(status='pending-geometry',reason=str(error),candidate=candidate)
+                    continue
             nodes=np.asarray(region['coarse_nodes'])
             if region['kind']=='glacier':
                 area_native=region['geometry']['cell_area_m2']
@@ -1069,6 +1139,8 @@ def continue_environment(product, out_dir, *, terrain_entries=(), config=None):
                     climate_identity=prepared['snow_history']['climate_identity'],
                     **{name:value[:,inverse] for name,value in replay['history'].items()})
                 core=None
+            elif regional:
+                core=region.pop('initial_core')
             else:
                 from terrain_pipeline.environment_processes import initialize_coastal_exchange
                 core=initialize_coastal_exchange(region['context'],mobile_thickness_m=0.,
@@ -1102,7 +1174,22 @@ def continue_environment(product, out_dir, *, terrain_entries=(), config=None):
         distance,indices=distance_transform_edt(~np.isfinite(sea),return_indices=True)
         feedback=anomaly[tuple(indices)]*np.exp(-distance*metadata['spacing_m']/32000.)
         feedback[distance*metadata['spacing_m']>64000.]=0.
-    climate['monthly_temperature_c']+=feedback[None]-np.asarray(arrays.get('sea_air_temperature_feedback_c',np.zeros(shape)))[None]
+    regional_climate = cfg.get('climate_backend') == 'regional-coupled'
+    if regional_climate:
+        feedback.fill(0.)
+    else:
+        climate['monthly_temperature_c']+=feedback[None]-np.asarray(arrays.get('sea_air_temperature_feedback_c',np.zeros(shape)))[None]
+    basin_consumed=dict(status='consumed' if np.isfinite(sea).any() else 'not-triggered',
+        name='next annual coastal air-temperature forcing',parent_product_identity=current['identity'],
+        sea_temperature_sha256=array_sha256(sea),feedback_sha256=array_sha256(feedback),
+        consumed_monthly_temperature_sha256=array_sha256(climate['monthly_temperature_c']),
+        prior_basin_owner_identity=identity({region['id']+'__'+key:np.asarray(prepared['state'][region['id']][key])
+            for region in prepared['plans'] if region['kind']=='basin' for key in ('volume_m3','sensible_heat_j')},
+            dict(physical_time_s=metadata['environment']['integrated_control']['elapsed_s'])))
+    if regional_climate:
+        basin_consumed.update(status='superseded-by-regional-climate',
+            name='regional monthly SST already consumed by atmospheric thermal/moisture solver',
+            regional_climate_identity=metadata.get('climate_product',{}).get('identity'))
     incoming=[]
     target_revision=array_sha256(bed)
     for region in prepared['plans']:
@@ -1128,7 +1215,12 @@ def continue_environment(product, out_dir, *, terrain_entries=(), config=None):
     # with a new world binding would incorrectly mutate their identities.
     cfg['environment'].pop('dated_events',None)
     rebase_seasonal(seasonal,source,materials,climate,cfg)
-    seasonal=_seasons(source,bed,route,lakes,materials,cfg,climate,seasonal['state'])
+    climate_forcing = dict(arrays=climate,metadata=metadata['climate_product']) if metadata.get('climate_product') else climate
+    if climate_product is not None:
+        # Explicit forcing revision retains stocks/clocks but has a new climate
+        # identity, so it is not advertised as an exact old-forcing replay.
+        seasonal['state'].pop('climate_forcing',None)
+    seasonal=_seasons(source,bed,route,lakes,materials,cfg,climate_forcing,seasonal['state'])
     arrays.update(seasonal['arrays'])
     arrays['sea_temperature_c']=sea
     arrays['sea_air_temperature_feedback_c']=feedback
@@ -1173,19 +1265,21 @@ def continue_environment(product, out_dir, *, terrain_entries=(), config=None):
         drainage_area_m2=drainage.accumulate_graph(route.receiver,route.order,np.full(shape,metadata['spacing_m']**2)))
     arrays['final_lake_storage_m3']=seasonal['arrays']['final_lake_storage_m3']
     arrays['initial_lake_storage_m3']=seasonal['arrays']['initial_lake_storage_m3']
-    metadata.update(environment=seasonal['metadata'],water_budget=water,parent_product_identity=current['identity'],
+    metadata.update(algorithm=_algorithm(cfg),environment=seasonal['metadata'],water_budget=water,parent_product_identity=current['identity'],
         continuation=dict(kind='annual-integrated-environment',parent_binding=old_binding,
             next_binding=seasonal['metadata']['state_binding'],incoming_native_packet_ids=[packet['id'] for packet in incoming],
             interval_end_s=seasonal['state']['integrated']['elapsed_s']),config=cfg)
+    from terrain_pipeline.world_environment_world import basin_publication_evidence
+    basin_evidence=basin_publication_evidence(native_result,basin_consumed)
     metadata['native_environment']=dict(metadata=native_result['metadata'],statuses=native_result['statuses'],
         candidates=prepared['candidates'],inbound_packets=inbound,ledger=native_result['ledger'],
         result_record=pack_state(native_result,arrays,'native_result'),prepared_record=pack_state(prepared,arrays,'native_prepared'))
     metadata['environment']['processes'].update({key:native_result['statuses'][key] for key in ('glacier','coastal_exchange','basin_water_heat')})
-    if native_result['statuses']['basin_water_heat']['status']=='computed':
-        metadata['environment']['processes']['basin_water_heat']=dict(status='computed',actual_consumer='next annual coastal air-temperature forcing',prior_or_previous_interval=True)
+    metadata['environment']['processes']['basin_water_heat']=basin_evidence
     metadata['stages']['environment']=_environment_stage(metadata['generation_environment'],metadata['environment'])
     metadata['stages']['detailed']='partial-or-pending'
     solid=metadata['solid_budget']
+    solid['external_dependency_solid_m3']+=float(native_result['metadata'].get('publication',{}).get('external_export_solid_delta_m3',0.))
     solid.update(final_loose_solid_m3=float(arrays['loose_solid_m3'].sum()),rock_removed_m3=float(arrays['rock_removed_m3'].sum()),
         dissolved_solid_m3=float(arrays['environment_dissolved_solid_m3'].sum()),final_mobile_solid_m3=float(arrays['mobile_solid_m3'].sum()),
         marine_received_solid_m3=float(arrays['marine_received_solid_m3'].sum()))
@@ -1241,8 +1335,12 @@ def _refresh_detail_world(arrays, metadata, history, previous_arrays):
     cfg=_config(metadata['config'])
     climate=None
     if 'monthly_temperature_c' in arrays and 'monthly_precipitation_mm' in arrays:
-        climate={name:np.asarray(arrays[name])[:12] for name in ('monthly_temperature_c','monthly_precipitation_mm')}
-        climate.update({name:np.asarray(arrays[name]) for name in ('wind_x_m_s','wind_z_m_s') if name in arrays})
+        fields=metadata.get('climate_product',{}).get('fields',
+            ('monthly_temperature_c','monthly_precipitation_mm','wind_x_m_s','wind_z_m_s'))
+        climate={name:np.asarray(arrays[name])[:12] if name.startswith('monthly_') else np.asarray(arrays[name])
+            for name in fields if name in arrays}
+        if metadata.get('climate_product'):
+            climate=dict(arrays=climate,metadata=metadata['climate_product'])
     seasonal=_seasons(source,bed,route,lakes,materials,cfg,climate)
     arrays.update(seasonal['arrays'])
     monthly,surface,water=_seasonal_lake_routing(seasonal,route,lakes,bed,ocean,lagoon,spacing)

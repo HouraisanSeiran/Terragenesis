@@ -40,7 +40,7 @@ from scipy.ndimage import label
 import shutil
 from terrain_pipeline import tectonic as plate_td_product
 from terrain_pipeline.tectonic import load_product
-from diffusion.plate_td_conditioning import PLATE_IDENTITY, WORLD_SEED
+from diffusion.plate_td import PLATE_IDENTITY, WORLD_SEED
 from diffusion.physical_config import PhysicalGenerationConfig
 from terrain_pipeline.coastal_terrain import classify
 import sys

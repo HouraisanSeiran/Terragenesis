@@ -83,6 +83,63 @@ def _hash01(seed, cell_x, cell_z, salt):
     return (value >> np.uint64(11)).astype(np.float64) / float(1 << 53)
 
 
+def nearest_macro_sites(seed, x_m, z_m, span_m):
+    """Return two nearest jittered site IDs and their distance difference (m)."""
+    x, z = np.broadcast_arrays(x_m / span_m, z_m / span_m)
+    gx, gz = np.floor(x).astype(np.int64), np.floor(z).astype(np.int64)
+    first, second = np.full(x.shape, np.inf), np.full(x.shape, np.inf)
+    owner_x, owner_z, other_x, other_z = gx.copy(), gz.copy(), gx.copy(), gz.copy()
+    # Both sites are within 2.32 spans; the first omitted site is farther.
+    for dz in range(-3, 4):
+        for dx in range(-3, 4):
+            cx, cz = gx + dx, gz + dz
+            sx = cx + .5 + .32 * (_hash01(seed, cx, cz, 1) - .5)
+            sz = cz + .5 + .32 * (_hash01(seed, cx, cz, 2) - .5)
+            distance = np.hypot(x - sx, z - sz)
+            nearer = distance < first
+            next_site = ~nearer & (distance < second)
+            other_x = np.where(nearer, owner_x, np.where(next_site, cx, other_x))
+            other_z = np.where(nearer, owner_z, np.where(next_site, cz, other_z))
+            second = np.where(nearer, first, np.minimum(second, distance))
+            first = np.minimum(first, distance)
+            owner_x = np.where(nearer, cx, owner_x)
+            owner_z = np.where(nearer, cz, owner_z)
+    return (owner_x, owner_z), (other_x, other_z), (second-first) * span_m
+
+
+def nearest_macro_site_candidates(seed, x_m, z_m, span_m, k=4):
+    """Return the k nearest jittered site IDs and distances (in spans) within the 7x7 search."""
+    if k < 2:
+        raise ValueError("k must be at least 2")
+    x, z = np.broadcast_arrays(x_m / span_m, z_m / span_m)
+    gx, gz = np.floor(x).astype(np.int64), np.floor(z).astype(np.int64)
+    dists = np.full((k,) + x.shape, np.inf)
+    sites_x = np.empty((k,) + x.shape, dtype=np.int64)
+    sites_z = np.empty((k,) + x.shape, dtype=np.int64)
+    for dz in range(-3, 4):
+        for dx in range(-3, 4):
+            cx, cz = gx + dx, gz + dz
+            sx = cx + .5 + .32 * (_hash01(seed, cx, cz, 1) - .5)
+            sz = cz + .5 + .32 * (_hash01(seed, cx, cz, 2) - .5)
+            d = np.hypot(x - sx, z - sz)
+            rem = d < dists[k - 1]
+            if not np.any(rem):
+                continue
+            for idx in range(k):
+                better = rem & (d < dists[idx])
+                if not np.any(better):
+                    continue
+                if idx + 1 < k:
+                    dists[idx + 1:] = np.where(better, dists[idx:-1], dists[idx + 1:])
+                    sites_x[idx + 1:] = np.where(better, sites_x[idx:-1], sites_x[idx + 1:])
+                    sites_z[idx + 1:] = np.where(better, sites_z[idx:-1], sites_z[idx + 1:])
+                dists[idx] = np.where(better, d, dists[idx])
+                sites_x[idx] = np.where(better, cx, sites_x[idx])
+                sites_z[idx] = np.where(better, cz, sites_z[idx])
+                rem &= ~better
+    return dists, sites_x, sites_z
+
+
 def coarse_condition_field(seed, x_m, z_m, config=None):
     """Return world-coordinate height and nearest macro-cell coordinates.
 

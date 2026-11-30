@@ -10,6 +10,7 @@ from terrain_pipeline.climate_forcing import MONTH_DAYS
 from terrain_pipeline.drainage import grid_mesh, accumulate_graph, valid_edge_mask
 from terrain_pipeline.runoff import RunoffParameters
 from terrain_pipeline.soil_water import SnowParameters, MAX_COLUMNS, advance as advance_weathering
+from terrain_pipeline.environment_processes import ATMOSPHERIC_TRANSMISSION, SOLAR_CONSTANT_W_M2
 from terrain_pipeline.environment_processes import (frozen_ground_step, advance_soil_chemistry,
     advance_succession, advance_habitat, SUCCESSION_PARAMETERS, volcanism_step)
 from terrain_pipeline.world_environment_state import (ALGORITHM, binding, initialize,
@@ -18,6 +19,7 @@ from terrain_pipeline.world_environment_coupling_habitat import advance_global_h
 
 DAY = 86400.
 LATENT_ET = 2450000000.
+CLEAR_SKY_DIRECT_W_M2 = SOLAR_CONSTANT_W_M2 * ATMOSPHERIC_TRANSMISSION  # same beam as the core radiation_step
 STEFAN_BOLTZMANN_W_M2_K4 = 5.670374419e-8
 
 
@@ -118,12 +120,45 @@ def _shadow(height, sun, spacing, max_distance):
     return result
 
 
-def radiation_month(height, spacing, month, land, *, phases=4, horizon_m=64000.):
+@njit(cache=True)
+def _shadow_field(height, sun_x, sun_y, sun_z, spacing, max_distance):
+    """Bounded local sun rays for the climate product's geographic grid."""
+    nz, nx = height.shape
+    result = np.zeros(height.shape, np.bool_)
+    for row in range(nz):
+        for col in range(nx):
+            horizontal = math.hypot(sun_x[row,col],sun_z[row,col])
+            if sun_y[row,col] <= 0:
+                result[row,col] = True
+            elif horizontal > 1e-10:
+                for distance in range(1,max_distance+1):
+                    rr = int(round(row+distance*sun_z[row,col]/horizontal))
+                    cc = int(round(col+distance*sun_x[row,col]/horizontal))
+                    if 0 <= rr < nz and 0 <= cc < nx:
+                        if height[rr,cc] > height[row,col]+distance*spacing*sun_y[row,col]/horizontal+1e-9:
+                            result[row,col] = True
+                            break
+    return result
+
+
+def radiation_month(height, spacing, month, land, *, phases=4, horizon_m=64000.,
+                    latitude_deg=None, longitude_deg=None, calendar='noleap365'):
     """Core solar/gradient/ray equations, bounded rays and declared quadrature.
 
     Four representative-day midpoint phases are weighted by actual month days.
     Unknown terrain beyond 64 km is not asserted to be unshadowed physically.
+    No supplied geometry retains the legacy fictional sun exactly. Explicit
+    climate coordinates use geographic X east/Z south and March-equinox phase.
     """
+    if calendar not in ('noleap365','365_day','noleap'):
+        raise ValueError('seasonal radiation requires the declared noleap365 calendar')
+    geographic = latitude_deg is not None or longitude_deg is not None
+    if geographic:
+        latitude = np.broadcast_to(np.asarray(35. if latitude_deg is None else latitude_deg,float),height.shape)
+        longitude = np.broadcast_to(np.asarray(0. if longitude_deg is None else longitude_deg,float),height.shape)
+        if (not np.isfinite(latitude).all() or not np.isfinite(longitude).all() or
+            np.any(np.abs(latitude)>90) or np.any(np.abs(longitude)>180)):
+            raise ValueError('finite climate latitude/longitude in [-90,90]/[-180,180] required')
     days = int(MONTH_DAYS[month])
     midpoint_day = float(sum(MONTH_DAYS[:month])) + days / 2
     dz = np.gradient(height, spacing, axis=0) if height.shape[0] > 1 else np.zeros_like(height)
@@ -132,6 +167,20 @@ def radiation_month(height, spacing, month, land, *, phases=4, horizon_m=64000.)
     incident = np.zeros_like(height)
     for phase in range(phases):
         seconds = (math.floor(midpoint_day) + (phase + .5) / phases) * DAY
+        if geographic:
+            declination = np.deg2rad(23.44)*np.sin(2*np.pi*(seconds/DAY-80.)/365.)
+            hour = 2*np.pi*(seconds/DAY%1-.5)+np.deg2rad(longitude)
+            lat = np.deg2rad(latitude)
+            sun_x = -np.cos(declination)*np.sin(hour)
+            sun_y = np.sin(lat)*np.sin(declination)+np.cos(lat)*np.cos(declination)*np.cos(hour)
+            sun_z = np.sin(lat)*np.cos(declination)*np.cos(hour)-np.cos(lat)*np.sin(declination)
+            cosine = np.maximum(0.,(-dx*sun_x+sun_y-dz*sun_z)/np.sqrt(1+dx*dx+dz*dz))
+            shadow = _shadow_field(height,sun_x,sun_y,sun_z,spacing,
+                min(int(math.ceil(horizon_m/spacing)),int(math.ceil(math.hypot(*height.shape)))))
+            flux = np.where(land & ~shadow,CLEAR_SKY_DIRECT_W_M2*cosine,0.)/phases
+            incident += flux
+            absorbed += flux*.8
+            continue
         declination = np.deg2rad(23.44) * np.sin(2 * np.pi * seconds / (DAY * 365))
         hour = 2 * np.pi * (seconds / DAY % 1 - .5)
         lat = np.deg2rad(35.)
@@ -140,10 +189,94 @@ def radiation_month(height, spacing, month, land, *, phases=4, horizon_m=64000.)
             np.cos(lat)*np.sin(declination)-np.sin(lat)*np.cos(declination)*np.cos(hour)])
         cosine = np.maximum(0.,(-dx*sun[0]+sun[1]-dz*sun[2])/np.sqrt(1+dx*dx+dz*dz))
         shadow = _shadow(height, sun, spacing, min(int(math.ceil(horizon_m/spacing)), int(math.ceil(math.hypot(*height.shape)))))
-        flux = np.where(land & ~shadow,700.*cosine,0.) / phases
+        flux = np.where(land & ~shadow,CLEAR_SKY_DIRECT_W_M2*cosine,0.) / phases
         incident += flux
         absorbed += flux * .8
     return dict(absorbed_shortwave_w_m2=absorbed, incident_w_m2=incident)
+
+
+def _seasonal_climate_forcing(climate, shape, initial_state):
+    """Validate consumption fields before initialization and retain identity.
+
+    Canonical arrays enter the existing state binding; no second wind/geometry
+    identity or inventory is introduced. Legacy static winds are expanded only
+    for consumption and retain their original fields in the binding.
+    """
+    ca = dict(climate.get('arrays',climate))
+    metadata = dict(climate.get('metadata',{}))
+    saved = (initial_state or {}).get('climate_forcing',{})
+    climate_identity = metadata.get('identity',saved.get('climate_identity'))
+    if (saved.get('climate_identity') is not None and metadata.get('identity') is not None and
+        saved['climate_identity'] != metadata['identity']):
+        raise ValueError('integrated climate identity differs from saved forcing')
+    calendar = metadata.get('calendar',saved.get('calendar','noleap365'))
+    if calendar not in ('noleap365','365_day','noleap'):
+        raise ValueError('seasonal climate requires noleap365 calendar, not '+str(calendar))
+    if saved.get('calendar',calendar) != calendar:
+        raise ValueError('integrated climate calendar differs from saved forcing')
+    monthly = []
+    source_names = []
+    for axis in ('x','z'):
+        canonical = 'monthly_wind_'+axis+'_m_s'
+        alias = 'monthly_wind10_'+axis+'_m_s'
+        source_names.append(canonical if canonical in ca else alias if alias in ca else None)
+    if any(source_names) and not all(source_names):
+        raise ValueError('both monthly climate wind components are required')
+    for axis,source_name in zip(('x','z'),source_names):
+        if source_name is not None:
+            value = np.asarray(ca[source_name],float)
+            if value.shape != (12,)+shape or not np.isfinite(value).all():
+                raise ValueError('twelve finite same-grid monthly wind fields required')
+            # Preserve an already-published array's dtype in the existing
+            # content binding; physical arithmetic uses the float view above.
+            ca[source_name] = np.asarray(ca[source_name])
+        else:
+            name = 'wind_'+axis+'_m_s'
+            value = np.broadcast_to(np.asarray(ca.get(name,np.zeros(shape)),float),shape)
+            if not np.isfinite(value).all():
+                raise ValueError('finite static climate wind fields required')
+            if name in ca:
+                ca[name] = np.broadcast_to(np.asarray(ca[name]),shape)
+            value = np.broadcast_to(value,(12,)+shape)
+        monthly.append(value)
+    latitude_key = 'latitude_deg' if 'latitude_deg' in ca else 'reference_latitude_deg' if 'reference_latitude_deg' in ca else None
+    longitude_key = 'longitude_deg' if 'longitude_deg' in ca else 'reference_longitude_deg' if 'reference_longitude_deg' in ca else None
+    geographic = latitude_key is not None or longitude_key is not None
+    latitude = longitude = None
+    if geographic:
+        latitude = np.broadcast_to(np.asarray(ca[latitude_key] if latitude_key else 35.,float),shape)
+        longitude = np.broadcast_to(np.asarray(ca[longitude_key] if longitude_key else 0.,float),shape)
+        if (not np.isfinite(latitude).all() or not np.isfinite(longitude).all() or
+            np.any(np.abs(latitude)>90) or np.any(np.abs(longitude)>180)):
+            raise ValueError('finite same-grid climate latitude/longitude required')
+        if latitude_key:
+            ca[latitude_key] = np.broadcast_to(np.asarray(ca[latitude_key]),shape)
+        if longitude_key:
+            ca[longitude_key] = np.broadcast_to(np.asarray(ca[longitude_key]),shape)
+    forcing = dict(climate_identity=climate_identity,calendar=calendar,
+        wind_source='monthly10m-flow-to' if all(source_names) else 'legacy-static-wind-expanded',
+        wind_component_fields=source_names if all(source_names) else ['wind_x_m_s','wind_z_m_s'],
+        radiation_geometry='published-climate-geographic-X-east-Z-south' if geographic else 'legacy-fictional-latitude35-longitude0',
+        latitude_field=latitude_key,longitude_field=longitude_key,
+        vector_semantics='flow-to X east/Z south; seasonal context is refreshed before every monthly event loop')
+    def descriptive(value):
+        # Keep legends JSON-native, including numeric class-ID dictionary keys.
+        # No climate arrays can enter flatten_arrays/native stock snapshots.
+        if isinstance(value,dict):
+            return {str(key):descriptive(item) for key,item in value.items()}
+        if isinstance(value,(tuple,list)):
+            return [descriptive(item) for item in value]
+        if isinstance(value,np.ndarray):
+            return descriptive(value.tolist())
+        return value.item() if isinstance(value,np.generic) else value
+    for name in ('classification','monsoon','spatial_context','semantics','reference_identity'):
+        value = metadata.get(name,saved.get(name))
+        if value is not None:
+            forcing[name] = descriptive(value)
+    if saved and (saved.get('radiation_geometry') != forcing['radiation_geometry'] or
+                  saved.get('wind_source') != forcing['wind_source']):
+        raise ValueError('integrated climate forcing geometry/wind contract changed')
+    return ca,monthly[0],monthly[1],latitude,longitude,forcing
 
 
 @njit(cache=True)
@@ -488,11 +621,14 @@ def run_integrated_seasons(elevation_m, *, world_seed, first_xz_m, spacing_m,
         raise ValueError('environment block_cells must be 1..262144')
     climate = climate or climate_fields(height,world_seed=world_seed,first_xz_m=first_xz_m,
         spacing_m=spacing_m,ocean_mask=ocean,config=cfg)
-    ca = climate.get('arrays',climate)
+    ca,monthly_wind_x,monthly_wind_z,latitude,longitude,climate_forcing = _seasonal_climate_forcing(
+        climate,height.shape,initial_state)
     temperature = np.asarray(ca['monthly_temperature_c'],float)
     precipitation = np.asarray(ca['monthly_precipitation_mm'],float)
     if temperature.shape!=(12,)+height.shape or precipitation.shape!=temperature.shape or not np.isfinite(temperature).all() or not np.isfinite(precipitation).all() or np.any(precipitation<0):
         raise ValueError('12 finite common climate fields and nonnegative precipitation required')
+    ca['monthly_temperature_c'] = np.asarray(ca['monthly_temperature_c'])
+    ca['monthly_precipitation_mm'] = np.asarray(ca['monthly_precipitation_mm'])
     if len(first_xz_m)!=2 or any(float(v)!=int(v) for v in first_xz_m):
         raise ValueError('integrated global mesh requires integer metric origin')
     land = ~ocean
@@ -504,8 +640,8 @@ def run_integrated_seasons(elevation_m, *, world_seed, first_xz_m, spacing_m,
         origin_native_xz=tuple(map(int,first_xz_m)),receiver=np.asarray(receiver).reshape(height.shape),
         ocean_mask=ocean,valid_mask=np.ones(height.shape,bool),protected_mask=np.zeros(height.shape,bool),
         river_mask=np.asarray(lake_id).reshape(height.shape)>=0)
-    for name in ('wind_x_m_s','wind_z_m_s'):
-        context[name] = np.asarray(ca.get(name,np.zeros(height.shape)),float)
+    context['wind_x_m_s'] = monthly_wind_x[0]
+    context['wind_z_m_s'] = monthly_wind_z[0]
     mesh = grid_mesh(height.shape,x0_m=first_xz_m[0],z0_m=first_xz_m[1],dx_m=float(spacing_m),world_seed=int(world_seed))
     context['origin_native_xz'] = mesh.origin_native_xz
     source = np.repeat(np.arange(n),np.diff(mesh.indptr))
@@ -571,12 +707,26 @@ def run_integrated_seasons(elevation_m, *, world_seed, first_xz_m, spacing_m,
     arrays['spinup_monthly_runoff_m3'] = np.empty((warmup*12,)+height.shape)
     arrays.update(monthly_temperature_c=np.tile(temperature,(output,1,1)),
         monthly_precipitation_mm=np.tile(precipitation,(output,1,1)))
-    for name in ('wind_x_m_s','wind_z_m_s'):
-        if name in ca:
-            arrays[name] = np.asarray(ca[name],float).copy()
+    published_climate_fields = []
+    for name,value in ca.items():
+        if not isinstance(value,np.ndarray) or value.dtype.hasobject:
+            continue
+        if value.shape == height.shape:
+            arrays.setdefault(name,value.copy())
+            published_climate_fields.append(name)
+        elif value.shape == (12,)+height.shape:
+            arrays.setdefault(name,np.tile(value,(output,1,1)))
+            published_climate_fields.append(name)
+    if climate_forcing['wind_source']=='monthly10m-flow-to':
+        arrays['monthly_wind_x_m_s'] = np.tile(monthly_wind_x,(output,1,1))
+        arrays['monthly_wind_z_m_s'] = np.tile(monthly_wind_z,(output,1,1))
+        arrays['wind_x_m_s'] = np.sum(monthly_wind_x*MONTH_DAYS[:,None,None],axis=0)/365.
+        arrays['wind_z_m_s'] = np.sum(monthly_wind_z*MONTH_DAYS[:,None,None],axis=0)/365.
+        published_climate_fields.extend(('monthly_wind_x_m_s','monthly_wind_z_m_s','wind_x_m_s','wind_z_m_s'))
     ledgers = dict(spinup=[],output=[])
     process_ledgers = dict(thermal=[],chemistry=[],ecology=[],habitat=[],volcanism=[])
-    radiation = [radiation_month(height,spacing_m,m,land) for m in range(12)]
+    radiation = [radiation_month(height,spacing_m,m,land,latitude_deg=latitude,
+        longitude_deg=longitude,calendar=climate_forcing['calendar']) for m in range(12)]
     proposed_heave = np.zeros(height.shape)
     external_maps = {name:np.zeros(height.shape) for name in
         ('photosynthesis_carbon_kg','respired_carbon_kg','fire_atmosphere_carbon_kg','births_individuals','deaths_individuals',
@@ -587,6 +737,11 @@ def run_integrated_seasons(elevation_m, *, world_seed, first_xz_m, spacing_m,
     initial_totals = inventory_totals(integrated,area)
     for run_month in range((warmup+output)*12):
         month = int(integrated['months_completed'])%12
+        # Update the actual month before daily dated events, thermal/chemistry
+        # kernels and the end-of-month ecology/habitat consumers see context.
+        context['wind_x_m_s'] = monthly_wind_x[month]
+        context['wind_z_m_s'] = monthly_wind_z[month]
+        context['climate_month_index'] = month
         days = int(MONTH_DAYS[month])
         t = temperature[month]
         rain = precipitation[month]/days/1000*land
@@ -819,6 +974,8 @@ def run_integrated_seasons(elevation_m, *, world_seed, first_xz_m, spacing_m,
         water['fast_surface_m']*1000,np.zeros(height.shape))),snow_swe_mm=water['snow_swe_m'].copy()*1000,
         soil_thickness_m=soil_depth.copy(),weathered_rock_m=weathered.copy(),
         weathering={k:np.concatenate([ws[k] for ws in weather_states]) for k in stocks})
+    if climate_forcing['climate_identity'] is not None or latitude is not None or climate_forcing['wind_source']=='monthly10m-flow-to':
+        state['climate_forcing'] = climate_forcing.copy()
     bed_commit = dict(status='uncommitted',source_binding=state_binding,
         terrain_revision=env.get('terrain_revision'),components=['frost_heave'],
         id=identity(dict(height_change_m=proposed_heave),dict(binding=state_binding,elapsed_s=integrated['elapsed_s'])))
@@ -830,6 +987,8 @@ def run_integrated_seasons(elevation_m, *, world_seed, first_xz_m, spacing_m,
         weathering='finite existing weathering core with actual biomass feedback').items()}
     processes['volcanism'] = dict(status='computed' if process_ledgers['volcanism'] else 'not-triggered',
         reason='accepted age_ma=0 finite dated event supply' if process_ledgers['volcanism'] else 'no accepted current event intersects physical interval')
+    if latitude is not None:
+        processes['radiation']['scope'] = '64km bounded per-cell geographic shadows; climate latitude/longitude; X east/Z south; 80-day equinox offset'
     scheduled_events = integrated['events'].get('scheduled',{}).values()
     triggered_disturbance = any(e.get('kind') in ('fire','disturbance') and e['id'] in integrated['events']['consumed_ids']
         for e in scheduled_events)
@@ -843,14 +1002,14 @@ def run_integrated_seasons(elevation_m, *, world_seed, first_xz_m, spacing_m,
     accounts = combined_accounts(initial_totals,final_totals,ledgers,process_ledgers,external)
     metadata = dict(algorithm=ALGORITHM,world_seed=world_seed,first_xz_m=list(first_xz_m),spacing_m=float(spacing_m),
         shape_zx=list(height.shape),spinup_years=warmup,output_years=output,months_completed=integrated['months_completed'],
-        climate_identity=climate.get('metadata',{}).get('identity'),runoff_parameters=asdict(params),snow_parameters=snow.identity(),
+        climate_identity=climate_forcing['climate_identity'],runoff_parameters=asdict(params),snow_parameters=snow.identity(),
         water_budget=ledgers,process_budgets=process_ledgers,independent_accounts=accounts,processes=processes,
         environment_bed_commit=bed_commit,state_binding=state_binding,
         integrated_control=dict(schema=integrated['schema'],elapsed_s=integrated['elapsed_s'],
             months_completed=integrated['months_completed'],events=integrated['events'],handoffs=integrated['handoffs']),
         storage_semantics='root liquid/fast/GW/ground ice/snow unique owners; compatibility slow row is zero; chemistry water is a view',
         runoff_semantics='local interval volume including once-debited groundwater baseflow; downstream routing owns lakes',
-        radiation_approximation=dict(algorithm='bounded-fictional-sun-v1',horizon_m=64000,phases=4,latitude_deg=35.,longitude_deg=0.,unknown_beyond_horizon=True),
+        radiation_approximation=dict(algorithm='bounded-fictional-sun-v2',horizon_m=64000,phases=4,latitude_deg=35.,longitude_deg=0.,unknown_beyond_horizon=True),
         thermal_scenario=dict(algorithm='grey-surface-sky-longwave-v1',parameters=thermal_parameters,
             stefan_boltzmann_w_m2_k4=STEFAN_BOLTZMANN_W_M2_K4,temperature_units='kelvin internally; Celsius inputs',
             forcing_status='declared uncalibrated grey sky; no measured humidity/cloud or atmosphere solver'),
@@ -866,6 +1025,16 @@ def run_integrated_seasons(elevation_m, *, world_seed, first_xz_m, spacing_m,
             'prescribed snow sublimation demand has explicit equal atmospheric energy supply and vapour energy output, no resolved atmosphere',
             'one-layer grey-sky longwave exchange with declared fixed emissivity; no cloud/humidity transport or multilayer snow/soil certification',
             'habitat uses functional expected individuals, no food web'])
+    metadata['climate_forcing'] = dict(climate_forcing,
+        published_fields=sorted(set(published_climate_fields)),
+        field_ownership='prescribed climate forcing and derived classification/distribution; not native environmental stocks',
+        annual_wind_semantics='day-weighted mean of monthly vector components when monthly forcing exists; consumers use actual monthly vectors')
+    if latitude is not None:
+        metadata['radiation_approximation'] = dict(algorithm='bounded-regional-geographic-sun-v1',
+            horizon_m=64000,phases=4,latitude_field=climate_forcing['latitude_field'],
+            longitude_field=climate_forcing['longitude_field'],calendar=climate_forcing['calendar'],
+            equinox_offset_days=80.,sun_axes='X east/Y up/Z south',unknown_beyond_horizon=True,
+            limitations='four representative-day UTC phase samples; no equation-of-time or resolved atmosphere')
     # Timing is observational and deliberately excluded from content identity.
     identity_metadata = {k:v for k,v in metadata.items() if k!='costs'}
     metadata['identity'] = identity(dict(arrays,**{'state/'+k:v for k,v in flatten_arrays(state).items()}),identity_metadata)

@@ -50,7 +50,10 @@ def _dynamic_policy_identity(state, progress, config, hydraulic_config, sea_leve
     import json
     data = {'config': config, 'source': progress['source_state_fingerprint'],
             'grid': [list(state.bed_m.shape), list(state.origin_xz_m), state.spacing_m],
-            'hydraulic_config': asdict(hydraulic_config), 'sea_level_m': sea_level_m}
+             'hydraulic_config': asdict(hydraulic_config), 'sea_level_m': sea_level_m}
+    binding = progress.get('dynamic_plan', {}).get('existing_topology')
+    if binding is not None:
+        data['existing_topology'] = binding
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
@@ -128,7 +131,8 @@ def _replay_lineage(progress):
     return depths, counts, forks, lineage
 
 
-def enroll_dynamic_plan(state, progress, *, config, hydraulic_config, sea_level_m, input_id):
+def enroll_dynamic_plan(state, progress, *, config, hydraulic_config, sea_level_m, input_id,
+                        existing_topology=None):
     """Register real existing topology and section beds without changing the terrain.
 
     Failed enrollment is transactional. Legacy products remain unenrolled until
@@ -167,10 +171,20 @@ def enroll_dynamic_plan(state, progress, *, config, hydraulic_config, sea_level_
             return reject('invalid sea axis')
         if progress.get('hydraulics_backend') != 'physical_edge_graph':
             return reject('dynamic enrollment requires physical_edge_graph')
+        if existing_topology is not None:
+            from .delta_network_branch_adapter import SCHEMA
+            if (existing_topology.get('schema') != SCHEMA
+                    or (not progress.get('dynamic_plan') and
+                        (existing_topology.get('initial_routes') != progress['routes']
+                         or existing_topology.get('initial_route_geometry') != progress['route_geometry']))
+                    or config.min_actual_child_q_m3_s < 40. or config.min_effective_width_m < 50.
+                    or config.min_rise_m < .1 or config.max_mouths > existing_topology['initial_mouth_count']+1):
+                return reject('source topology or standard finite event limits differ')
         saved = progress.get('dynamic_plan')
         if saved:
             if (saved['config'] != cfg or saved['input_id'] != input_id
-                    or saved.get('policy_identity') != _dynamic_policy_identity(state, progress, cfg, hydraulic_config, sea_level_m)):
+                    or saved.get('policy_identity') != _dynamic_policy_identity(state, progress, cfg, hydraulic_config, sea_level_m)
+                    or saved.get('existing_topology') != existing_topology):
                 return reject('dynamic policy identity differs')
             return state, progress, {'enrolled': True, 'reason': 'already_enrolled', 'identity': saved['identity']}
         from .coastal_delta_node_inventory import ChannelInventory
@@ -178,13 +192,20 @@ def enroll_dynamic_plan(state, progress, *, config, hydraulic_config, sea_level_
         if any(not np.isclose(row[2], pool.section_bed(tuple(row[:2])), rtol=0, atol=1e-8)
                for row in progress['hydraulic_sections']['nodes']):
             return reject('section beds differ from actual owned inventory')
-        depths, counts, forks, lineage = _replay_lineage(progress)
+        if existing_topology is None:
+            depths, counts, forks, lineage = _replay_lineage(progress)
+        else:
+            # New-event budgets are distinct from inherited source topology.
+            # No fictional construction forks or replay history are synthesized.
+            depths, counts, forks, lineage = [0]*len(progress['routes']), [0]*len(progress['routes']), [], []
         solve(state, progress, sea_level_m, hydraulic_config)
         identity_data = {'config': cfg, 'input_id': input_id,
                          'source': progress['source_state_fingerprint'],
                          'grid': [list(state.bed_m.shape), list(state.origin_xz_m), state.spacing_m],
                          'geometry': progress['route_geometry'], 'lineage': lineage,
                          'hydraulic_config': asdict(hydraulic_config), 'sea_level_m': sea_level_m}
+        if existing_topology is not None:
+            identity_data['existing_topology'] = existing_topology
         identity = hashlib.sha256(json.dumps(identity_data, sort_keys=True).encode()).hexdigest()
         p = deepcopy(progress)
         inlet = tuple(p['routes'][0][0])
@@ -201,6 +222,12 @@ def enroll_dynamic_plan(state, progress, *, config, hydraulic_config, sea_level_
                              'input_id': input_id, 'identity': identity, 'config': cfg,
                              'policy_identity': _dynamic_policy_identity(state, progress, cfg, hydraulic_config, sea_level_m),
                              'source_identity': identity_data['source'], 'lineage': lineage}
+        if existing_topology is not None:
+            p['dynamic_plan']['algorithm'] = 'source-polyline-finite-event-avulsion-v1'
+            p['dynamic_plan']['existing_topology'] = deepcopy(existing_topology)
+            p['dynamic_plan']['baseline_time_s'] = float(state.time_s)
+            p['dynamic_plan']['policy_identity'] = _dynamic_policy_identity(state, p, cfg, hydraulic_config, sea_level_m)
+            p['hierarchical_plan']['budget_role'] = 'new-event-only; inherited source topology preserved separately'
         p['avulsion_baseline_sections'] = deepcopy(p['hydraulic_sections']['nodes'])
         p['history'].append({'event': 'dynamic_plan_enrollment', 'identity': identity, 'input_id': input_id})
         return branching._record(state, p), p, {'enrolled': True, 'reason': 'enrolled',

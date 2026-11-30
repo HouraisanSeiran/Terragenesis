@@ -26,7 +26,8 @@ def initialize_baseline(progress):
 
 
 def activate_multicell_candidate(state, progress, *, hydraulic_config, sea_level_m=0.,
-                                 min_rise_m=.1, max_cut_m=.5, mouth_radius_m=4000.):
+                                 min_rise_m=.1, max_cut_m=.5, mouth_radius_m=4000.,
+                                 candidate_is_safe=None):
     branching._validate(state, progress)
     if not np.isfinite([sea_level_m, min_rise_m, max_cut_m]).all() or min_rise_m <= 0 or max_cut_m < 0:
         raise ValueError('invalid avulsion settings')
@@ -34,6 +35,12 @@ def activate_multicell_candidate(state, progress, *, hydraulic_config, sea_level
     dynamic = progress.get('dynamic_plan') if graph_backend else None
     if graph_backend and not dynamic:
         return state, progress, {'activated': False, 'trigger': 'dynamic_not_enrolled'}
+    source_mode = bool(dynamic and dynamic.get('existing_topology'))
+    if source_mode:
+        if not callable(candidate_is_safe):
+            return state, progress, {'activated': False, 'trigger': 'source_safety_callback_required'}
+        if dynamic['lineage']:
+            return state, progress, {'activated': False, 'trigger': 'new_branch_budget_exhausted'}
     if dynamic:
         policy = dynamic['config']
         from .coastal_delta_network_plan import _dynamic_policy_identity, _shared_upstream_prefix
@@ -51,6 +58,9 @@ def activate_multicell_candidate(state, progress, *, hydraulic_config, sea_level
     cfg = plan['config']
     counts = {'eligible_parents': 0, 'raised_parents': 0, 'front_cells': 0,
               'paths_tested': 0, 'attachment_trials': 0}
+    if source_mode:
+        counts.update(path_rejections=0, heading_rejections=0, safety_rejections=0,
+                      hydraulic_rejections=0, inventory_rejections=0, other_rejections=0)
     graph_backend = progress.get('hydraulics_backend') == 'physical_edge_graph'
     if len({tuple(r[-1]) for r in progress['routes']}) >= cfg['max_mouths']:
         return state, progress, {'activated': False, 'trigger': 'mouth_limit', 'counts': counts}
@@ -75,7 +85,7 @@ def activate_multicell_candidate(state, progress, *, hydraulic_config, sea_level
         if dynamic:
             owned = []
             for k in exclusive:
-                if _shared_upstream_prefix(routes, i, k):
+                if (k == 0 and source_mode) or (not source_mode and _shared_upstream_prefix(routes, i, k)):
                     continue
                 physical = (*route[k], *route[k+1])
                 # One physical continuation is owned by its first saved cover;
@@ -91,7 +101,11 @@ def activate_multicell_candidate(state, progress, *, hydraulic_config, sea_level
         if not exclusive:
             continue
         counts['eligible_parents'] += 1
-        candidates = [(k, max((sections[c]-baseline[c] for c in route[k+1:] if c in baseline), default=0.)) for k in exclusive]
+        if source_mode:
+            from .delta_network_branch_adapter import trigger_evidence
+            candidates = [(k, trigger_evidence(progress,i,k)['rise_m']) for k in exclusive]
+        else:
+            candidates = [(k, max((sections[c]-baseline[c] for c in route[k+1:] if c in baseline), default=0.)) for k in exclusive]
         candidates = [(k, rise) for k, rise in candidates if rise >= min_rise_m]
         if candidates:
             counts['raised_parents'] += 1
@@ -150,6 +164,7 @@ def activate_multicell_candidate(state, progress, *, hydraulic_config, sea_level
             forbidden[cell] = True
     fork_points = [positions[tuple(routes[int(row[0])][int(row[1])])] for row in plan['forks']]
     attempts = []
+    preferred_fallback = None
     parent_counts = {}
     for parent, choices in eligible:
         stats = {'raised_forks': len(choices), 'service_front': 0, 'mouth_spaced': 0,
@@ -189,6 +204,12 @@ def activate_multicell_candidate(state, progress, *, hydraulic_config, sea_level
             distances = np.r_[0., np.cumsum(np.linalg.norm(np.diff(upstream, axis=0), axis=1))]
             back = max(0, np.searchsorted(distances, distances[-1]-cfg.get('direction_decay_m', 5000.)))
             incoming = upstream[-1]-upstream[back]
+            if source_mode:
+                from .delta_network_branch_adapter import incoming_tangent
+                try:
+                    incoming = incoming_tangent(progress, start, hydraulic)
+                except ValueError:
+                    continue
             incoming_length = np.linalg.norm(incoming)
             if incoming_length <= 0:
                 continue
@@ -200,8 +221,16 @@ def activate_multicell_candidate(state, progress, *, hydraulic_config, sea_level
             stats['direction_pairs'] += len(targets)
             if dynamic:
                 targets = [c for c in targets if np.linalg.norm(point(c)-positions[start]) <= mouth_radius_m]
-                targets.sort(key=lambda c: (np.linalg.norm(point(c)-positions[start]), c))
-            target_samples = policy['max_candidates_per_parent'] if dynamic else 3
+                if source_mode:
+                    from .delta_network_split_heading import _angles
+                    preferred = dynamic['existing_topology']['split_policy']['preferred_departure_deg']
+                    def target_order(c):
+                        heading = abs(float(_angles((point(c)-positions[start])[None],incoming/incoming_length)[0]))
+                        return (heading > preferred, heading, np.linalg.norm(point(c)-positions[start]), c)
+                    targets.sort(key=target_order)
+                else:
+                    targets.sort(key=lambda c: (np.linalg.norm(point(c)-positions[start]), c))
+            target_samples = 1 if source_mode else policy['max_candidates_per_parent'] if dynamic else 3
             targets = [targets[i] for i in sorted(set(np.linspace(0, len(targets)-1, min(target_samples, len(targets)), dtype=int)))] if targets else []
             trial_bed = np.maximum(state.base_bed_m, outer_bed-max_cut_m)
             allowed = state.valid_mask & fan & mask & (trial_bed < hydraulic_config.upstream_stage_limit_m)
@@ -225,17 +254,27 @@ def activate_multicell_candidate(state, progress, *, hydraulic_config, sea_level
                 # the actual hydraulic solve validates the resulting arm.
                 target_allowed = allowed.copy()
                 target_allowed[target] = bed[target] < hydraulic_config.upstream_stage_limit_m
+                start_directions = [positions[start]-positions[tuple(row[:2])]
+                    for row in progress['route_geometry']['edges'] if tuple(row[2:]) == start]
+                if source_mode:
+                    # Intersect two existing 90-degree start cones to obtain the
+                    # policy departure cone, without restricting mature turns.
+                    hard = dynamic['existing_topology']['split_policy']['hard_departure_deg']
+                    cone_angle = np.deg2rad(90.-hard)
+                    start_directions = [np.array([[np.cos(a),-np.sin(a)],[np.sin(a),np.cos(a)]])@incoming
+                        for a in (-cone_angle,cone_angle)]
                 try:
                     path, xy = irregular_valley_path(bed, target_allowed, start, target, hydraulic_config.upstream_stage_limit_m, state.spacing_m,
                         origin_xz_m=state.origin_xz_m, world_seed=progress['route_geometry']['seed'], mesh=mesh,
                         forbidden=blocked, start_xz_m=positions[start], initial_direction_xz=incoming,
                         max_turn_deg=90., turn_penalty_k=1.,
-                        start_directions_xz=[positions[start]-positions[tuple(row[:2])]
-                            for row in progress['route_geometry']['edges'] if tuple(row[2:]) == start],
+                        start_directions_xz=start_directions,
                         direction_weight=cfg.get('direction_weight', 4.),
                         direction_decay_m=cfg.get('direction_decay_m', 5000.),
                         ownership_penalty=1./np.maximum(free, .001)-1.)
                 except ValueError as exc:
+                    if source_mode:
+                        counts['path_rejections'] += 1
                     attempts.append({'parent': parent, 'fork_index': k, 'fork_zx': list(start), 'outlet': list(target), 'rise_m': float(rise), 'fork_stage_m': float(stages[start]), 'target_outer_bed_m': float(outer_bed[target]), 'target_depth_m': float(sea_level_m-state.bed_m[target]), 'reason': str(exc)})
                     continue
                 projection = (xy-xy[0]) @ axis
@@ -254,10 +293,17 @@ def activate_multicell_candidate(state, progress, *, hydraulic_config, sea_level
                 counts['attachment_trials'] += 1
                 out, p, report = attach_multicell_branch(state, progress, parent_index=parent, fork_index=k,
                     path_zx=path, path_xz_m=xy, hydraulic_config=hydraulic_config,
-                    sea_level_m=sea_level_m, max_cut_m=max_cut_m)
+                    sea_level_m=sea_level_m, max_cut_m=max_cut_m, candidate_is_safe=candidate_is_safe)
                 attempts.append({'parent': parent, 'fork_index': k, 'outlet': list(target), 'rise_m': float(rise),
                                  'fork_stage_m': float(stages[start]), 'path_zx': path.tolist(), 'fork_angle_5km_deg': fork_angle, 'max_outer_bed_m': float(np.max(outer_bed[tuple(path[1:].T)])),
                                  'reason': report['reason']})
+                if source_mode and not report['attached']:
+                    reason = report['reason']
+                    group = ('heading' if 'heading' in reason or 'turn' in reason else
+                             'safety' if 'safety callback' in reason else
+                             'hydraulic' if any(word in reason for word in ('flow','hydraulic','wet','width')) else
+                             'inventory' if any(word in reason for word in ('stock','inventory','unowned')) else 'other')
+                    counts[group+'_rejections'] += 1
                 if report['attached']:
                     # Consume the existing trigger while allowing future fresh deposition.
                     p['avulsion_baseline_sections'] = deepcopy(p['hydraulic_sections']['nodes'])
@@ -269,7 +315,14 @@ def activate_multicell_candidate(state, progress, *, hydraulic_config, sea_level
                               'route_q_after_m3_s': p['river_hydraulics']['route_q_m3_s'], 'attempts': attempts,
                               'service_rule': 'physical fork direction within nearest mouth group' if dynamic else 'angular nearest current mouth'}
                     p['history'].append({'event': 'multicell_avulsion', **deepcopy(result)})
+                    if source_mode and not report['source_headings']['split_arms'][0]['preferred']:
+                        if preferred_fallback is None:
+                            preferred_fallback = (out, p, result)
+                        continue
                     return branching._record(out, p), p, result
+    if preferred_fallback is not None:
+        out, p, result = preferred_fallback
+        return branching._record(out, p), p, result
     return state, progress, {'activated': False, 'trigger': 'no_feasible_candidate', 'counts': counts,
                              'attempts': attempts, 'parent_counts': parent_counts, 'service_rule': 'physical fork direction within nearest mouth group' if dynamic else 'angular nearest current mouth'}
 

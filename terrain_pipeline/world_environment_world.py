@@ -11,8 +11,21 @@ from copy import deepcopy
 import numpy as np
 
 from terrain_pipeline import environment_processes as kernels
-from terrain_pipeline.common_infra import identity, json_sha256
+from terrain_pipeline.common_infra import identity, json_sha256, array_sha256
 from terrain_pipeline.soil_water import normalize_parameters
+
+
+def _monthly_wind_arrays(arrays, source):
+    """Find saved monthly forcing without altering legacy static-wind inputs."""
+    names = ('monthly_wind_x_m_s', 'monthly_wind_z_m_s')
+    if any(name in arrays for name in names):
+        return arrays
+    climate = source.get('climate', {})
+    if isinstance(climate, dict):
+        candidate = climate.get('arrays', climate)
+        if any(name in candidate for name in names):
+            return candidate
+    return source
 
 
 def pack_state(record, arrays, prefix='environment_state'):
@@ -85,6 +98,8 @@ def sea_climate_preparation(source, bed, climate, config):
     from scipy.ndimage import distance_transform_edt
     from terrain_pipeline import world_environment_native as native
     ca = climate.get('arrays', climate)
+    replaces_prior = bool(climate.get('metadata',{}).get('new_sst_replaces_legacy_prior_feedback') or
+                          config.get('climate_backend') == 'regional-coupled')
     base = dict(source,elevation_m=bed,parent_terrain_revision=identity({'bed_m':bed},{}),
                 plate_identity=source.get('plate_identity',source['source_identity']))
     base.pop('climate',None)
@@ -103,6 +118,9 @@ def sea_climate_preparation(source, bed, climate, config):
         wz = np.asarray(ca.get('wind_z_m_s',np.zeros(bed.shape))).ravel()[nodes]
         drivers[region['id']] = dict(wind_xz_m_s=[float(wx.mean()),float(wz.mean())],
             surface_heat_w_m2=8.*(air.ravel()[nodes].reshape(wet.shape)-cfg.get('initial_sea_temperature_c',10.)))
+        monthly = native.monthly_region_wind(_monthly_wind_arrays(ca, source), nodes, bed.shape)
+        if monthly is not None:
+            drivers[region['id']].update(monthly)
     result = native.advance(prepared,None,dict(regions=drivers),time_edges_s=[0.,seconds])
     temperature = np.full(bed.shape,np.nan)
     anomaly = np.zeros(bed.shape)
@@ -117,14 +135,44 @@ def sea_climate_preparation(source, bed, climate, config):
         distance,indices = distance_transform_edt(~support,return_indices=True)
         feedback = anomaly[tuple(indices)]*np.exp(-distance*source['spacing_m']/32000.)
         feedback[distance*source['spacing_m'] > 64000.] = 0.
+    if replaces_prior:
+        feedback.fill(0.)
     adjusted = {key:np.asarray(value).copy() for key,value in ca.items() if isinstance(value,np.ndarray)}
     adjusted['monthly_temperature_c'] = adjusted['monthly_temperature_c'][:12]+feedback[None]
     adjusted['monthly_precipitation_mm'] = adjusted['monthly_precipitation_mm'][:12]
     result['metadata']['actual_consumer'] = dict(name='coastal annual air-temperature forcing',
+        status='consumed' if support.any() else 'not-triggered',
+        sea_temperature_sha256=array_sha256(temperature),feedback_sha256=array_sha256(feedback),
+        consumed_monthly_temperature_sha256=array_sha256(adjusted['monthly_temperature_c']),
+        prior_basin_owner_identity=identity({str(region['id'])+'__'+key:np.asarray(result['state'][region['id']][key])
+            for region in prepared['plans'] for key in ('volume_m3','sensible_heat_j')},dict(interval_s=[0.,seconds])),
         climate_feedback='prior sea temperature anomaly attenuates over 32km, truncated64km; precipitation unchanged',
         affected_cells=int(np.count_nonzero(feedback)),max_abs_temperature_change_c=float(np.max(abs(feedback))),
         prior_interval_s=seconds,heat_flux='declared bulk exchange8 W/m2/K using generated prior annual air temperature')
+    if replaces_prior:
+        result['metadata']['actual_consumer'].update(status='superseded-by-regional-climate',
+            name='regional monthly SST already consumed by atmospheric thermal/moisture solver',
+            climate_feedback='legacy32/64km prior offset disabled; no second temperature addition',
+            regional_climate_identity=climate.get('metadata',{}).get('identity'))
     return adjusted,result,temperature,feedback
+
+
+def basin_publication_evidence(result,consumed):
+    """Distinguish consumed prior forcing from newly saved annual heat owners."""
+    fields={rid+'__'+key:np.asarray(stock[key]) for rid,stock in result['state'].items()
+        if rid!='_exchange' and 'volume_m3' in stock for key in ('volume_m3','sensible_heat_j')}
+    saved=dict(status='saved-for-next-interval' if fields else 'not-triggered',
+        owner_identity=identity(fields,dict(physical_time_s=result['metadata']['physical_time_s'])),
+        physical_time_s=result['metadata']['physical_time_s'],
+        meaning='current annual water/heat terminal owners; no same-interval seasonal consumption claimed')
+    evidence=dict(prior_or_previous_consumed=deepcopy(consumed),current_saved_next=saved)
+    result['metadata']['sea_temperature_consumer']=evidence
+    aggregate=result['statuses']['basin_water_heat']
+    aggregate['consumer_evidence']=evidence
+    for rid,stock in result['state'].items():
+        if rid!='_exchange' and 'volume_m3' in stock:
+            result['statuses'][rid]['consumer_status']=saved['status']
+    return deepcopy(aggregate)
 
 
 def advance_native_world(source, prepared, prior_sea, arrays, seasonal, config, *, continuation=False):
@@ -214,11 +262,26 @@ def advance_native_world(source, prepared, prior_sea, arrays, seasonal, config, 
             active=~context['protected_mask'].ravel()
             allocation=np.zeros(nodes.size)
             coverage=np.asarray(region['mapping_weights']).ravel()
-            for i,node in enumerate(nodes):
-                if active[i] and (not continuation or state[rid].get('initial_stock_pending')):
-                    allocation[i]=min(loose[node],initial_loose[node]*coverage[i])
-                    loose[node]-=allocation[i]
-            make(region,'coast_initial_solid','solid_m3',allocation,'loose-solid')
+            initialize=not continuation or state[rid].get('initial_stock_pending',False)
+            regional=region.get('backend')=='regional-existing-delta-v1'
+            rock_allocation=np.zeros(nodes.size)
+            if regional and initialize:
+                allocation=np.asarray(region['geometry']['allocation_request_m3']).ravel().copy()
+                rock_allocation=np.asarray(region['geometry']['construction_rock_request_m3']).ravel().copy()
+                required=np.bincount(nodes,weights=allocation,minlength=loose.size)
+                rock_required=np.bincount(nodes,weights=rock_allocation,minlength=loose.size)
+                available_rock=np.maximum(config['rock_reserve_m']*area-arrays['rock_removed_m3'].ravel(),0.)
+                if np.any(required>loose+1e-7) or np.any(rock_required>available_rock+1e-7):
+                    raise ValueError('regional construction actual parent donors no longer satisfy prepared request')
+                loose-=required
+                arrays['rock_removed_m3']=np.asarray(arrays['rock_removed_m3']).copy()+rock_required.reshape(source['elevation_m'].shape)
+            else:
+                for i,node in enumerate(nodes):
+                    if active[i] and initialize:
+                        allocation[i]=min(loose[node],initial_loose[node]*coverage[i])
+                        loose[node]-=allocation[i]
+            make(region,'coast_initial_solid','solid_m3',allocation+rock_allocation,
+                'actual-loose-and-construction-rock' if regional else 'loose-solid')
             node=int(region['node'])
             seen=set()
             while rec[node]>=0 and node not in seen:
@@ -246,7 +309,21 @@ def advance_native_world(source, prepared, prior_sea, arrays, seasonal, config, 
         wind=[float(np.asarray(arrays.get(key,np.zeros(source['elevation_m'].shape))).ravel()[nodes].mean())
               for key in ('wind_x_m_s','wind_z_m_s')]
         drivers[region['id']]=dict(wind_xz_m_s=wind)
+        monthly = native.monthly_region_wind(_monthly_wind_arrays(arrays, source), nodes, source['elevation_m'].shape)
+        if monthly is not None:
+            drivers[region['id']].update(monthly)
     result=native.advance(prepared,state,dict(packets=packets,regions=drivers),time_edges_s=[begin,end])
+    exported=sum(float(row.get('external_export_solid_delta_m3',0.)) for row in result['ledger'].values())
+    if exported:
+        # The event already removed this material from its sole native owner.
+        # Publish one explicit parent external-dependency recipient.
+        target=arrays.setdefault('native_external_dependency_solid_m3',np.zeros(source['elevation_m'].shape))
+        for region in prepared['plans']:
+            if region['kind']=='coast':
+                amount=float(result['ledger'][region['id']].get('external_export_solid_delta_m3',0.))
+                target.ravel()[region['node']]+=amount
+                arrays.setdefault('external_dependency_solid_m3',np.zeros(source['elevation_m'].shape)).ravel()[region['node']]+=amount
+        seasonal['metadata']['native_external_dependency_solid_delta_m3']=exported
     for region in prepared['plans']:
         result['state'][region['id']].pop('initial_stock_pending',None)
     refused={row['id'] for row in result['refused_packets']}
@@ -304,6 +381,7 @@ def advance_native_world(source, prepared, prior_sea, arrays, seasonal, config, 
         routed_marine_water_remaining_m3=river_stock.reshape(source['elevation_m'].shape))
     prepared['state']=result['state']
     result['metadata']['publication']=dict(parent_revision=source['parent_terrain_revision'],
+        external_export_solid_delta_m3=exported,
         consumed_bed_commit_ids=consumed,consumed_surface_route_packet_ids=material_packets,
         staged_interval=[begin,end],prior_sea_promotion='one finite prior terminal stock replaces fresh basin fill; snapshot remains historical only')
     for region in prepared['plans']:
@@ -460,6 +538,18 @@ def generation_environment(source, materials, seasonal, geological_history=None,
     if np.any(porosity >= 1):
         raise ValueError('porosity must be below one')
     a = seasonal['arrays']
+    from terrain_pipeline.world_environment_native import monthly_region_wind
+    monthly_forcing = _monthly_wind_arrays(a, source)
+    event_month = None
+    if 'monthly_wind_x_m_s' in monthly_forcing or 'monthly_wind_z_m_s' in monthly_forcing:
+        event_month = cfg.get('generation_environment_month', 7)
+        if type(event_month) is not int or not 1 <= event_month <= 12:
+            raise ValueError('generation_environment_month must be an integer in 1..12')
+        # Validate same-grid finite monthly support before selecting this
+        # explicitly representative event; it is not the annual mean wind.
+        monthly_region_wind(monthly_forcing, np.arange(bed.size), shape)
+        a = dict(a, wind_x_m_s=np.asarray(monthly_forcing['monthly_wind_x_m_s'])[-12:][event_month-1],
+                 wind_z_m_s=np.asarray(monthly_forcing['monthly_wind_z_m_s'])[-12:][event_month-1])
     _field(a['temperature_c'],shape,'temperature_c',signed=True)
     capacity = seasonal.get('metadata',{}).get('runoff_parameters',{}).get('soil_capacity_mm',150.)
     if not np.isfinite(capacity) or capacity <= 0:
@@ -500,6 +590,10 @@ def generation_environment(source, materials, seasonal, geological_history=None,
     else:
         airborne,exported,entrained,deposited,marine=(np.zeros(shape) for _ in range(5))
         processes['aeolian'] = dict(status='pending-input',reason='actual world wind not supplied')
+    if event_month is not None:
+        processes['aeolian'].update(climate_month=event_month, climate_calendar='noleap365',
+            wind_statistic='saved monthly mean 10m flow-to wind; explicit representative generation event',
+            event_time_semantics='configured month, default July; this event does not advance the native physical calendar')
     pairs = cfg.get('environment_pair_block',8192)
     if type(pairs) is not int or not 1 <= pairs <= 32768:
         raise ValueError('bounded positive receiver-pair block required')

@@ -1,63 +1,27 @@
 """runoff: merged M4 implementation; source locations precede each statement."""
 from __future__ import annotations
 
-from collections import deque as _m4_mountain_runoff_routing_deque
-from dataclasses import asdict as _m4_hydrology_seasonal_asdict
-from dataclasses import asdict as _m4_hydrology_seasonal_validation_asdict
-from dataclasses import asdict as _m4_lowland_runoff_asdict
-from dataclasses import asdict as _m4_native_30m_runoff_asdict
-from dataclasses import asdict as _m4_rainfall_runoff_asdict
-from dataclasses import asdict as _m4_real_dem_rainfall_routing_asdict
-from dataclasses import dataclass as _m4_hydrology_seasonal_dataclass
-from dataclasses import dataclass as _m4_lowland_runoff_dataclass
-from dataclasses import dataclass as _m4_rainfall_runoff_dataclass
-from dataclasses import replace as _m4_hydrology_seasonal_validation_replace
-from diffusion.physical_config import PhysicalGenerationConfig as _m4_native_30m_runoff_PhysicalGenerationConfig
-from numba import njit as _m4_lowland_runoff_njit
-from pathlib import Path as _m4_hydrology_seasonal_Path
-from pathlib import Path as _m4_hydrology_seasonal_hybrid_Path
-from pathlib import Path as _m4_hydrology_seasonal_validation_Path
-from pathlib import Path as _m4_mountain_runoff_routing_Path
-from pathlib import Path as _m4_rainfall_runoff_Path
-from scipy.ndimage import maximum_filter as _m4_lowland_runoff_maximum_filter
-from scipy.ndimage import minimum_filter as _m4_lowland_runoff_minimum_filter
+from collections import deque
+from dataclasses import asdict
+from dataclasses import dataclass
+from dataclasses import replace
+from diffusion.physical_config import PhysicalGenerationConfig
+from numba import njit
+from pathlib import Path
+from scipy.ndimage import maximum_filter
+from scipy.ndimage import minimum_filter
 from terrain_pipeline.climate_forcing import MONTH_DAYS as _m4_lowland_runoff_MONTH_DAYS
-import argparse as _m4_hydrology_seasonal_validation_argparse
-import hashlib as _m4_hydrology_seasonal_hybrid_hashlib
-import hashlib as _m4_mountain_runoff_routing_hashlib
-import hashlib as _m4_native_30m_runoff_hashlib
-import hashlib as _m4_rainfall_runoff_hashlib
-import heapq as _m4_hydrology_seasonal_hybrid_heapq
-import json as _m4_hydrology_seasonal_hybrid_json
-import json as _m4_hydrology_seasonal_json
-import json as _m4_hydrology_seasonal_validation_json
-import json as _m4_native_30m_runoff_json
-import json as _m4_rainfall_runoff_json
-import math as _m4_hydrology_seasonal_math
-import math as _m4_mountain_runoff_routing_math
-import math as _m4_rainfall_runoff_math
-import math as _m4_real_dem_rainfall_routing_math
-import numpy as _m4_hydrology_seasonal_hybrid_np
-import numpy as _m4_hydrology_seasonal_np
-import numpy as _m4_hydrology_seasonal_validation_np
-import numpy as _m4_large_runoff_np
-import numpy as _m4_lowland_runoff_np
-import numpy as _m4_mountain_runoff_routing_np
-import numpy as _m4_native_30m_runoff_np
-import numpy as _m4_rainfall_runoff_np
-import numpy as _m4_real_dem_rainfall_routing_np
-import numpy as _m4_runoff_np
-import numpy as _m4_saved_graph_lowland_np
-import os as _m4_hydrology_seasonal_os
-import os as _m4_mountain_runoff_routing_os
-import os as _m4_rainfall_runoff_os
-import shutil as _m4_hydrology_seasonal_hybrid_shutil
-import string as _m4_native_30m_runoff_string
-import tempfile as _m4_hydrology_seasonal_tempfile
-import tempfile as _m4_mountain_runoff_routing_tempfile
-import tempfile as _m4_rainfall_runoff_tempfile
-import zipfile as _m4_mountain_runoff_routing_zipfile
-import zipfile as _m4_rainfall_runoff_zipfile
+import argparse
+import hashlib
+import heapq
+import json
+import math
+import numpy as np
+import os
+import shutil
+import string
+import tempfile
+import zipfile
 
 CATEGORY = "B"
 
@@ -105,13 +69,13 @@ METADATA_KEYS = {"algorithm", "schema", "source_id", "dt_s", "parameters",
 
 # --- terrain_pipeline/rainfall_runoff.py:35 ---
 def _scalar(value, name, maximum, positive=False):
-    if (isinstance(value, (bool, _m4_rainfall_runoff_np.bool_)) or not isinstance(value, (int, float, _m4_rainfall_runoff_np.integer, _m4_rainfall_runoff_np.floating))
-            or not _m4_rainfall_runoff_math.isfinite(value) or value < 0 or value > maximum
+    if (isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.integer, np.floating))
+            or not math.isfinite(value) or value < 0 or value > maximum
             or (positive and value == 0)):
         raise ValueError(f"invalid {name}: finite {'positive' if positive else 'nonnegative'} <= {maximum} required")
 
 # --- terrain_pipeline/rainfall_runoff.py:43 ---
-@_m4_rainfall_runoff_dataclass(frozen=True)
+@dataclass(frozen=True)
 class RunoffParameters:
     """Spatially uniform illustrative parameters, not a calibrated catchment."""
 
@@ -126,7 +90,7 @@ class RunoffParameters:
     initial_slow_mm: float = 0.0
 
     def __post_init__(self):
-        for name, value in _m4_rainfall_runoff_asdict(self).items():
+        for name, value in asdict(self).items():
             _scalar(value, name, 1e12 if name.endswith("tau_s") else 1e6,
                     positive=name.endswith("tau_s"))
         if self.initial_soil_mm > self.soil_capacity_mm:
@@ -141,14 +105,14 @@ def _budget(steps, cells):
 
 # --- terrain_pipeline/rainfall_runoff.py:71 ---
 def _array(value, name, shape):
-    if (not isinstance(value, _m4_rainfall_runoff_np.ndarray) or value.shape != shape
-            or value.dtype.kind not in "fiu" or not _m4_rainfall_runoff_np.isfinite(value).all()
-            or _m4_rainfall_runoff_np.any(value < 0)):
+    if (not isinstance(value, np.ndarray) or value.shape != shape
+            or value.dtype.kind not in "fiu" or not np.isfinite(value).all()
+            or np.any(value < 0)):
         raise ValueError(f"invalid nonnegative finite numeric array: {name}")
 
 # --- terrain_pipeline/rainfall_runoff.py:78 ---
 def _json(value):
-    return _m4_rainfall_runoff_json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 # --- terrain_pipeline/rainfall_runoff.py:82 ---
 def _strict_json(payload):
@@ -163,11 +127,11 @@ def _strict_json(payload):
     def constant(value):
         raise ValueError(f"invalid JSON constant: {value}")
 
-    return _m4_rainfall_runoff_json.loads(payload, object_pairs_hook=pairs, parse_constant=constant)
+    return json.loads(payload, object_pairs_hook=pairs, parse_constant=constant)
 
 # --- terrain_pipeline/rainfall_runoff.py:97 ---
 def _hash(array):
-    digest = _m4_rainfall_runoff_hashlib.sha256()
+    digest = hashlib.sha256()
     digest.update(str(array.shape).encode("ascii"))
     digest.update(array.dtype.str.encode("ascii"))
     digest.update(array.tobytes(order="C"))
@@ -176,7 +140,7 @@ def _hash(array):
 # --- terrain_pipeline/rainfall_runoff.py:105 ---
 def _release(storage, incoming, dt_s, tau_s):
     ratio = dt_s / tau_s
-    fraction = -_m4_rainfall_runoff_math.expm1(-ratio)
+    fraction = -math.expm1(-ratio)
     inflow_release = (ratio / 2 - ratio**2 / 6 + ratio**3 / 24
                       if ratio < 1e-4 else 1 - fraction / ratio)
     released = storage * fraction + incoming * inflow_release
@@ -186,13 +150,13 @@ def _release(storage, incoming, dt_s, tau_s):
 def simulate_rainfall_runoff(rain_mm_h, area_m2, *, dt_s, source_id,
                             parameters=None):
     """Return independent arrays; rates are constant over each physical timestep."""
-    if not isinstance(rain_mm_h, _m4_rainfall_runoff_np.ndarray) or rain_mm_h.ndim != 2:
+    if not isinstance(rain_mm_h, np.ndarray) or rain_mm_h.ndim != 2:
         raise ValueError("rain_mm_h must be an ndarray [T,N]")
     steps, cells = rain_mm_h.shape
     _budget(steps, cells)
     _array(rain_mm_h, "rain_mm_h", (steps, cells))
     _array(area_m2, "area_m2", (cells,))
-    if _m4_rainfall_runoff_np.any(area_m2 <= 0) or _m4_rainfall_runoff_np.any(area_m2 > 1e12) or _m4_rainfall_runoff_np.any(rain_mm_h > 1e6):
+    if np.any(area_m2 <= 0) or np.any(area_m2 > 1e12) or np.any(rain_mm_h > 1e6):
         raise ValueError("area or rain outside supported bounds")
     _scalar(dt_s, "dt_s", 1e7, positive=True)
     if dt_s < 1e-6:
@@ -204,24 +168,24 @@ def simulate_rainfall_runoff(rain_mm_h, area_m2, *, dt_s, source_id,
     if not isinstance(parameters, RunoffParameters):
         raise ValueError("parameters must be RunoffParameters")
     parameters.__post_init__()
-    result = {key: _m4_rainfall_runoff_np.zeros((steps, cells), dtype=_m4_rainfall_runoff_np.float64) for key in STEP_KEYS}
-    result["rain_mm_h"] = rain_mm_h.astype(_m4_rainfall_runoff_np.float64, copy=True)
-    result["area_m2"] = area_m2.astype(_m4_rainfall_runoff_np.float64, copy=True)
+    result = {key: np.zeros((steps, cells), dtype=np.float64) for key in STEP_KEYS}
+    result["rain_mm_h"] = rain_mm_h.astype(np.float64, copy=True)
+    result["area_m2"] = area_m2.astype(np.float64, copy=True)
     for key, initial in zip(RUNOFF_STATE_KEYS, (parameters.initial_soil_mm,
                                         parameters.initial_fast_mm, parameters.initial_slow_mm)):
-        result[key] = _m4_rainfall_runoff_np.zeros((steps + 1, cells), dtype=_m4_rainfall_runoff_np.float64)
+        result[key] = np.zeros((steps + 1, cells), dtype=np.float64)
         result[key][0] = initial
     hours = dt_s / 3600.0
     volume_factor = result["area_m2"] / 1000.0
     for step in range(steps):
         rain_depth = result["rain_mm_h"][step] * hours
         soil_before = result["soil_mm"][step]
-        infiltrated = _m4_rainfall_runoff_np.minimum(_m4_rainfall_runoff_np.minimum(rain_depth, parameters.infiltration_capacity_mm_h * hours),
-                                  _m4_rainfall_runoff_np.maximum(parameters.soil_capacity_mm - soil_before, 0.0))
+        infiltrated = np.minimum(np.minimum(rain_depth, parameters.infiltration_capacity_mm_h * hours),
+                                  np.maximum(parameters.soil_capacity_mm - soil_before, 0.0))
         soil = soil_before + infiltrated
-        actual_et = _m4_rainfall_runoff_np.minimum(soil, parameters.potential_et_mm_h * hours)
+        actual_et = np.minimum(soil, parameters.potential_et_mm_h * hours)
         soil = soil - actual_et
-        percolated = _m4_rainfall_runoff_np.minimum(soil, parameters.percolation_mm_h * hours)
+        percolated = np.minimum(soil, parameters.percolation_mm_h * hours)
         soil = soil - percolated
         excess = rain_depth - infiltrated
         fast, fast_release = _release(result["fast_mm"][step], excess, dt_s, parameters.fast_tau_s)
@@ -242,11 +206,11 @@ def simulate_rainfall_runoff(rain_mm_h, area_m2, *, dt_s, source_id,
         result["storage_change_m3"][step] = change
         result["balance_residual_m3"][step] = rain_depth * volume_factor - actual_et * volume_factor - outflow - change
         result["local_q_m3_s"][step] = outflow / dt_s
-    parameter_values = _m4_rainfall_runoff_asdict(parameters)
+    parameter_values = asdict(parameters)
     result["metadata"] = {
         "algorithm": RUNOFF_ALGORITHM, "schema": RUNOFF_SCHEMA, "source_id": source_id,
         "dt_s": float(dt_s), "parameters": parameter_values,
-        "parameter_sha256": _m4_rainfall_runoff_hashlib.sha256(_json(parameter_values).encode("utf-8")).hexdigest(),
+        "parameter_sha256": hashlib.sha256(_json(parameter_values).encode("utf-8")).hexdigest(),
         "cell_order": CELL_ORDER,
         "q_semantics": Q_SEMANTICS,
     }
@@ -264,12 +228,12 @@ def validate_rainfall_runoff_result(result):
             or metadata.get("cell_order") != CELL_ORDER or metadata.get("q_semantics") != Q_SEMANTICS):
         raise ValueError("unsupported schema or algorithm")
     try:
-        if not isinstance(metadata["parameters"], dict) or set(metadata["parameters"]) != set(_m4_rainfall_runoff_asdict(RunoffParameters())):
+        if not isinstance(metadata["parameters"], dict) or set(metadata["parameters"]) != set(asdict(RunoffParameters())):
             raise ValueError("invalid parameter keys")
         parameters = RunoffParameters(**metadata["parameters"])
         dt_s = metadata["dt_s"]
         source = metadata["source_id"]
-        expected_hash = _m4_rainfall_runoff_hashlib.sha256(_json(metadata["parameters"]).encode("utf-8")).hexdigest()
+        expected_hash = hashlib.sha256(_json(metadata["parameters"]).encode("utf-8")).hexdigest()
         if expected_hash != metadata["parameter_sha256"]:
             raise ValueError("parameter identity mismatch")
     except (KeyError, TypeError, OverflowError) as error:
@@ -278,45 +242,45 @@ def validate_rainfall_runoff_result(result):
     if dt_s < 1e-6 or not isinstance(source, str) or not source.strip() or len(source) > 4096:
         raise ValueError("invalid timestep/source")
     rain = result["rain_mm_h"]
-    if not isinstance(rain, _m4_rainfall_runoff_np.ndarray) or rain.ndim != 2:
+    if not isinstance(rain, np.ndarray) or rain.ndim != 2:
         raise ValueError("invalid rain shape")
     steps, cells = rain.shape
     _budget(steps, cells)
     for key in RUNOFF_ARRAY_KEYS:
         shape = (cells,) if key == "area_m2" else ((steps + 1, cells) if key in RUNOFF_STATE_KEYS else (steps, cells))
         array = result[key]
-        if not isinstance(array, _m4_rainfall_runoff_np.ndarray) or array.shape != shape or array.dtype != _m4_rainfall_runoff_np.dtype("float64") or not _m4_rainfall_runoff_np.isfinite(array).all():
+        if not isinstance(array, np.ndarray) or array.shape != shape or array.dtype != np.dtype("float64") or not np.isfinite(array).all():
             raise ValueError(f"invalid saved array {key}")
-        if key not in ("storage_change_m3", "balance_residual_m3") and _m4_rainfall_runoff_np.any(array < 0):
+        if key not in ("storage_change_m3", "balance_residual_m3") and np.any(array < 0):
             raise ValueError(f"negative saved array {key}")
-    if _m4_rainfall_runoff_np.any(result["area_m2"] <= 0) or _m4_rainfall_runoff_np.any(result["area_m2"] > 1e12) or _m4_rainfall_runoff_np.any(rain > 1e6):
+    if np.any(result["area_m2"] <= 0) or np.any(result["area_m2"] > 1e12) or np.any(rain > 1e6):
         raise ValueError("invalid saved forcing bounds")
 
     def equal(actual, expected, name):
-        if not _m4_rainfall_runoff_np.allclose(actual, expected, rtol=1e-10, atol=1e-8):
+        if not np.allclose(actual, expected, rtol=1e-10, atol=1e-8):
             raise ValueError(f"saved balance/ledger mismatch: {name}")
 
     for key, initial in zip(RUNOFF_STATE_KEYS, (parameters.initial_soil_mm, parameters.initial_fast_mm, parameters.initial_slow_mm)):
         equal(result[key][0], initial, key + " initial")
-    if _m4_rainfall_runoff_np.any(result["soil_mm"] > parameters.soil_capacity_mm + 1e-8):
+    if np.any(result["soil_mm"] > parameters.soil_capacity_mm + 1e-8):
         raise ValueError("saved soil exceeds capacity")
     rain_depth = rain * (dt_s / 3600.0)
     hours = dt_s / 3600.0
-    equal(result["infiltration_mm"], _m4_rainfall_runoff_np.minimum(_m4_rainfall_runoff_np.minimum(rain_depth, parameters.infiltration_capacity_mm_h * hours),
-          _m4_rainfall_runoff_np.maximum(parameters.soil_capacity_mm - result["soil_mm"][:-1], 0.0)), "infiltration limits")
+    equal(result["infiltration_mm"], np.minimum(np.minimum(rain_depth, parameters.infiltration_capacity_mm_h * hours),
+          np.maximum(parameters.soil_capacity_mm - result["soil_mm"][:-1], 0.0)), "infiltration limits")
     available_soil = result["soil_mm"][:-1] + result["infiltration_mm"]
-    equal(result["actual_et_mm"], _m4_rainfall_runoff_np.minimum(available_soil, parameters.potential_et_mm_h * hours), "ET limits")
-    equal(result["percolation_mm"], _m4_rainfall_runoff_np.minimum(available_soil - result["actual_et_mm"],
+    equal(result["actual_et_mm"], np.minimum(available_soil, parameters.potential_et_mm_h * hours), "ET limits")
+    equal(result["percolation_mm"], np.minimum(available_soil - result["actual_et_mm"],
           parameters.percolation_mm_h * hours), "percolation limits")
     equal(rain_depth, result["infiltration_mm"] + result["excess_mm"], "rain partition")
-    equal(_m4_rainfall_runoff_np.diff(result["soil_mm"], axis=0), result["infiltration_mm"] - result["actual_et_mm"] - result["percolation_mm"], "soil")
-    equal(_m4_rainfall_runoff_np.diff(result["fast_mm"], axis=0), result["excess_mm"] - result["fast_release_mm"], "fast")
-    equal(_m4_rainfall_runoff_np.diff(result["slow_mm"], axis=0), result["percolation_mm"] - result["slow_release_mm"], "slow")
+    equal(np.diff(result["soil_mm"], axis=0), result["infiltration_mm"] - result["actual_et_mm"] - result["percolation_mm"], "soil")
+    equal(np.diff(result["fast_mm"], axis=0), result["excess_mm"] - result["fast_release_mm"], "fast")
+    equal(np.diff(result["slow_mm"], axis=0), result["percolation_mm"] - result["slow_release_mm"], "slow")
     for state_key, incoming_key, release_key, tau_s in (
             ("fast_mm", "excess_mm", "fast_release_mm", parameters.fast_tau_s),
             ("slow_mm", "percolation_mm", "slow_release_mm", parameters.slow_tau_s)):
         ratio = dt_s / tau_s
-        fraction = -_m4_rainfall_runoff_np.expm1(-ratio)
+        fraction = -np.expm1(-ratio)
         incoming_fraction = (ratio / 2 - ratio**2 / 6 + ratio**3 / 24
                              if ratio < 1e-4 else 1 - fraction / ratio)
         expected_release = result[state_key][:-1] * fraction + result[incoming_key] * incoming_fraction
@@ -325,47 +289,47 @@ def validate_rainfall_runoff_result(result):
     rain_volume = rain_depth * factor
     et_volume = result["actual_et_mm"] * factor
     outflow = (result["fast_release_mm"] + result["slow_release_mm"]) * factor
-    change = sum(_m4_rainfall_runoff_np.diff(result[key], axis=0) for key in RUNOFF_STATE_KEYS) * factor
+    change = sum(np.diff(result[key], axis=0) for key in RUNOFF_STATE_KEYS) * factor
     for key, expected in (("rain_volume_m3", rain_volume), ("et_volume_m3", et_volume),
                           ("outflow_volume_m3", outflow), ("storage_change_m3", change),
                           ("local_q_m3_s", outflow / dt_s)):
         equal(result[key], expected, key)
     residual = rain_volume - et_volume - outflow - change
     equal(result["balance_residual_m3"], residual, "residual ledger")
-    if _m4_rainfall_runoff_np.any(_m4_rainfall_runoff_np.abs(residual) > 1e-8 + 1e-10 * (rain_volume + et_volume + outflow + _m4_rainfall_runoff_np.abs(change))):
+    if np.any(np.abs(residual) > 1e-8 + 1e-10 * (rain_volume + et_volume + outflow + np.abs(change))):
         raise ValueError("nonconservative saved step")
-    return {"valid": True, "max_abs_balance_residual_m3": float(_m4_rainfall_runoff_np.max(_m4_rainfall_runoff_np.abs(residual)))}
+    return {"valid": True, "max_abs_balance_residual_m3": float(np.max(np.abs(residual)))}
 
 # --- terrain_pipeline/rainfall_runoff.py:268 ---
 def save_rainfall_runoff_npz(path, result):
     """Publish a complete archive atomically; an existing path is never replaced."""
     validate_rainfall_runoff_result(result)
     manifest = {"metadata": result["metadata"],
-                "metadata_sha256": _m4_rainfall_runoff_hashlib.sha256(_json(result["metadata"]).encode("utf-8")).hexdigest(),
+                "metadata_sha256": hashlib.sha256(_json(result["metadata"]).encode("utf-8")).hexdigest(),
                 "hashes": {key: _hash(result[key]) for key in RUNOFF_ARRAY_KEYS}}
     payload = _json(manifest).encode("utf-8")
     if len(payload) > 65536:
         raise ValueError("metadata too large")
-    target = _m4_rainfall_runoff_Path(path)
+    target = Path(path)
     if target.exists():
         raise FileExistsError(target)
-    descriptor, temporary = _m4_rainfall_runoff_tempfile.mkstemp(prefix=".runoff-", suffix=".npz", dir=target.parent)
+    descriptor, temporary = tempfile.mkstemp(prefix=".runoff-", suffix=".npz", dir=target.parent)
     try:
-        with _m4_rainfall_runoff_os.fdopen(descriptor, "wb") as stream:
-            _m4_rainfall_runoff_np.savez(stream, manifest=_m4_rainfall_runoff_np.frombuffer(payload, dtype=_m4_rainfall_runoff_np.uint8),
+        with os.fdopen(descriptor, "wb") as stream:
+            np.savez(stream, manifest=np.frombuffer(payload, dtype=np.uint8),
                      **{key: result[key] for key in RUNOFF_ARRAY_KEYS})
             stream.flush()
-            _m4_rainfall_runoff_os.fsync(stream.fileno())
-        _m4_rainfall_runoff_os.link(temporary, target)
+            os.fsync(stream.fileno())
+        os.link(temporary, target)
     finally:
-        _m4_rainfall_runoff_os.unlink(temporary)
+        os.unlink(temporary)
 
 # --- terrain_pipeline/rainfall_runoff.py:292 ---
 def load_rainfall_runoff_npz(path):
     """Bound ZIP/NPY sizes before allocation, verify hashes, then static balances."""
     expected_names = {key + ".npy" for key in RUNOFF_ARRAY_KEYS} | {"manifest.npy"}
     with open(path, "rb") as stream:
-        with _m4_rainfall_runoff_zipfile.ZipFile(stream) as archive:
+        with zipfile.ZipFile(stream) as archive:
             members = archive.infolist()
             if len(members) != len(expected_names) or {member.filename for member in members} != expected_names:
                 raise ValueError("unexpected archive members")
@@ -374,17 +338,17 @@ def load_rainfall_runoff_npz(path):
             shapes = {}
             for member in members:
                 with archive.open(member) as array_stream:
-                    version = _m4_rainfall_runoff_np.lib.format.read_magic(array_stream)
+                    version = np.lib.format.read_magic(array_stream)
                     if version != (1, 0):
                         raise ValueError("unsupported NPY version")
-                    shape, fortran, dtype = _m4_rainfall_runoff_np.lib.format.read_array_header_1_0(array_stream, max_header_size=4096)
+                    shape, fortran, dtype = np.lib.format.read_array_header_1_0(array_stream, max_header_size=4096)
                     header_bytes = array_stream.tell()
                     if member.filename == "manifest.npy":
-                        if dtype != _m4_rainfall_runoff_np.dtype("uint8") or len(shape) != 1 or not 0 < shape[0] <= 65536:
+                        if dtype != np.dtype("uint8") or len(shape) != 1 or not 0 < shape[0] <= 65536:
                             raise ValueError("invalid manifest")
-                    elif dtype != _m4_rainfall_runoff_np.dtype("float64") or len(shape) not in (1, 2) or any(size < 1 or size > RUNOFF_MAX_STEPS + 1 for size in shape):
+                    elif dtype != np.dtype("float64") or len(shape) not in (1, 2) or any(size < 1 or size > RUNOFF_MAX_STEPS + 1 for size in shape):
                         raise ValueError("invalid archive array header")
-                    if fortran or _m4_rainfall_runoff_math.prod(shape) * dtype.itemsize + header_bytes != member.file_size:
+                    if fortran or math.prod(shape) * dtype.itemsize + header_bytes != member.file_size:
                         raise ValueError("invalid archive array size")
                     shapes[member.filename] = shape
             rain_shape = shapes["rain_mm_h.npy"]
@@ -397,18 +361,18 @@ def load_rainfall_runoff_npz(path):
                 if shapes[key + ".npy"] != expected_shape:
                     raise ValueError("inconsistent archive shapes")
         stream.seek(0)
-        with _m4_rainfall_runoff_np.load(stream, allow_pickle=False) as archive:
+        with np.load(stream, allow_pickle=False) as archive:
             try:
                 manifest = _strict_json(archive["manifest"].tobytes().decode("utf-8"))
                 if set(manifest) != {"metadata", "metadata_sha256", "hashes"} or set(manifest["hashes"]) != set(RUNOFF_ARRAY_KEYS):
                     raise ValueError("invalid manifest keys")
-                if _m4_rainfall_runoff_hashlib.sha256(_json(manifest["metadata"]).encode("utf-8")).hexdigest() != manifest["metadata_sha256"]:
+                if hashlib.sha256(_json(manifest["metadata"]).encode("utf-8")).hexdigest() != manifest["metadata_sha256"]:
                     raise ValueError("metadata hash mismatch")
                 result = {key: archive[key] for key in RUNOFF_ARRAY_KEYS}
                 result["metadata"] = manifest["metadata"]
                 if any(_hash(result[key]) != manifest["hashes"][key] for key in RUNOFF_ARRAY_KEYS):
                     raise ValueError("archive hash mismatch")
-            except (KeyError, TypeError, UnicodeError, _m4_rainfall_runoff_json.JSONDecodeError) as error:
+            except (KeyError, TypeError, UnicodeError, json.JSONDecodeError) as error:
                 raise ValueError("invalid archive manifest") from error
     validate_rainfall_runoff_result(result)
     return result
@@ -423,44 +387,44 @@ METRIC_STATE_KEYS = ("soil_mm", "fast_mm", "slow_mm")
 # --- terrain_pipeline/surface_rivers/metric_runoff.py:14 ---
 def _output_state_indices(output_indices, steps):
     if output_indices is None:
-        return _m4_runoff_np.arange(steps + 1, dtype=_m4_runoff_np.int64)
-    if not isinstance(output_indices, (list, tuple, _m4_runoff_np.ndarray)):
+        return np.arange(steps + 1, dtype=np.int64)
+    if not isinstance(output_indices, (list, tuple, np.ndarray)):
         raise ValueError("output_indices must be increasing end-state indices")
-    indices = _m4_runoff_np.asarray(output_indices)
+    indices = np.asarray(output_indices)
     if indices.ndim != 1 or indices.dtype.kind not in "iu" or indices.size == 0:
         raise ValueError("output_indices must be nonempty integer end-state indices")
-    if _m4_runoff_np.any(indices < 1) or _m4_runoff_np.any(indices > steps) or _m4_runoff_np.any(indices[1:] <= indices[:-1]):
+    if np.any(indices < 1) or np.any(indices > steps) or np.any(indices[1:] <= indices[:-1]):
         raise ValueError("output_indices must be strictly increasing in 1..T")
-    return indices.astype(_m4_runoff_np.int64, copy=True)
+    return indices.astype(np.int64, copy=True)
 
 # --- terrain_pipeline/surface_rivers/metric_runoff.py:27 ---
 def runoff_from_forcing(terrain, forcing, *, parameters=None, output_indices=None):
     """Run every forcing interval; optionally sample state frames after solving."""
-    from terrain_pipeline.common_infra import RainfallForcing as _m4_runoff_RainfallForcing
-    from terrain_pipeline.common_infra import TerrainGrid as _m4_runoff_TerrainGrid
-    if not isinstance(terrain, _m4_runoff_TerrainGrid) or not isinstance(forcing, _m4_runoff_RainfallForcing):
+    from terrain_pipeline.common_infra import RainfallForcing
+    from terrain_pipeline.common_infra import TerrainGrid
+    if not isinstance(terrain, TerrainGrid) or not isinstance(forcing, RainfallForcing):
         raise ValueError("TerrainGrid and RainfallForcing required")
     if parameters is not None and not isinstance(parameters, RunoffParameters):
         raise ValueError("parameters must be RunoffParameters")
     if forcing.rain_mm_h.shape[1:] != terrain.valid_mask.shape:
         raise ValueError("forcing grid shape must match terrain")
-    if _m4_runoff_np.any(forcing.rain_mm_h[:, ~terrain.valid_mask] != 0.):
+    if np.any(forcing.rain_mm_h[:, ~terrain.valid_mask] != 0.):
         raise ValueError("rain on invalid terrain cells is unsupported")
     intervals = forcing.interval_seconds
-    if _m4_runoff_np.any(intervals != intervals[0]):
+    if np.any(intervals != intervals[0]):
         raise ValueError("uniform forcing intervals required by fixed-dt solver")
     indices = _output_state_indices(output_indices, intervals.size)
-    cell_ids = _m4_runoff_np.flatnonzero(terrain.valid_mask).astype(_m4_runoff_np.int64)
+    cell_ids = np.flatnonzero(terrain.valid_mask).astype(np.int64)
     rain = forcing.rain_mm_h.reshape(intervals.size, -1)[:, cell_ids]
-    area = _m4_runoff_np.full(cell_ids.size, terrain.cell_area_m2, dtype=_m4_runoff_np.float64)
+    area = np.full(cell_ids.size, terrain.cell_area_m2, dtype=np.float64)
     native = simulate_rainfall_runoff(rain, area, dt_s=float(intervals[0]),
                                      source_id=forcing.source_id, parameters=parameters)
-    with _m4_runoff_np.errstate(over="ignore", invalid="ignore"):
-        per_step = {key: _m4_runoff_np.sum(native[key], axis=1, dtype=_m4_runoff_np.float64) for key in RUNOFF_LEDGER_KEYS}
-        totals = {key: float(_m4_runoff_np.sum(values, dtype=_m4_runoff_np.float64))
+    with np.errstate(over="ignore", invalid="ignore"):
+        per_step = {key: np.sum(native[key], axis=1, dtype=np.float64) for key in RUNOFF_LEDGER_KEYS}
+        totals = {key: float(np.sum(values, dtype=np.float64))
                   for key, values in per_step.items()}
-    if any(not _m4_runoff_np.isfinite(values).all() for values in per_step.values()) or any(
-            not _m4_runoff_np.isfinite(value) for value in totals.values()):
+    if any(not np.isfinite(values).all() for values in per_step.values()) or any(
+            not np.isfinite(value) for value in totals.values()):
         raise ValueError("runoff ledger overflow: finite totals required")
     ledger = per_step | {"totals_m3": totals}
     output_times = forcing.time_seconds[indices].copy()
@@ -477,7 +441,7 @@ def runoff_from_forcing(terrain, forcing, *, parameters=None, output_indices=Non
             "forcing_identity_sha256": forcing.identity_sha256,
             "dt_solver_seconds": float(intervals[0]),
             "solver_role": "independent_cell_hydrology_no_channel_hydraulics",
-            "dt_output_seconds": _m4_runoff_np.diff(output_times),
+            "dt_output_seconds": np.diff(output_times),
             "q_semantics": "interval_average_local_release_not_river_routed",
             "state_semantics": "end_of_interval",
             "status": "diagnostic_runoff",
@@ -493,21 +457,21 @@ def boundary_flux(boundary, proposed_q_m3_s):
 
     This filters proposals only; it does not solve for a physical boundary flux.
     """
-    from terrain_pipeline.common_infra import BoundaryGrid as _m4_runoff_BoundaryGrid
-    if not isinstance(boundary, _m4_runoff_BoundaryGrid):
+    from terrain_pipeline.common_infra import BoundaryGrid
+    if not isinstance(boundary, BoundaryGrid):
         raise ValueError("BoundaryGrid required")
-    proposal = _m4_runoff_np.asarray(proposed_q_m3_s)
+    proposal = np.asarray(proposed_q_m3_s)
     if (proposal.shape != boundary.kind.shape or proposal.dtype.kind not in "fiu"
-            or not _m4_runoff_np.isfinite(proposal).all()):
+            or not np.isfinite(proposal).all()):
         raise ValueError("finite numeric proposed_q_m3_s matching boundary shape required")
-    if _m4_runoff_np.any((boundary.kind == "unknown_boundary") & (proposal != 0.)):
+    if np.any((boundary.kind == "unknown_boundary") & (proposal != 0.)):
         raise ValueError("nonzero flux on unknown boundary is unresolved")
-    result = _m4_runoff_np.zeros(boundary.kind.shape, dtype=_m4_runoff_np.float64)
+    result = np.zeros(boundary.kind.shape, dtype=np.float64)
     open_mask = boundary.kind == "open_outflow"
-    result[open_mask] = _m4_runoff_np.maximum(proposal[open_mask], 0.)
+    result[open_mask] = np.maximum(proposal[open_mask], 0.)
     stage_mask = boundary.kind == "prescribed_stage"
-    result[stage_mask] = _m4_runoff_np.where(boundary.allow_inflow[stage_mask], proposal[stage_mask],
-                                  _m4_runoff_np.maximum(proposal[stage_mask], 0.))
+    result[stage_mask] = np.where(boundary.allow_inflow[stage_mask], proposal[stage_mask],
+                                  np.maximum(proposal[stage_mask], 0.))
     discharge_mask = boundary.kind == "prescribed_discharge"
     if boundary.discharge_m3_s is not None:
         result[discharge_mask] = boundary.discharge_m3_s[discharge_mask]
@@ -550,7 +514,7 @@ def validate_large_rainfall_runoff_result(native, *, chunk_size=None):
     if not isinstance(native, dict) or set(native) != set(RUNOFF_ARRAY_KEYS) | {"metadata"}:
         raise ValueError("unexpected large native result keys")
     rain = native["rain_mm_h"]
-    if not isinstance(rain, _m4_large_runoff_np.ndarray) or rain.ndim != 2:
+    if not isinstance(rain, np.ndarray) or rain.ndim != 2:
         raise ValueError("invalid large native rain shape")
     steps, cells = rain.shape
     batch_size = _batch_size(steps, chunk_size) if steps > 0 else 0
@@ -559,7 +523,7 @@ def validate_large_rainfall_runoff_result(native, *, chunk_size=None):
         expected = (cells,) if key == "area_m2" else (
             (steps + 1, cells) if key in RUNOFF_STATE_KEYS else (steps, cells))
         value = native[key]
-        if not isinstance(value, _m4_large_runoff_np.ndarray) or value.dtype != _m4_large_runoff_np.float64 or value.shape != expected:
+        if not isinstance(value, np.ndarray) or value.dtype != np.float64 or value.shape != expected:
             raise ValueError("invalid large native shape/dtype: " + key)
     maximum_residual = 0.
     for start in range(0, cells, batch_size):
@@ -575,32 +539,32 @@ def validate_large_rainfall_runoff_result(native, *, chunk_size=None):
 def runoff_from_forcing_large(terrain, forcing, *, parameters=None,
                               output_indices=None, chunk_size=None):
     """Return the regular adapter shape while solving bounded valid-cell batches."""
-    from terrain_pipeline.common_infra import RainfallForcing as _m4_large_runoff_RainfallForcing
-    from terrain_pipeline.common_infra import TerrainGrid as _m4_large_runoff_TerrainGrid
-    if not isinstance(terrain, _m4_large_runoff_TerrainGrid) or not isinstance(forcing, _m4_large_runoff_RainfallForcing):
+    from terrain_pipeline.common_infra import RainfallForcing
+    from terrain_pipeline.common_infra import TerrainGrid
+    if not isinstance(terrain, TerrainGrid) or not isinstance(forcing, RainfallForcing):
         raise ValueError("TerrainGrid and RainfallForcing required")
     if parameters is not None and not isinstance(parameters, RunoffParameters):
         raise ValueError("parameters must be RunoffParameters")
     if forcing.rain_mm_h.shape[1:] != terrain.valid_mask.shape:
         raise ValueError("forcing grid shape must match terrain")
-    if _m4_large_runoff_np.any(forcing.rain_mm_h[:, ~terrain.valid_mask] != 0.):
+    if np.any(forcing.rain_mm_h[:, ~terrain.valid_mask] != 0.):
         raise ValueError("rain on invalid terrain cells is unsupported")
     intervals = forcing.interval_seconds
-    if _m4_large_runoff_np.any(intervals != intervals[0]):
+    if np.any(intervals != intervals[0]):
         raise ValueError("uniform forcing intervals required by fixed-dt solver")
     indices = _output_state_indices(output_indices, intervals.size)
     batch_size = _batch_size(intervals.size, chunk_size)
-    cell_ids = _m4_large_runoff_np.flatnonzero(terrain.valid_mask).astype(_m4_large_runoff_np.int64)
+    cell_ids = np.flatnonzero(terrain.valid_mask).astype(np.int64)
     steps, cells = intervals.size, cell_ids.size
     _large_budget(steps, cells, terrain.elevation_m.size, indices.size, batch_size)
-    native = {key: _m4_large_runoff_np.empty((steps, cells), dtype=_m4_large_runoff_np.float64) for key in STEP_KEYS}
-    native.update({key: _m4_large_runoff_np.empty((steps + 1, cells), dtype=_m4_large_runoff_np.float64) for key in RUNOFF_STATE_KEYS})
-    native["area_m2"] = _m4_large_runoff_np.empty(cells, dtype=_m4_large_runoff_np.float64)
+    native = {key: np.empty((steps, cells), dtype=np.float64) for key in STEP_KEYS}
+    native.update({key: np.empty((steps + 1, cells), dtype=np.float64) for key in RUNOFF_STATE_KEYS})
+    native["area_m2"] = np.empty(cells, dtype=np.float64)
     flattened_rain = forcing.rain_mm_h.reshape(steps, -1)
     for start in range(0, cells, batch_size):
         stop = min(start + batch_size, cells)
         batch_rain = flattened_rain[:, cell_ids[start:stop]]
-        batch_area = _m4_large_runoff_np.full(stop - start, terrain.cell_area_m2, dtype=_m4_large_runoff_np.float64)
+        batch_area = np.full(stop - start, terrain.cell_area_m2, dtype=np.float64)
         batch = simulate_rainfall_runoff(batch_rain, batch_area, dt_s=float(intervals[0]),
                                         source_id=forcing.source_id, parameters=parameters)
         for key in RUNOFF_ARRAY_KEYS:
@@ -611,11 +575,11 @@ def runoff_from_forcing_large(terrain, forcing, *, parameters=None,
         if start == 0:
             native["metadata"] = batch["metadata"]
         del batch
-    with _m4_large_runoff_np.errstate(over="ignore", invalid="ignore"):
-        per_step = {key: _m4_large_runoff_np.sum(native[key], axis=1, dtype=_m4_large_runoff_np.float64) for key in RUNOFF_LEDGER_KEYS}
-        totals = {key: float(_m4_large_runoff_np.sum(values, dtype=_m4_large_runoff_np.float64)) for key, values in per_step.items()}
-    if any(not _m4_large_runoff_np.isfinite(values).all() for values in per_step.values()) or any(
-            not _m4_large_runoff_np.isfinite(value) for value in totals.values()):
+    with np.errstate(over="ignore", invalid="ignore"):
+        per_step = {key: np.sum(native[key], axis=1, dtype=np.float64) for key in RUNOFF_LEDGER_KEYS}
+        totals = {key: float(np.sum(values, dtype=np.float64)) for key, values in per_step.items()}
+    if any(not np.isfinite(values).all() for values in per_step.values()) or any(
+            not np.isfinite(value) for value in totals.values()):
         raise ValueError("runoff ledger overflow: finite totals required")
     output_times = forcing.time_seconds[indices].copy()
     return {
@@ -631,7 +595,7 @@ def runoff_from_forcing_large(terrain, forcing, *, parameters=None,
             "forcing_identity_sha256": forcing.identity_sha256,
             "dt_solver_seconds": float(intervals[0]),
             "solver_role": "independent_cell_hydrology_no_channel_hydraulics",
-            "dt_output_seconds": _m4_large_runoff_np.diff(output_times),
+            "dt_output_seconds": np.diff(output_times),
             "q_semantics": "interval_average_local_release_not_river_routed",
             "state_semantics": "end_of_interval", "status": "diagnostic_runoff",
             "hydraulic_ready": False, "natural_outlet_verified": False,
@@ -653,7 +617,7 @@ MONTH_SECONDS = _m4_lowland_runoff_MONTH_DAYS * 86400.
 YEAR_SECONDS = float(MONTH_SECONDS.sum())
 
 # --- terrain_pipeline/surface_rivers/metric_lowland_runoff.py:19 ---
-@_m4_lowland_runoff_dataclass(frozen=True)
+@dataclass(frozen=True)
 class LowlandRunoffConfig:
     relief_radius_m: float = 300.
     lowland_relief_m: float = 20.
@@ -676,9 +640,9 @@ class LowlandRunoffConfig:
     floodplain_max_height_above_channel_m: float = 1.
 
 # --- terrain_pipeline/surface_rivers/metric_lowland_runoff.py:42 ---
-@_m4_lowland_runoff_njit(cache=True)
+@njit(cache=True)
 def _accumulate(local, receiver, order):
-    routed = local.astype(_m4_lowland_runoff_np.float64)
+    routed = local.astype(np.float64)
     for cell in order:
         target = receiver[cell]
         if target >= 0:
@@ -686,12 +650,12 @@ def _accumulate(local, receiver, order):
     return routed
 
 # --- terrain_pipeline/surface_rivers/metric_lowland_runoff.py:52 ---
-@_m4_lowland_runoff_njit(cache=True)
+@njit(cache=True)
 def _monthly_storage(local, receiver, order, capacity, storage, evaporation,
                      release_fraction, perimeter):
-    inflow = local.astype(_m4_lowland_runoff_np.float64)
-    routed = _m4_lowland_runoff_np.zeros(local.size, _m4_lowland_runoff_np.float64)
-    et_cells = _m4_lowland_runoff_np.zeros(local.size, _m4_lowland_runoff_np.float64)
+    inflow = local.astype(np.float64)
+    routed = np.zeros(local.size, np.float64)
+    et_cells = np.zeros(local.size, np.float64)
     evaporated = 0.
     released = 0.
     overflow_total = 0.
@@ -740,11 +704,11 @@ class EventRunoffRouter:
         self.config = LowlandRunoffConfig() if config is None else config
         if not isinstance(self.config, LowlandRunoffConfig):
             raise ValueError("LowlandRunoffConfig required")
-        capacity = _m4_lowland_runoff_np.asarray(capacity_m3, _m4_lowland_runoff_np.float64)
-        storage = _m4_lowland_runoff_np.asarray(initial_storage_m3, _m4_lowland_runoff_np.float64)
-        receiver = _m4_lowland_runoff_np.asarray(receiver)
-        order = _m4_lowland_runoff_np.asarray(topological_order)
-        perimeter = _m4_lowland_runoff_np.asarray(perimeter_mask)
+        capacity = np.asarray(capacity_m3, np.float64)
+        storage = np.asarray(initial_storage_m3, np.float64)
+        receiver = np.asarray(receiver)
+        order = np.asarray(topological_order)
+        perimeter = np.asarray(perimeter_mask)
         if (capacity.ndim not in (1, 2) or not 1 <= capacity.size <= 4_000_000
                 or storage.shape != capacity.shape or perimeter.shape != capacity.shape
                 or perimeter.dtype.kind != "b"
@@ -752,26 +716,26 @@ class EventRunoffRouter:
                 or receiver.dtype.kind not in "iu" or order.dtype.kind not in "iu"):
             raise ValueError("bounded storage arrays, boolean perimeter and integer saved DAG required")
         receiver, order = receiver.ravel(), order.ravel()
-        if (_m4_lowland_runoff_np.any(receiver < -1) or _m4_lowland_runoff_np.any(receiver >= capacity.size)
-                or not _m4_lowland_runoff_np.array_equal(_m4_lowland_runoff_np.sort(order), _m4_lowland_runoff_np.arange(capacity.size))):
+        if (np.any(receiver < -1) or np.any(receiver >= capacity.size)
+                or not np.array_equal(np.sort(order), np.arange(capacity.size))):
             raise ValueError("receiver range or topological permutation invalid")
-        rank = _m4_lowland_runoff_np.empty(capacity.size, _m4_lowland_runoff_np.int64)
-        rank[order] = _m4_lowland_runoff_np.arange(capacity.size)
-        sources = _m4_lowland_runoff_np.flatnonzero(receiver >= 0)
-        if _m4_lowland_runoff_np.any(rank[sources] >= rank[receiver[sources]]):
+        rank = np.empty(capacity.size, np.int64)
+        rank[order] = np.arange(capacity.size)
+        sources = np.flatnonzero(receiver >= 0)
+        if np.any(rank[sources] >= rank[receiver[sources]]):
             raise ValueError("saved DAG must be upstream to downstream")
-        if (not _m4_lowland_runoff_np.isfinite(capacity).all() or not _m4_lowland_runoff_np.isfinite(storage).all()
-                or _m4_lowland_runoff_np.any(capacity < 0.) or _m4_lowland_runoff_np.any(storage < 0.) or _m4_lowland_runoff_np.any(storage > capacity)
-                or not _m4_lowland_runoff_np.isfinite(storage.sum()) or not _m4_lowland_runoff_np.isfinite(capacity.sum())
-                or not _m4_lowland_runoff_np.isfinite(spacing_m) or not 0. < spacing_m <= 1e6
-                or not _m4_lowland_runoff_np.isfinite(self.config.monthly_release_fraction)
+        if (not np.isfinite(capacity).all() or not np.isfinite(storage).all()
+                or np.any(capacity < 0.) or np.any(storage < 0.) or np.any(storage > capacity)
+                or not np.isfinite(storage.sum()) or not np.isfinite(capacity.sum())
+                or not np.isfinite(spacing_m) or not 0. < spacing_m <= 1e6
+                or not np.isfinite(self.config.monthly_release_fraction)
                 or not 0. <= self.config.monthly_release_fraction <= 1.
-                or not _m4_lowland_runoff_np.isfinite(self.config.monthly_evaporation_depth_m)
+                or not np.isfinite(self.config.monthly_evaporation_depth_m)
                 or self.config.monthly_evaporation_depth_m < 0.):
             raise ValueError("finite physical capacity, storage and event rates required")
         self.shape = capacity.shape
-        self.receiver = receiver.astype(_m4_lowland_runoff_np.int64, copy=True)
-        self.order = order.astype(_m4_lowland_runoff_np.int64, copy=True)
+        self.receiver = receiver.astype(np.int64, copy=True)
+        self.order = order.astype(np.int64, copy=True)
         self.capacity = capacity.ravel().copy()
         self.storage = storage.ravel().copy()
         self.perimeter = perimeter.ravel().copy()
@@ -779,20 +743,20 @@ class EventRunoffRouter:
 
     def step(self, local_runoff_m3, interval_seconds, *, reference_month_seconds=30. * 86400.):
         """Advance one bounded interval; return per-cell volumes and a ledger."""
-        local = _m4_lowland_runoff_np.asarray(local_runoff_m3, _m4_lowland_runoff_np.float64)
-        if (local.shape != self.shape or not _m4_lowland_runoff_np.isfinite(local).all() or _m4_lowland_runoff_np.any(local < 0.)
-                or not _m4_lowland_runoff_np.isfinite(local.sum())
-                or not _m4_lowland_runoff_np.isfinite(interval_seconds) or not 0. < interval_seconds <= 32. * 86400.
-                or not _m4_lowland_runoff_np.isfinite(reference_month_seconds) or reference_month_seconds <= 0.):
+        local = np.asarray(local_runoff_m3, np.float64)
+        if (local.shape != self.shape or not np.isfinite(local).all() or np.any(local < 0.)
+                or not np.isfinite(local.sum())
+                or not np.isfinite(interval_seconds) or not 0. < interval_seconds <= 32. * 86400.
+                or not np.isfinite(reference_month_seconds) or reference_month_seconds <= 0.):
             raise ValueError("finite nonnegative runoff and bounded positive physical interval required")
         ratio = interval_seconds / reference_month_seconds
         release = self.config.monthly_release_fraction
         release_fraction = (1. if release == 1. else
-                            -_m4_lowland_runoff_np.expm1(_m4_lowland_runoff_np.log1p(-release) * ratio))
+                            -np.expm1(np.log1p(-release) * ratio))
         evaporation = self.config.monthly_evaporation_depth_m * self.cell_area_m2 * ratio
         before = float(self.storage.sum())
         input_volume = float(local.sum())
-        if not _m4_lowland_runoff_np.isfinite(evaporation) or not _m4_lowland_runoff_np.isfinite(before + input_volume):
+        if not np.isfinite(evaporation) or not np.isfinite(before + input_volume):
             raise ValueError("finite aggregate event water and evaporation required")
         routed, et_cells, et, released, overflow, unknown, unresolved = _monthly_storage(
             local.ravel(), self.receiver, self.order, self.capacity, self.storage,
@@ -819,7 +783,7 @@ def prepare_event_routing(receiver, topological_order, capacity_m3, initial_stor
                              perimeter_mask, spacing_m, config=config)
 
 # --- terrain_pipeline/surface_rivers/metric_lowland_runoff.py:185 ---
-@_m4_lowland_runoff_njit(cache=True)
+@njit(cache=True)
 def _close(mask, receiver, order):
     result = mask.copy()
     for cell in order:
@@ -828,10 +792,10 @@ def _close(mask, receiver, order):
     return result
 
 # --- terrain_pipeline/surface_rivers/metric_lowland_runoff.py:194 ---
-@_m4_lowland_runoff_njit(cache=True)
+@njit(cache=True)
 def _first_object(flags, receiver, order):
-    owner = _m4_lowland_runoff_np.full(flags.size, -1, _m4_lowland_runoff_np.int64)
-    received_flags = _m4_lowland_runoff_np.zeros(flags.size, _m4_lowland_runoff_np.uint8)
+    owner = np.full(flags.size, -1, np.int64)
+    received_flags = np.zeros(flags.size, np.uint8)
     for k in range(order.size - 1, -1, -1):
         cell = order[k]
         if flags[cell] != 0:
@@ -843,12 +807,12 @@ def _first_object(flags, receiver, order):
     return owner, received_flags
 
 # --- terrain_pipeline/surface_rivers/metric_lowland_runoff.py:209 ---
-@_m4_lowland_runoff_njit(cache=True)
+@njit(cache=True)
 def _channel_corridor(channel, receiver, order, work, cols, spacing,
                       max_distance, max_hand):
-    distance = _m4_lowland_runoff_np.full(channel.size, _m4_lowland_runoff_np.inf)
-    channel_height = _m4_lowland_runoff_np.zeros(channel.size, _m4_lowland_runoff_np.float64)
-    corridor = _m4_lowland_runoff_np.zeros(channel.size, _m4_lowland_runoff_np.bool_)
+    distance = np.full(channel.size, np.inf)
+    channel_height = np.zeros(channel.size, np.float64)
+    corridor = np.zeros(channel.size, np.bool_)
     for k in range(order.size - 1, -1, -1):
         cell = order[k]
         if channel[cell]:
@@ -858,7 +822,7 @@ def _channel_corridor(channel, receiver, order, work, cols, spacing,
             target = receiver[cell]
             dr = cell // cols - target // cols
             dc = cell % cols - target % cols
-            distance[cell] = distance[target] + spacing * _m4_lowland_runoff_np.sqrt(dr * dr + dc * dc)
+            distance[cell] = distance[target] + spacing * np.sqrt(dr * dr + dc * dc)
             channel_height[cell] = channel_height[target]
         corridor[cell] = (distance[cell] <= max_distance
                           and work[cell] - channel_height[cell] <= max_hand)
@@ -875,33 +839,33 @@ def _validate(height, raises, receiver, order, area, spacing, runoff, config):
         raise ValueError("integer receiver and topological_order [N] required")
     if runoff.shape not in ((12, *height.shape), (12, height.size)):
         raise ValueError("12 months of local runoff volumes required")
-    if not _m4_lowland_runoff_np.isfinite(spacing) or spacing <= 0.:
+    if not np.isfinite(spacing) or spacing <= 0.:
         raise ValueError("positive finite spacing_m required")
     for values in (height, raises, area, runoff):
-        if not _m4_lowland_runoff_np.isfinite(values).all():
+        if not np.isfinite(values).all():
             raise ValueError("finite terrain and runoff required")
-    if _m4_lowland_runoff_np.any(raises < 0.) or _m4_lowland_runoff_np.any(area < spacing ** 2) or _m4_lowland_runoff_np.any(runoff < 0.):
+    if np.any(raises < 0.) or np.any(area < spacing ** 2) or np.any(runoff < 0.):
         raise ValueError("nonnegative raise/runoff and physical cell areas required")
-    if not _m4_lowland_runoff_np.isfinite(runoff.sum(dtype=_m4_lowland_runoff_np.float64)):
+    if not np.isfinite(runoff.sum(dtype=np.float64)):
         raise ValueError("finite aggregate runoff volume required")
-    if (_m4_lowland_runoff_np.any(receiver < -1) or _m4_lowland_runoff_np.any(receiver >= height.size)
-            or not _m4_lowland_runoff_np.array_equal(_m4_lowland_runoff_np.sort(order), _m4_lowland_runoff_np.arange(height.size))):
+    if (np.any(receiver < -1) or np.any(receiver >= height.size)
+            or not np.array_equal(np.sort(order), np.arange(height.size))):
         raise ValueError("receiver range or topological permutation invalid")
-    rank = _m4_lowland_runoff_np.empty(height.size, _m4_lowland_runoff_np.int64)
-    rank[order] = _m4_lowland_runoff_np.arange(height.size)
-    sources = _m4_lowland_runoff_np.flatnonzero(receiver >= 0)
+    rank = np.empty(height.size, np.int64)
+    rank[order] = np.arange(height.size)
+    sources = np.flatnonzero(receiver >= 0)
     targets = receiver[sources]
-    if _m4_lowland_runoff_np.any(rank[sources] >= rank[targets]):
+    if np.any(rank[sources] >= rank[targets]):
         raise ValueError("topological_order must be upstream to downstream")
     rows, cols = height.shape
-    if (_m4_lowland_runoff_np.any(_m4_lowland_runoff_np.abs(sources // cols - targets // cols) > 1)
-            or _m4_lowland_runoff_np.any(_m4_lowland_runoff_np.abs(sources % cols - targets % cols) > 1)):
+    if (np.any(np.abs(sources // cols - targets // cols) > 1)
+            or np.any(np.abs(sources % cols - targets % cols) > 1)):
         raise ValueError("saved routing edges must connect neighboring terrain cells")
     work = (height + raises).ravel()
-    if _m4_lowland_runoff_np.any(work[targets] > work[sources] + 1e-7):
+    if np.any(work[targets] > work[sources] + 1e-7):
         raise ValueError("saved routing must not climb its working surface")
-    values = _m4_lowland_runoff_asdict(config)
-    if any(not _m4_lowland_runoff_np.isfinite(v) or v < 0. for v in values.values()):
+    values = asdict(config)
+    if any(not np.isfinite(v) or v < 0. for v in values.values()):
         raise ValueError("finite nonnegative configuration required")
     if (not 1 <= config.simulation_years <= 5 or type(config.simulation_years) is not int
             or not 1 <= config.seasonal_months <= config.persistent_months <= 12
@@ -914,14 +878,14 @@ def _validate(height, raises, receiver, order, area, spacing, runoff, config):
 # --- terrain_pipeline/surface_rivers/metric_lowland_runoff.py:277 ---
 def lowland_geometry(height, spacing_m, config):
     """Original-surface local relief, slope and lowland mask on a regular sample."""
-    window = 2 * max(1, int(_m4_lowland_runoff_np.ceil(config.relief_radius_m / spacing_m))) + 1
-    relief = _m4_lowland_runoff_maximum_filter(height, size=window, mode="nearest") - _m4_lowland_runoff_minimum_filter(
+    window = 2 * max(1, int(np.ceil(config.relief_radius_m / spacing_m))) + 1
+    relief = maximum_filter(height, size=window, mode="nearest") - minimum_filter(
         height, size=window, mode="nearest")
     gradients = []
     for axis in range(2):
-        gradients.append(_m4_lowland_runoff_np.gradient(height, spacing_m, axis=axis)
-                         if height.shape[axis] > 1 else _m4_lowland_runoff_np.zeros_like(height))
-    slope = _m4_lowland_runoff_np.hypot(*gradients)
+        gradients.append(np.gradient(height, spacing_m, axis=axis)
+                         if height.shape[axis] > 1 else np.zeros_like(height))
+    slope = np.hypot(*gradients)
     lowland = (relief <= config.lowland_relief_m) & (slope <= config.lowland_slope)
     return relief, slope, lowland
 
@@ -938,24 +902,24 @@ def classify_and_route(original_td_m, working_raise_m, receiver, topological_ord
     config = LowlandRunoffConfig() if config is None else config
     if not isinstance(config, LowlandRunoffConfig):
         raise ValueError("LowlandRunoffConfig required")
-    height = _m4_lowland_runoff_np.asarray(original_td_m, _m4_lowland_runoff_np.float64)
-    raises = _m4_lowland_runoff_np.asarray(working_raise_m, _m4_lowland_runoff_np.float64)
-    receiver = _m4_lowland_runoff_np.asarray(receiver)
-    order = _m4_lowland_runoff_np.asarray(topological_order)
-    area = _m4_lowland_runoff_np.asarray(contributing_area_m2, _m4_lowland_runoff_np.float64)
-    runoff = _m4_lowland_runoff_np.asarray(monthly_local_runoff_m3)
+    height = np.asarray(original_td_m, np.float64)
+    raises = np.asarray(working_raise_m, np.float64)
+    receiver = np.asarray(receiver)
+    order = np.asarray(topological_order)
+    area = np.asarray(contributing_area_m2, np.float64)
+    runoff = np.asarray(monthly_local_runoff_m3)
     _validate(height, raises, receiver, order, area, spacing_m, runoff, config)
-    receiver = receiver.astype(_m4_lowland_runoff_np.int64, copy=False)
-    order = order.astype(_m4_lowland_runoff_np.int64, copy=False)
+    receiver = receiver.astype(np.int64, copy=False)
+    order = order.astype(np.int64, copy=False)
     runoff = runoff.reshape(12, -1)
     relief, slope, lowland = lowland_geometry(height, spacing_m, config)
-    perimeter = _m4_lowland_runoff_np.zeros(height.shape, bool)
+    perimeter = np.zeros(height.shape, bool)
     perimeter[[0, -1], :] = True
     perimeter[:, [0, -1]] = True
-    concentration = area.ravel() >= _m4_lowland_runoff_np.where(lowland.ravel(),
+    concentration = area.ravel() >= np.where(lowland.ravel(),
         config.lowland_initiation_area_m2, config.upland_initiation_area_m2)
-    full_mean = _m4_lowland_runoff_np.zeros(height.size, _m4_lowland_runoff_np.float64)
-    raw_wet_count = _m4_lowland_runoff_np.zeros(height.size, _m4_lowland_runoff_np.uint8)
+    full_mean = np.zeros(height.size, np.float64)
+    raw_wet_count = np.zeros(height.size, np.uint8)
     for month in range(12):
         routed = _accumulate(runoff[month], receiver, order)
         full_mean += routed / YEAR_SECONDS
@@ -970,7 +934,7 @@ def classify_and_route(original_td_m, working_raise_m, receiver, topological_ord
         config.floodplain_max_height_above_channel_m).reshape(height.shape)
     # Storage class describes terrain geometry independently of channel
     # visibility. River and storage flags can coexist at a single location.
-    storage_flags = _m4_lowland_runoff_np.zeros(height.shape, _m4_lowland_runoff_np.uint8)
+    storage_flags = np.zeros(height.shape, np.uint8)
     floodplain = lowland & corridor
     swale = lowland & provisional_seasonal.reshape(height.shape)
     storage_flags[floodplain] = OBJECT_FLAGS["floodplain"]
@@ -980,20 +944,20 @@ def classify_and_route(original_td_m, working_raise_m, receiver, topological_ord
         raises <= config.shallow_lake_max_depth_m)
     storage_flags[wetland] = OBJECT_FLAGS["wetland"]
     storage_flags[lake] = OBJECT_FLAGS["shallow_lake"]
-    depth = _m4_lowland_runoff_np.zeros(height.shape, _m4_lowland_runoff_np.float64)
+    depth = np.zeros(height.shape, np.float64)
     depth[floodplain] = config.floodplain_storage_depth_m
     depth[swale] = config.swale_storage_depth_m
     depth[wetland] = config.wetland_storage_depth_m
     depth[lake] = raises[lake]
     depth[perimeter] = 0.
     capacity = (depth * spacing_m ** 2).ravel()
-    storage = _m4_lowland_runoff_np.zeros(height.size, _m4_lowland_runoff_np.float64)
-    routed_mean = _m4_lowland_runoff_np.zeros(height.size, _m4_lowland_runoff_np.float64)
-    wet_count = _m4_lowland_runoff_np.zeros(height.size, _m4_lowland_runoff_np.uint8)
-    annual_et = _m4_lowland_runoff_np.zeros(height.size, _m4_lowland_runoff_np.float64)
-    annual_local = _m4_lowland_runoff_np.zeros(height.size, _m4_lowland_runoff_np.float64)
-    annual_out = _m4_lowland_runoff_np.zeros(height.size, _m4_lowland_runoff_np.float64)
-    initial_last_year_storage = _m4_lowland_runoff_np.zeros(height.size, _m4_lowland_runoff_np.float64)
+    storage = np.zeros(height.size, np.float64)
+    routed_mean = np.zeros(height.size, np.float64)
+    wet_count = np.zeros(height.size, np.uint8)
+    annual_et = np.zeros(height.size, np.float64)
+    annual_local = np.zeros(height.size, np.float64)
+    annual_out = np.zeros(height.size, np.float64)
+    initial_last_year_storage = np.zeros(height.size, np.float64)
     ledger = []
     for step in range(config.simulation_years * 12):
         before = float(storage.sum())
@@ -1005,7 +969,7 @@ def classify_and_route(original_td_m, working_raise_m, receiver, topological_ord
             config.monthly_evaporation_depth_m * spacing_m ** 2,
             config.monthly_release_fraction, perimeter.ravel())
         after = float(storage.sum())
-        input_volume = float(local.sum(dtype=_m4_lowland_runoff_np.float64))
+        input_volume = float(local.sum(dtype=np.float64))
         residual = input_volume + before - after - et - unknown - unresolved
         ledger.append(dict(year=step // 12 + 1, month=step % 12 + 1,
                            interval_seconds=float(MONTH_SECONDS[step % 12]),
@@ -1045,7 +1009,7 @@ def classify_and_route(original_td_m, working_raise_m, receiver, topological_ord
                  provisional_permanent_channel_mask=provisional_permanent,
                  provisional_seasonal_channel_mask=provisional_seasonal)
     arrays.update({key: value.reshape(height.shape) for key, value in grids.items()})
-    metadata = dict(algorithm=LOWLAND_ALGORITHM, config=_m4_lowland_runoff_asdict(config),
+    metadata = dict(algorithm=LOWLAND_ALGORITHM, config=asdict(config),
         object_flag_codes=OBJECT_FLAGS.copy(), month_ledger=ledger,
         monthly_seconds=MONTH_SECONDS.tolist(), runoff_network_intact=True,
         receiver_policy="saved adjacent working-surface DAG; no routing edits",
@@ -1113,14 +1077,14 @@ META_KEYS = {"algorithm", "schema", "dt_s", "spacing_m", "speed_m_s",
 
 # --- terrain_pipeline/mountain_runoff_routing.py:40 ---
 def _positive(value, name, maximum):
-    if (isinstance(value, (bool, _m4_mountain_runoff_routing_np.bool_)) or not isinstance(value, (int, float, _m4_mountain_runoff_routing_np.number))
-            or not _m4_mountain_runoff_routing_math.isfinite(value) or not 0 < value <= maximum):
+    if (isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.number))
+            or not math.isfinite(value) or not 0 < value <= maximum):
         raise ValueError(f"invalid {name}")
 
 # --- terrain_pipeline/mountain_runoff_routing.py:46 ---
 def preflight(steps, cells, hrus, reaches):
     """New routing-specific limits; not the obsolete 2M surface work ceiling."""
-    if (not all(isinstance(value, (int, _m4_mountain_runoff_routing_np.integer)) and not isinstance(value, bool)
+    if (not all(isinstance(value, (int, np.integer)) and not isinstance(value, bool)
                 for value in (steps, cells, hrus, reaches))
             or not 1 <= steps <= MOUNTAIN_ROUTING_MAX_STEPS or not 1 <= cells <= MOUNTAIN_ROUTING_MAX_CELLS
             or not 1 <= hrus <= MAX_HRUS or not 1 <= reaches <= MAX_REACHES
@@ -1137,11 +1101,11 @@ def preflight(steps, cells, hrus, reaches):
 
 # --- terrain_pipeline/mountain_runoff_routing.py:64 ---
 def _order(receiver):
-    if (receiver.ndim != 1 or receiver.dtype != _m4_mountain_runoff_routing_np.dtype("int64")
+    if (receiver.ndim != 1 or receiver.dtype != np.dtype("int64")
             or (receiver < -1).any() or (receiver >= receiver.size).any()):
         raise ValueError("invalid receiver indices/type")
-    donors = _m4_mountain_runoff_routing_np.bincount(receiver[receiver >= 0], minlength=receiver.size)
-    queue = _m4_mountain_runoff_routing_deque(_m4_mountain_runoff_routing_np.flatnonzero(donors == 0).tolist())
+    donors = np.bincount(receiver[receiver >= 0], minlength=receiver.size)
+    queue = deque(np.flatnonzero(donors == 0).tolist())
     order = []
     while queue:
         current = queue.popleft()
@@ -1153,7 +1117,7 @@ def _order(receiver):
                 queue.append(downstream)
     if len(order) != receiver.size:
         raise ValueError("cyclic receiver graph")
-    return _m4_mountain_runoff_routing_np.asarray(order, dtype=_m4_mountain_runoff_routing_np.int64)
+    return np.asarray(order, dtype=np.int64)
 
 # --- terrain_pipeline/mountain_runoff_routing.py:84 ---
 def build_reaches(height_m, receiver, flowline_mask, outlet_mask, cell_owner,
@@ -1162,60 +1126,60 @@ def build_reaches(height_m, receiver, flowline_mask, outlet_mask, cell_owner,
     _positive(spacing_m, "spacing_m", 1e5)
     _positive(speed_m_s, "speed_m_s", 100)
     _positive(minimum_length_m, "minimum_length_m", 1e6)
-    height = _m4_mountain_runoff_routing_np.asarray(height_m)
-    if (height.ndim != 2 or height.dtype != _m4_mountain_runoff_routing_np.dtype("float64")
-            or not 1 <= height.size <= MOUNTAIN_ROUTING_MAX_CELLS or not _m4_mountain_runoff_routing_np.isfinite(height).all()):
+    height = np.asarray(height_m)
+    if (height.ndim != 2 or height.dtype != np.dtype("float64")
+            or not 1 <= height.size <= MOUNTAIN_ROUTING_MAX_CELLS or not np.isfinite(height).all()):
         raise ValueError("invalid height grid")
     for array, dtype in ((receiver, "int64"), (cell_owner, "int64"),
                          (flowline_mask, "bool"), (outlet_mask, "bool")):
-        if not isinstance(array, _m4_mountain_runoff_routing_np.ndarray) or array.shape != height.shape or array.dtype != _m4_mountain_runoff_routing_np.dtype(dtype):
+        if not isinstance(array, np.ndarray) or array.shape != height.shape or array.dtype != np.dtype(dtype):
             raise ValueError("invalid typed grid")
-    if (not isinstance(area_m2, _m4_mountain_runoff_routing_np.ndarray) or area_m2.ndim != 1
-            or area_m2.dtype != _m4_mountain_runoff_routing_np.dtype("float64") or not 1 <= area_m2.size <= MAX_HRUS
-            or not _m4_mountain_runoff_routing_np.isfinite(area_m2).all() or (area_m2 <= 0).any()):
+    if (not isinstance(area_m2, np.ndarray) or area_m2.ndim != 1
+            or area_m2.dtype != np.dtype("float64") or not 1 <= area_m2.size <= MAX_HRUS
+            or not np.isfinite(area_m2).all() or (area_m2 <= 0).any()):
         raise ValueError("invalid HRU areas")
     land = height.ravel() > 0
     owner = cell_owner.ravel()
     if (not land.any() or (owner[~land] != -1).any() or (owner[land] < 0).any()
             or (owner[land] >= area_m2.size).any()):
         raise ValueError("every land cell must have exactly one HRU")
-    counts = _m4_mountain_runoff_routing_np.bincount(owner[land], minlength=area_m2.size)
-    if not _m4_mountain_runoff_routing_np.array_equal(counts * spacing_m ** 2, area_m2):
+    counts = np.bincount(owner[land], minlength=area_m2.size)
+    if not np.array_equal(counts * spacing_m ** 2, area_m2):
         raise ValueError("HRU area/count mismatch")
     flat_receiver = receiver.ravel()
     order = _order(flat_receiver)
     outlets = outlet_mask.ravel()
-    if not _m4_mountain_runoff_routing_np.array_equal(flat_receiver == -1, outlets):
+    if not np.array_equal(flat_receiver == -1, outlets):
         raise ValueError("receiver/outlet mismatch")
     river = flowline_mask.ravel() | outlets
     river_receivers = flat_receiver[river & ~outlets]
     if not river[river_receivers].all():
         raise ValueError("legacy river not downstream closed")
-    moving = _m4_mountain_runoff_routing_np.flatnonzero(flat_receiver >= 0)
+    moving = np.flatnonzero(flat_receiver >= 0)
     downstream = flat_receiver[moving]
     width = height.shape[1]
-    if _m4_mountain_runoff_routing_np.any(moving == downstream):
+    if np.any(moving == downstream):
         raise ValueError("receiver must identify a distinct graph node")
-    river_donors = _m4_mountain_runoff_routing_np.bincount(river_receivers, minlength=height.size)
-    starts = _m4_mountain_runoff_routing_np.flatnonzero(river & ((river_donors != 1) | outlets))
+    river_donors = np.bincount(river_receivers, minlength=height.size)
+    starts = np.flatnonzero(river & ((river_donors != 1) | outlets))
     if not 1 <= starts.size <= MAX_REACHES:
         raise ValueError("reach count exceeds budget")
-    river_reach = _m4_mountain_runoff_routing_np.full(height.size, -1, dtype=_m4_mountain_runoff_routing_np.int64)
-    lengths = _m4_mountain_runoff_routing_np.zeros(starts.size, dtype=_m4_mountain_runoff_routing_np.float64)
-    ends = _m4_mountain_runoff_routing_np.empty(starts.size, dtype=_m4_mountain_runoff_routing_np.int64)
+    river_reach = np.full(height.size, -1, dtype=np.int64)
+    lengths = np.zeros(starts.size, dtype=np.float64)
+    ends = np.empty(starts.size, dtype=np.int64)
     for reach, start in enumerate(starts):
         current = int(start)
         while True:
             river_reach[current] = reach
             target = int(flat_receiver[current])
             if target >= 0:
-                lengths[reach] += spacing_m * _m4_mountain_runoff_routing_math.hypot(
+                lengths[reach] += spacing_m * math.hypot(
                     current // width - target // width, current % width - target % width)
             if target < 0 or river_donors[target] != 1 or outlets[target]:
                 ends[reach] = target
                 break
             current = target
-    reach_downstream = _m4_mountain_runoff_routing_np.full(starts.size, -1, dtype=_m4_mountain_runoff_routing_np.int64)
+    reach_downstream = np.full(starts.size, -1, dtype=np.int64)
     reach_downstream[ends >= 0] = river_reach[ends[ends >= 0]]
     reach_order = _order(reach_downstream)
     cell_reach = river_reach.copy()
@@ -1224,13 +1188,13 @@ def build_reaches(height_m, receiver, flowline_mask, outlet_mask, cell_owner,
             cell_reach[current] = cell_reach[flat_receiver[current]]
     if (cell_reach[land] < 0).any():
         raise ValueError("unmapped land cell")
-    allocation = _m4_mountain_runoff_routing_np.bincount(cell_reach[land] * area_m2.size + owner[land],
+    allocation = np.bincount(cell_reach[land] * area_m2.size + owner[land],
                              minlength=starts.size * area_m2.size).reshape(starts.size, area_m2.size)
     return {"river_reach": river_reach.reshape(height.shape),
             "cell_reach": cell_reach.reshape(height.shape),
             "reach_downstream": reach_downstream, "reach_order": reach_order,
             "reach_length_m": lengths, "allocation_counts": allocation,
-            "tau_s": _m4_mountain_runoff_routing_np.maximum(lengths, minimum_length_m) / speed_m_s}
+            "tau_s": np.maximum(lengths, minimum_length_m) / speed_m_s}
 
 # --- terrain_pipeline/mountain_runoff_routing.py:161 ---
 def route_local_discharge(inputs, *, dt_s, spacing_m, source_binding,
@@ -1240,9 +1204,9 @@ def route_local_discharge(inputs, *, dt_s, spacing_m, source_binding,
     if set(inputs) != set(INPUT_KEYS):
         raise ValueError("invalid input keys")
     local = inputs["local_q_m3_s"]
-    if (not isinstance(local, _m4_mountain_runoff_routing_np.ndarray) or local.ndim != 2 or local.dtype != _m4_mountain_runoff_routing_np.dtype("float64")
+    if (not isinstance(local, np.ndarray) or local.ndim != 2 or local.dtype != np.dtype("float64")
             or local.shape[1] != inputs["area_m2"].size
-            or not _m4_mountain_runoff_routing_np.isfinite(local).all() or (local < 0).any() or (local > 1e9).any()):
+            or not np.isfinite(local).all() or (local < 0).any() or (local > 1e9).any()):
         raise ValueError("invalid local discharge")
     steps, hrus = local.shape
     preflight(steps, inputs["height_m"].size, hrus, 1)
@@ -1260,12 +1224,12 @@ def route_local_discharge(inputs, *, dt_s, spacing_m, source_binding,
     result["metadata"] = dict(parameters, algorithm=MOUNTAIN_ROUTING_ALGORITHM, schema=MOUNTAIN_ROUTING_SCHEMA,
         source_binding=_strict_json(_json(source_binding)),
         input_hashes={key: _hash(inputs[key]) for key in INPUT_KEYS},
-        parameter_sha256=_m4_mountain_runoff_routing_hashlib.sha256(_json(parameters).encode("ascii")).hexdigest())
+        parameter_sha256=hashlib.sha256(_json(parameters).encode("ascii")).hexdigest())
     fractions = mapping["allocation_counts"] * spacing_m ** 2 / inputs["area_m2"][None, :]
-    result.update({key: _m4_mountain_runoff_routing_np.zeros((steps, reaches), dtype=_m4_mountain_runoff_routing_np.float64) for key in FLUX_KEYS})
+    result.update({key: np.zeros((steps, reaches), dtype=np.float64) for key in FLUX_KEYS})
     result["lateral_volume_m3"] = (local @ fractions.T) * dt_s
-    result["storage_m3"] = _m4_mountain_runoff_routing_np.zeros((steps + 1, reaches), dtype=_m4_mountain_runoff_routing_np.float64)
-    result["outlet_q_m3_s"] = _m4_mountain_runoff_routing_np.zeros(steps, dtype=_m4_mountain_runoff_routing_np.float64)
+    result["storage_m3"] = np.zeros((steps + 1, reaches), dtype=np.float64)
+    result["outlet_q_m3_s"] = np.zeros(steps, dtype=np.float64)
     for reach in mapping["reach_order"]:
         tau = mapping["tau_s"][reach]
         for step in range(steps):
@@ -1280,7 +1244,7 @@ def route_local_discharge(inputs, *, dt_s, spacing_m, source_binding,
             result["upstream_volume_m3"][:, target] += result["outflow_volume_m3"][:, reach]
         else:
             result["outlet_q_m3_s"] += result["outflow_volume_m3"][:, reach] / dt_s
-    result["storage_change_m3"] = _m4_mountain_runoff_routing_np.diff(result["storage_m3"], axis=0)
+    result["storage_change_m3"] = np.diff(result["storage_m3"], axis=0)
     result["balance_residual_m3"] = (result["lateral_volume_m3"] + result["upstream_volume_m3"]
         - result["outflow_volume_m3"] - result["storage_change_m3"])
     validate_routing_result(result)
@@ -1288,7 +1252,7 @@ def route_local_discharge(inputs, *, dt_s, spacing_m, source_binding,
 
 # --- terrain_pipeline/mountain_runoff_routing.py:215 ---
 def _equal(actual, expected, name):
-    if not _m4_mountain_runoff_routing_np.allclose(actual, expected, rtol=2e-11, atol=1e-8):
+    if not np.allclose(actual, expected, rtol=2e-11, atol=1e-8):
         raise ValueError(f"saved equation mismatch: {name}")
 
 # --- terrain_pipeline/mountain_runoff_routing.py:220 ---
@@ -1301,18 +1265,18 @@ def _validate_saved_map(result, meta):
     receiver = result["receiver"].ravel()
     _order(receiver)
     outlets = result["outlet_mask"].ravel()
-    if not _m4_mountain_runoff_routing_np.array_equal(receiver == -1, outlets):
+    if not np.array_equal(receiver == -1, outlets):
         raise ValueError("saved outlet mismatch")
     river = result["flowline_mask"].ravel() | outlets
-    moving = _m4_mountain_runoff_routing_np.flatnonzero(receiver >= 0)
+    moving = np.flatnonzero(receiver >= 0)
     target = receiver[moving]
     width = shape[1]
-    if _m4_mountain_runoff_routing_np.any(moving == target):
+    if np.any(moving == target):
         raise ValueError("saved graph edge has identical endpoints")
     if not river[receiver[river & ~outlets]].all():
         raise ValueError("saved river not closed")
-    donors = _m4_mountain_runoff_routing_np.bincount(receiver[river & ~outlets], minlength=height.size)
-    starts = _m4_mountain_runoff_routing_np.flatnonzero(river & ((donors != 1) | outlets))
+    donors = np.bincount(receiver[river & ~outlets], minlength=height.size)
+    starts = np.flatnonzero(river & ((donors != 1) | outlets))
     reaches = result["tau_s"].size
     if starts.size != reaches:
         raise ValueError("saved reach count mismatch")
@@ -1320,41 +1284,41 @@ def _validate_saved_map(result, meta):
     cell_reach = result["cell_reach"].ravel()
     if ((river_reach[~river] != -1).any() or (river_reach[river] < 0).any()
             or (river_reach[river] >= reaches).any()
-            or not _m4_mountain_runoff_routing_np.array_equal(river_reach[starts], _m4_mountain_runoff_routing_np.arange(reaches))
+            or not np.array_equal(river_reach[starts], np.arange(reaches))
             or (cell_reach < 0).any() or (cell_reach >= reaches).any()
-            or not _m4_mountain_runoff_routing_np.array_equal(cell_reach[river], river_reach[river])
-            or not _m4_mountain_runoff_routing_np.array_equal(cell_reach[~river], cell_reach[receiver[~river]])):
+            or not np.array_equal(cell_reach[river], river_reach[river])
+            or not np.array_equal(cell_reach[~river], cell_reach[receiver[~river]])):
         raise ValueError("saved first-downstream mapping mismatch")
-    edges = _m4_mountain_runoff_routing_np.flatnonzero(river & ~outlets)
+    edges = np.flatnonzero(river & ~outlets)
     destinations = receiver[edges]
     boundaries = (donors[destinations] != 1) | outlets[destinations]
-    if not _m4_mountain_runoff_routing_np.array_equal(river_reach[edges[~boundaries]], river_reach[destinations[~boundaries]]):
+    if not np.array_equal(river_reach[edges[~boundaries]], river_reach[destinations[~boundaries]]):
         raise ValueError("saved maximal path ownership mismatch")
-    ends = _m4_mountain_runoff_routing_np.concatenate((edges[boundaries], _m4_mountain_runoff_routing_np.flatnonzero(outlets)))
-    if not _m4_mountain_runoff_routing_np.array_equal(_m4_mountain_runoff_routing_np.sort(river_reach[ends]), _m4_mountain_runoff_routing_np.arange(reaches)):
+    ends = np.concatenate((edges[boundaries], np.flatnonzero(outlets)))
+    if not np.array_equal(np.sort(river_reach[ends]), np.arange(reaches)):
         raise ValueError("saved reach endpoints mismatch")
     downstream = result["reach_downstream"]
     order = result["reach_order"]
     if (downstream.shape != (reaches,) or order.shape != (reaches,)
             or (downstream < -1).any() or (downstream >= reaches).any()
-            or not _m4_mountain_runoff_routing_np.array_equal(_m4_mountain_runoff_routing_np.sort(order), _m4_mountain_runoff_routing_np.arange(reaches))):
+            or not np.array_equal(np.sort(order), np.arange(reaches))):
         raise ValueError("saved reach topology shape")
     endpoint_target = receiver[ends]
-    expected_targets = _m4_mountain_runoff_routing_np.full(reaches, -1, dtype=_m4_mountain_runoff_routing_np.int64)
+    expected_targets = np.full(reaches, -1, dtype=np.int64)
     valid = endpoint_target >= 0
     expected_targets[river_reach[ends[valid]]] = river_reach[endpoint_target[valid]]
-    if not _m4_mountain_runoff_routing_np.array_equal(downstream, expected_targets):
+    if not np.array_equal(downstream, expected_targets):
         raise ValueError("saved reach links mismatch")
-    position = _m4_mountain_runoff_routing_np.argsort(order)
-    if (position[_m4_mountain_runoff_routing_np.flatnonzero(downstream >= 0)] >= position[downstream[downstream >= 0]]).any():
+    position = np.argsort(order)
+    if (position[np.flatnonzero(downstream >= 0)] >= position[downstream[downstream >= 0]]).any():
         raise ValueError("saved order not topological")
-    lengths = _m4_mountain_runoff_routing_np.bincount(river_reach[edges], weights=meta["spacing_m"] * _m4_mountain_runoff_routing_np.hypot(
+    lengths = np.bincount(river_reach[edges], weights=meta["spacing_m"] * np.hypot(
         edges // width - destinations // width, edges % width - destinations % width), minlength=reaches)
     for key in ("reach_length_m", "tau_s"):
         if result[key].shape != (reaches,):
             raise ValueError("saved length shape")
     _equal(result["reach_length_m"], lengths, "original edge lengths")
-    _equal(result["tau_s"], _m4_mountain_runoff_routing_np.maximum(lengths, meta["minimum_length_m"]) / meta["speed_m_s"], "residence time")
+    _equal(result["tau_s"], np.maximum(lengths, meta["minimum_length_m"]) / meta["speed_m_s"], "residence time")
     owner = result["cell_owner"].ravel()
     land = height.ravel() > 0
     area = result["area_m2"]
@@ -1362,9 +1326,9 @@ def _validate_saved_map(result, meta):
     if (area.shape != (hrus,) or (area <= 0).any() or not land.any()
             or (owner[~land] != -1).any() or (owner[land] < 0).any() or (owner[land] >= hrus).any()):
         raise ValueError("saved HRU ownership")
-    counts = _m4_mountain_runoff_routing_np.bincount(cell_reach[land] * hrus + owner[land], minlength=reaches * hrus).reshape(reaches, hrus)
-    if (not _m4_mountain_runoff_routing_np.array_equal(counts, result["allocation_counts"])
-            or not _m4_mountain_runoff_routing_np.array_equal(counts.sum(axis=0) * meta["spacing_m"] ** 2, area)):
+    counts = np.bincount(cell_reach[land] * hrus + owner[land], minlength=reaches * hrus).reshape(reaches, hrus)
+    if (not np.array_equal(counts, result["allocation_counts"])
+            or not np.array_equal(counts.sum(axis=0) * meta["spacing_m"] ** 2, area)):
         raise ValueError("saved allocation count/area mismatch")
 
 # --- terrain_pipeline/mountain_runoff_routing.py:296 ---
@@ -1380,7 +1344,7 @@ def validate_routing_result(result, *, trusted_inputs=None, source_binding=None)
     for key in ("dt_s", "spacing_m", "speed_m_s", "minimum_length_m"):
         _positive(meta[key], key, {"dt_s": 1e7, "spacing_m": 1e5,
                                  "speed_m_s": 100, "minimum_length_m": 1e6}[key])
-    parameter_hash = _m4_mountain_runoff_routing_hashlib.sha256(_json({key: meta[key] for key in
+    parameter_hash = hashlib.sha256(_json({key: meta[key] for key in
         ("dt_s", "spacing_m", "speed_m_s", "minimum_length_m")}).encode("ascii")).hexdigest()
     if parameter_hash != meta["parameter_sha256"]:
         raise ValueError("parameter identity mismatch")
@@ -1393,8 +1357,8 @@ def validate_routing_result(result, *, trusted_inputs=None, source_binding=None)
     for key in MOUNTAIN_ROUTING_ARRAY_KEYS:
         value = result[key]
         dtype = "int64" if key in INT_KEYS else "bool" if key in BOOL_KEYS else "float64"
-        if (not isinstance(value, _m4_mountain_runoff_routing_np.ndarray) or value.dtype != _m4_mountain_runoff_routing_np.dtype(dtype)
-                or not _m4_mountain_runoff_routing_np.isfinite(value).all()):
+        if (not isinstance(value, np.ndarray) or value.dtype != np.dtype(dtype)
+                or not np.isfinite(value).all()):
             raise ValueError(f"invalid typed array: {key}")
     local = result["local_q_m3_s"]
     if local.ndim != 2 or result["height_m"].ndim != 2 or result["tau_s"].ndim != 1:
@@ -1418,7 +1382,7 @@ def validate_routing_result(result, *, trusted_inputs=None, source_binding=None)
     dt = meta["dt_s"]
     lateral = local @ (result["allocation_counts"] * meta["spacing_m"] ** 2 / result["area_m2"]).T * dt
     _equal(result["lateral_volume_m3"], lateral, "complete area allocation")
-    upstream = _m4_mountain_runoff_routing_np.zeros((steps, reaches), dtype=_m4_mountain_runoff_routing_np.float64)
+    upstream = np.zeros((steps, reaches), dtype=np.float64)
     for reach, target in enumerate(result["reach_downstream"]):
         if target >= 0:
             upstream[:, target] += result["outflow_volume_m3"][:, reach]
@@ -1427,7 +1391,7 @@ def validate_routing_result(result, *, trusted_inputs=None, source_binding=None)
     expected_after = (storage[:-1] + lateral + upstream) / (1 + dt / result["tau_s"])
     _equal(storage[1:], expected_after, "backward Euler storage")
     _equal(result["outflow_volume_m3"], storage[1:] * dt / result["tau_s"], "reservoir release")
-    change = _m4_mountain_runoff_routing_np.diff(storage, axis=0)
+    change = np.diff(storage, axis=0)
     _equal(result["storage_change_m3"], change, "storage ledger")
     residual = lateral + upstream - result["outflow_volume_m3"] - change
     _equal(result["balance_residual_m3"], residual, "reach residual ledger")
@@ -1436,8 +1400,8 @@ def validate_routing_result(result, *, trusted_inputs=None, source_binding=None)
     global_residual = local.sum(axis=1) * dt - outlet - change.sum(axis=1)
     _equal(global_residual, 0.0, "global interval volume")
     _equal(residual, 0.0, "reach interval volume")
-    return {"max_reach_residual_m3": float(_m4_mountain_runoff_routing_np.abs(residual).max()),
-            "max_global_interval_residual_m3": float(_m4_mountain_runoff_routing_np.abs(global_residual).max()),
+    return {"max_reach_residual_m3": float(np.abs(residual).max()),
+            "max_global_interval_residual_m3": float(np.abs(global_residual).max()),
             "global_residual_m3": float(local.sum() * dt - outlet.sum() - storage[-1].sum())}
 
 # --- terrain_pipeline/mountain_runoff_routing.py:369 ---
@@ -1448,26 +1412,26 @@ def save_routing_npz(path, result):
     payload = _json(manifest).encode("utf-8")
     if len(payload) > 65536:
         raise ValueError("manifest exceeds budget")
-    target = _m4_mountain_runoff_routing_Path(path)
+    target = Path(path)
     if target.exists():
         raise FileExistsError(target)
-    descriptor, temporary = _m4_mountain_runoff_routing_tempfile.mkstemp(prefix=".reach-", suffix=".npz", dir=target.parent)
+    descriptor, temporary = tempfile.mkstemp(prefix=".reach-", suffix=".npz", dir=target.parent)
     try:
-        with _m4_mountain_runoff_routing_os.fdopen(descriptor, "wb") as stream:
-            _m4_mountain_runoff_routing_np.savez_compressed(stream, manifest=_m4_mountain_runoff_routing_np.frombuffer(payload, dtype=_m4_mountain_runoff_routing_np.uint8),
+        with os.fdopen(descriptor, "wb") as stream:
+            np.savez_compressed(stream, manifest=np.frombuffer(payload, dtype=np.uint8),
                                 **{key: result[key] for key in MOUNTAIN_ROUTING_ARRAY_KEYS})
             stream.flush()
-            _m4_mountain_runoff_routing_os.fsync(stream.fileno())
-        _m4_mountain_runoff_routing_os.link(temporary, target)
+            os.fsync(stream.fileno())
+        os.link(temporary, target)
     finally:
-        _m4_mountain_runoff_routing_os.unlink(temporary)
+        os.unlink(temporary)
 
 # --- terrain_pipeline/mountain_runoff_routing.py:391 ---
 def load_routing_npz(path, *, trusted_inputs, source_binding):
     """Require external trusted input; hashes alone do not authenticate a forgery."""
     names = {key + ".npy" for key in MOUNTAIN_ROUTING_ARRAY_KEYS} | {"manifest.npy"}
     with open(path, "rb") as stream:
-        with _m4_mountain_runoff_routing_zipfile.ZipFile(stream) as archive:
+        with zipfile.ZipFile(stream) as archive:
             members = archive.infolist()
             if len(members) != len(names) or {member.filename for member in members} != names:
                 raise ValueError("unexpected/duplicate archive members")
@@ -1477,13 +1441,13 @@ def load_routing_npz(path, *, trusted_inputs, source_binding):
             for member in members:
                 key = member.filename[:-4]
                 with archive.open(member) as array_stream:
-                    if _m4_mountain_runoff_routing_np.lib.format.read_magic(array_stream) != (1, 0):
+                    if np.lib.format.read_magic(array_stream) != (1, 0):
                         raise ValueError("unsupported NPY version")
-                    shape, fortran, dtype = _m4_mountain_runoff_routing_np.lib.format.read_array_header_1_0(array_stream, max_header_size=4096)
+                    shape, fortran, dtype = np.lib.format.read_array_header_1_0(array_stream, max_header_size=4096)
                     expected_dtype = "uint8" if key == "manifest" else "int64" if key in INT_KEYS else "bool" if key in BOOL_KEYS else "float64"
-                    if (dtype != _m4_mountain_runoff_routing_np.dtype(expected_dtype) or fortran or len(shape) not in (1, 2)
+                    if (dtype != np.dtype(expected_dtype) or fortran or len(shape) not in (1, 2)
                             or any(size < 1 or size > MOUNTAIN_ROUTING_MAX_CELLS for size in shape)
-                            or _m4_mountain_runoff_routing_math.prod(shape) * dtype.itemsize + array_stream.tell() != member.file_size):
+                            or math.prod(shape) * dtype.itemsize + array_stream.tell() != member.file_size):
                         raise ValueError("invalid typed NPY header/size")
                     if key == "manifest" and (len(shape) != 1 or shape[0] > 65536):
                         raise ValueError("invalid manifest header")
@@ -1495,7 +1459,7 @@ def load_routing_npz(path, *, trusted_inputs, source_binding):
             grid = shapes["height_m"]
             if len(grid) != 2:
                 raise ValueError("invalid grid header")
-            preflight(steps, _m4_mountain_runoff_routing_math.prod(grid), hrus, reaches)
+            preflight(steps, math.prod(grid), hrus, reaches)
             grid_keys = {"height_m", "receiver", "cell_owner", "flowline_mask", "outlet_mask", "river_reach", "cell_reach"}
             for key in MOUNTAIN_ROUTING_ARRAY_KEYS:
                 if key in grid_keys:
@@ -1517,7 +1481,7 @@ def load_routing_npz(path, *, trusted_inputs, source_binding):
                 if shapes[key] != expected_shape:
                     raise ValueError(f"inconsistent header shape: {key}")
         stream.seek(0)
-        with _m4_mountain_runoff_routing_np.load(stream, allow_pickle=False) as archive:
+        with np.load(stream, allow_pickle=False) as archive:
             manifest = _strict_json(archive["manifest"].tobytes().decode("utf-8"))
             if set(manifest) != {"metadata", "hashes"} or set(manifest["hashes"]) != set(MOUNTAIN_ROUTING_ARRAY_KEYS):
                 raise ValueError("invalid manifest schema")
@@ -1541,7 +1505,7 @@ WATER_STEP_ALGORITHM = "hydrology-conservative-real-shore-events-v2"
 SHORE_EVENT_SCHEMA = "hydrology-shore-events-domain-step-v1"
 
 # --- terrain_pipeline/hydrology_seasonal.py:24 ---
-MONTH_DAYS = _m4_hydrology_seasonal_np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
+MONTH_DAYS = np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
 
 # --- terrain_pipeline/hydrology_seasonal.py:25 ---
 LAKE_NEIGHBORS = tuple((dr, dc) for dr in (-1, 0, 1) for dc in (-1, 0, 1) if dr or dc)
@@ -1552,7 +1516,7 @@ SEASONAL_LEDGER_KEYS = ("land_rain_m3", "lake_rain_m3", "land_et_m3", "lake_evap
                "lake_change_m3")
 
 # --- terrain_pipeline/hydrology_seasonal.py:39 ---
-@_m4_hydrology_seasonal_dataclass(frozen=True)
+@dataclass(frozen=True)
 class SeasonalConfig:
     soil_capacity_mm: float = 120.0
     soil_drainage_days: float = 45.0
@@ -1566,8 +1530,8 @@ class SeasonalConfig:
     max_cells: int = 100000
 
     def __post_init__(self):
-        for name, value in _m4_hydrology_seasonal_asdict(self).items():
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or not _m4_hydrology_seasonal_math.isfinite(value) or value <= 0:
+        for name, value in asdict(self).items():
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
                 raise ValueError(f"invalid seasonal parameter {name}")
         for name in ("substeps_per_day", "max_years", "max_cells"):
             if type(getattr(self, name)) is not int:
@@ -1578,19 +1542,19 @@ class SeasonalConfig:
 # --- terrain_pipeline/hydrology_seasonal.py:62 ---
 def seasonal_climate(plan, config=None):
     """Monthly depths [12,z,x]; month identity repeats every simulation year."""
-    from terrain_pipeline.climate_forcing import NoiseClimateParameters as _m4_hydrology_seasonal_NoiseClimateParameters
-    from terrain_pipeline.climate_forcing import sample_climate as _m4_hydrology_seasonal_sample_climate
+    from terrain_pipeline.climate_forcing import NoiseClimateParameters
+    from terrain_pipeline.climate_forcing import sample_climate
     config = config or SeasonalConfig()
-    height = _m4_hydrology_seasonal_np.asarray(plan["height_m"])
-    z, x = _m4_hydrology_seasonal_np.indices(height.shape)
+    height = np.asarray(plan["height_m"])
+    z, x = np.indices(height.shape)
     origin = plan["origin_xz_m"]
     x = origin[0] + x * plan["spacing_m"]
     z = origin[1] + z * plan["spacing_m"]
-    sampled = _m4_hydrology_seasonal_sample_climate(plan["seed"], x, z, height,
-                             parameters=_m4_hydrology_seasonal_NoiseClimateParameters(regional_scale_m=config.climate_noise_scale_m))
+    sampled = sample_climate(plan["seed"], x, z, height,
+                             parameters=NoiseClimateParameters(regional_scale_m=config.climate_noise_scale_m))
     temperature = sampled["monthly_temperature_c"]
     # Explicit illustrative temperature-index PET; no observed radiation/humidity.
-    pet = (config.pet_base_mm_per_day + config.pet_temperature_mm_per_day_c * _m4_hydrology_seasonal_np.maximum(temperature, 0))
+    pet = (config.pet_base_mm_per_day + config.pet_temperature_mm_per_day_c * np.maximum(temperature, 0))
     return {"precipitation_mm": sampled["monthly_precipitation_mm"],
             "potential_et_mm": pet * MONTH_DAYS[:, None, None],
             "temperature_c": temperature}
@@ -1602,12 +1566,12 @@ class LakeGeometry:
         self.spill_m = float(domain["lake_spill_elevation_m"])
         terminal = int(domain["lake_terminal_index"])
         flat = height.ravel()
-        if not _m4_hydrology_seasonal_math.isfinite(self.spill_m) or terminal < 0 or terminal >= flat.size:
+        if not math.isfinite(self.spill_m) or terminal < 0 or terminal >= flat.size:
             raise ValueError("invalid lake terminal or spill")
         eligible = (owner == domain["domain_id"]) & (height < self.spill_m)
         if not eligible.ravel()[terminal]:
             raise ValueError("lake terminal must lie below its spill")
-        self.mask = _m4_hydrology_seasonal_np.zeros(height.shape, dtype=bool)
+        self.mask = np.zeros(height.shape, dtype=bool)
         stack = [terminal]
         width = height.shape[1]
         self.mask.ravel()[terminal] = True
@@ -1619,12 +1583,12 @@ class LakeGeometry:
                 if 0 <= rr < height.shape[0] and 0 <= cc < width and eligible[rr, cc] and not self.mask[rr, cc]:
                     self.mask[rr, cc] = True
                     stack.append(rr * width + cc)
-        self.beds = _m4_hydrology_seasonal_np.sort(height[self.mask])
+        self.beds = np.sort(height[self.mask])
         # This first version supports one simple depression only. Reject nested
         # low pockets separated by a saddle rather than flooding disconnected beds.
-        indices = _m4_hydrology_seasonal_np.flatnonzero(self.mask)
-        order = indices[_m4_hydrology_seasonal_np.argsort(flat[indices], kind="stable")]
-        parent = _m4_hydrology_seasonal_np.full(flat.size, -1, dtype=_m4_hydrology_seasonal_np.int64)
+        indices = np.flatnonzero(self.mask)
+        order = indices[np.argsort(flat[indices], kind="stable")]
+        parent = np.full(flat.size, -1, dtype=np.int64)
         components = 0
         def root(index):
             while parent[index] != index:
@@ -1655,33 +1619,33 @@ class LakeGeometry:
                 raise ValueError("nested disconnected lake pockets require unsupported multi-pool routing")
             offset = end
         self.cell_area_m2 = cell_area
-        self.prefix = _m4_hydrology_seasonal_np.concatenate(([0.0], _m4_hydrology_seasonal_np.cumsum(self.beds)))
-        self.break_volumes = (self.beds * _m4_hydrology_seasonal_np.arange(len(self.beds)) - self.prefix[:-1]) * cell_area
+        self.prefix = np.concatenate(([0.0], np.cumsum(self.beds)))
+        self.break_volumes = (self.beds * np.arange(len(self.beds)) - self.prefix[:-1]) * cell_area
         self.capacity_m3 = self.volume(self.spill_m)
 
     def volume(self, level_m):
-        return float(_m4_hydrology_seasonal_np.maximum(level_m - self.beds, 0).sum() * self.cell_area_m2)
+        return float(np.maximum(level_m - self.beds, 0).sum() * self.cell_area_m2)
 
     def level(self, volume_m3):
-        if volume_m3 < 0 or not _m4_hydrology_seasonal_math.isfinite(volume_m3):
+        if volume_m3 < 0 or not math.isfinite(volume_m3):
             raise ValueError("invalid lake storage")
-        count = min(int(_m4_hydrology_seasonal_np.searchsorted(self.break_volumes, volume_m3, side="right")), len(self.beds))
+        count = min(int(np.searchsorted(self.break_volumes, volume_m3, side="right")), len(self.beds))
         return float((volume_m3 / self.cell_area_m2 + self.prefix[count]) / count)
 
 # --- terrain_pipeline/hydrology_seasonal.py:153 ---
 def _inputs(plan, config, climate):
-    height = _m4_hydrology_seasonal_np.asarray(plan["height_m"], dtype=float)
-    owner = _m4_hydrology_seasonal_np.asarray(plan["owner_domain_id"])
-    if height.ndim != 2 or height.size > config.max_cells or owner.shape != height.shape or not _m4_hydrology_seasonal_np.isfinite(height).all():
+    height = np.asarray(plan["height_m"], dtype=float)
+    owner = np.asarray(plan["owner_domain_id"])
+    if height.ndim != 2 or height.size > config.max_cells or owner.shape != height.shape or not np.isfinite(height).all():
         raise ValueError("invalid or over-budget seasonal terrain")
     spacing = float(plan["spacing_m"])
-    if not _m4_hydrology_seasonal_math.isfinite(spacing) or spacing <= 0:
+    if not math.isfinite(spacing) or spacing <= 0:
         raise ValueError("invalid spacing")
     domains = plan["domains"]
     ids = [d["domain_id"] for d in domains]
-    if not ids or len(set(ids)) != len(ids) or _m4_hydrology_seasonal_np.any(~_m4_hydrology_seasonal_np.isin(owner, [-2, -1] + ids)):
+    if not ids or len(set(ids)) != len(ids) or np.any(~np.isin(owner, [-2, -1] + ids)):
         raise ValueError("invalid seasonal ownership")
-    area = _m4_hydrology_seasonal_np.full(height.shape, spacing**2)
+    area = np.full(height.shape, spacing**2)
     hybrid = plan.get("seasonal_hybrid")
     lakes = {}
     if hybrid is not None:
@@ -1695,8 +1659,8 @@ def _inputs(plan, config, climate):
             raise ValueError("unsupported terminal type")
     climate = seasonal_climate(plan, config) if climate is None else climate
     for name in ("precipitation_mm", "potential_et_mm"):
-        value = _m4_hydrology_seasonal_np.asarray(climate[name], dtype=float)
-        if value.shape != (12,) + height.shape or not _m4_hydrology_seasonal_np.isfinite(value).all() or _m4_hydrology_seasonal_np.any(value < 0):
+        value = np.asarray(climate[name], dtype=float)
+        if value.shape != (12,) + height.shape or not np.isfinite(value).all() or np.any(value < 0):
             raise ValueError(f"invalid climate {name}")
     if hybrid is not None:
         hybrid_column_inputs(plan, climate)
@@ -1704,22 +1668,22 @@ def _inputs(plan, config, climate):
 
 # --- terrain_pipeline/hydrology_seasonal.py:187 ---
 def _area_sum(values, mask, area):
-    return float(_m4_hydrology_seasonal_np.sum(values[mask] * area[mask]))
+    return float(np.sum(values[mask] * area[mask]))
 
 # --- terrain_pipeline/hydrology_seasonal.py:191 ---
 def _year_discrete(height, owner, domains, lakes, area, climate, config, soil, lake_volume, retain=False):
     count = len(domains)
-    monthly = {key: _m4_hydrology_seasonal_np.zeros((12, count)) for key in SEASONAL_LEDGER_KEYS}
+    monthly = {key: np.zeros((12, count)) for key in SEASONAL_LEDGER_KEYS}
     soil_months, volume_months = [soil.copy()], [lake_volume.copy()]
     steps, inventories = [], []
     masks = [owner == domain["domain_id"] for domain in domains]
-    drainage_fraction = -_m4_hydrology_seasonal_math.expm1(-1 / (config.substeps_per_day * config.soil_drainage_days))
+    drainage_fraction = -math.expm1(-1 / (config.substeps_per_day * config.soil_drainage_days))
     def inventory():
-        return _m4_hydrology_seasonal_np.array([_area_sum(soil, mask, area) / 1000 + lake_volume[c] for c, mask in enumerate(masks)])
+        return np.array([_area_sum(soil, mask, area) / 1000 + lake_volume[c] for c, mask in enumerate(masks)])
     inventories.append(inventory())
     for month, days in enumerate(MONTH_DAYS):
         for unused_step in range(int(days) * config.substeps_per_day):
-            wet = _m4_hydrology_seasonal_np.zeros(height.shape, dtype=bool)
+            wet = np.zeros(height.shape, dtype=bool)
             for column, lake in lakes.items():
                 if lake_volume[column] > 0:
                     wet |= lake.mask & (height < lake.level(lake_volume[column]))
@@ -1727,15 +1691,15 @@ def _year_discrete(height, owner, domains, lakes, area, climate, config, soil, l
             rain = climate["precipitation_mm"][month] / (days * config.substeps_per_day)
             pet = climate["potential_et_mm"][month] / (days * config.substeps_per_day)
             before_soil = soil.copy()
-            available = soil + _m4_hydrology_seasonal_np.where(land, rain, 0)
-            excess = _m4_hydrology_seasonal_np.where(land, _m4_hydrology_seasonal_np.maximum(available - config.soil_capacity_mm, 0), 0)
+            available = soil + np.where(land, rain, 0)
+            excess = np.where(land, np.maximum(available - config.soil_capacity_mm, 0), 0)
             available -= excess
-            et = _m4_hydrology_seasonal_np.where(land, _m4_hydrology_seasonal_np.minimum(available, pet), 0)
+            et = np.where(land, np.minimum(available, pet), 0)
             available -= et
-            drainage = _m4_hydrology_seasonal_np.where(land, available * drainage_fraction, 0)
+            drainage = np.where(land, available * drainage_fraction, 0)
             soil = available - drainage
             runoff = (excess + drainage) * area / 1000
-            ledger = {key: _m4_hydrology_seasonal_np.zeros(count) for key in SEASONAL_LEDGER_KEYS}
+            ledger = {key: np.zeros(count) for key in SEASONAL_LEDGER_KEYS}
             for column, mask in enumerate(masks):
                 ledger["land_rain_m3"][column] = _area_sum(rain, mask & land, area) / 1000
                 ledger["land_et_m3"][column] = _area_sum(et, mask, area) / 1000
@@ -1769,13 +1733,13 @@ def _year_discrete(height, owner, domains, lakes, area, climate, config, soil, l
 def _shore_segment(soil, volume, rain, pet, area, wet_fraction, dt_days, config):
     land = 1 - wet_fraction
     supplied = soil + rain * dt_days
-    excess = _m4_hydrology_seasonal_np.maximum(supplied - config.soil_capacity_mm, 0)
+    excess = np.maximum(supplied - config.soil_capacity_mm, 0)
     available = supplied - excess
-    et = _m4_hydrology_seasonal_np.minimum(available, pet * dt_days)
+    et = np.minimum(available, pet * dt_days)
     available -= et
-    drainage = available * -_m4_hydrology_seasonal_math.expm1(-dt_days / config.soil_drainage_days)
+    drainage = available * -math.expm1(-dt_days / config.soil_drainage_days)
     after_soil = soil + land * (available - drainage - soil)
-    summed = lambda values: float(_m4_hydrology_seasonal_np.sum(values * area) / 1000)
+    summed = lambda values: float(np.sum(values * area) / 1000)
     runoff = summed(land * (excess + drainage))
     direct = summed(wet_fraction * rain * dt_days)
     evaporation = min(volume + runoff + direct, summed(wet_fraction * pet * dt_days))
@@ -1791,9 +1755,9 @@ def _shore_step(beds, membership, soil, volume, rain, pet, area, lake, dt_days, 
     """Split only at real bed-volume thresholds; stationary ties mix fluxes."""
     from scipy.optimize import brentq
     if not hasattr(lake, "shore_thresholds"):
-        levels = _m4_hydrology_seasonal_np.concatenate((_m4_hydrology_seasonal_np.unique(lake.beds), [lake.spill_m]))
-        thresholds = _m4_hydrology_seasonal_np.array([lake.volume(float(level)) for level in levels])
-        thresholds, indices = _m4_hydrology_seasonal_np.unique(thresholds, return_index=True)
+        levels = np.concatenate((np.unique(lake.beds), [lake.spill_m]))
+        thresholds = np.array([lake.volume(float(level)) for level in levels])
+        thresholds, indices = np.unique(thresholds, return_index=True)
         lake.shore_thresholds = thresholds, levels[indices]
     thresholds, levels = lake.shore_thresholds
     remaining = dt_days
@@ -1802,9 +1766,9 @@ def _shore_step(beds, membership, soil, volume, rain, pet, area, lake, dt_days, 
     for unused in range(1024):
         level = lake.level(volume)
         wet = (membership & (beds < level)).astype(float)
-        near = _m4_hydrology_seasonal_np.flatnonzero(_m4_hydrology_seasonal_np.abs(thresholds - volume) <= max(1e-7, abs(volume) * 8 * _m4_hydrology_seasonal_np.finfo(float).eps))
+        near = np.flatnonzero(np.abs(thresholds - volume) <= max(1e-7, abs(volume) * 8 * np.finfo(float).eps))
         if len(near):
-            threshold_index = int(near[_m4_hydrology_seasonal_np.argmin(_m4_hydrology_seasonal_np.abs(thresholds[near] - volume))])
+            threshold_index = int(near[np.argmin(np.abs(thresholds[near] - volume))])
             threshold = float(thresholds[threshold_index])
             ties = membership & (beds == levels[threshold_index])
             if ties.any() and volume > 0:
@@ -1819,7 +1783,7 @@ def _shore_step(beds, membership, soil, volume, rain, pet, area, lake, dt_days, 
                     fraction = low / (low - high)
                     wet = dry + ties * fraction
                     after, end, account = _shore_segment(soil, volume, rain, pet, area, wet, remaining, config)
-                    if abs(end - volume) > max(1e-6, abs(volume) * 16 * _m4_hydrology_seasonal_np.finfo(float).eps):
+                    if abs(end - volume) > max(1e-6, abs(volume) * 16 * np.finfo(float).eps):
                         raise ValueError("shoreline fractional flux does not conserve threshold storage")
                     events.append({"kind": "stationary_real_shore", "level_m": float(levels[threshold_index]),
                                    "dt_days": remaining, "wet_fraction": float(fraction),
@@ -1829,7 +1793,7 @@ def _shore_step(beds, membership, soil, volume, rain, pet, area, lake, dt_days, 
                     return after, end, ledger, events
                 wet = submerged if low >= 0 and high >= 0 else dry
         after, end, account = _shore_segment(soil, volume, rain, pet, area, wet, remaining, config)
-        tolerance = max(1e-7, abs(volume) * 8 * _m4_hydrology_seasonal_np.finfo(float).eps)
+        tolerance = max(1e-7, abs(volume) * 8 * np.finfo(float).eps)
         if end > volume:
             crossings = thresholds[(thresholds > volume + tolerance) & (thresholds < end)]
             target = float(crossings[0]) if len(crossings) else None
@@ -1858,9 +1822,9 @@ def _shore_step(beds, membership, soil, volume, rain, pet, area, lake, dt_days, 
 def _year(height, owner, domains, lakes, area, climate, config, soil, lake_volume, retain=False):
     count = len(domains)
     masks = [owner == domain["domain_id"] for domain in domains]
-    monthly = {key: _m4_hydrology_seasonal_np.zeros((12, count)) for key in SEASONAL_LEDGER_KEYS}
+    monthly = {key: np.zeros((12, count)) for key in SEASONAL_LEDGER_KEYS}
     soils, volumes, steps = [soil.copy()], [lake_volume.copy()], []
-    inventory = lambda: _m4_hydrology_seasonal_np.array([float(_m4_hydrology_seasonal_np.sum(soil[mask] * area[mask]) / 1000) + lake_volume[c]
+    inventory = lambda: np.array([float(np.sum(soil[mask] * area[mask]) / 1000) + lake_volume[c]
                                  for c, mask in enumerate(masks)])
     inventories = [inventory()]
     dt = 1 / config.substeps_per_day
@@ -1868,7 +1832,7 @@ def _year(height, owner, domains, lakes, area, climate, config, soil, lake_volum
         rain = climate["precipitation_mm"][month] / days
         pet = climate["potential_et_mm"][month] / days
         for unused in range(int(days) * config.substeps_per_day):
-            account = {key: _m4_hydrology_seasonal_np.zeros(count) for key in SEASONAL_LEDGER_KEYS}
+            account = {key: np.zeros(count) for key in SEASONAL_LEDGER_KEYS}
             step_events = []
             for column, mask in enumerate(masks):
                 if column in lakes:
@@ -1880,7 +1844,7 @@ def _year(height, owner, domains, lakes, area, climate, config, soil, lake_volum
                         step_events.extend(dict(event, domain_id=domains[column]["domain_id"]) for event in witness)
                 else:
                     after, unused_volume, part = _shore_segment(soil[mask], 0., rain[mask], pet[mask],
-                        area[mask], _m4_hydrology_seasonal_np.zeros(_m4_hydrology_seasonal_np.count_nonzero(mask)), dt, config)
+                        area[mask], np.zeros(np.count_nonzero(mask)), dt, config)
                     soil[mask] = after
                     part["coastal_outflow_m3"] = part["runoff_to_terminal_m3"]
                     part["lake_change_m3"] = 0.
@@ -1902,18 +1866,18 @@ def simulate_seasonal_water_balance(plan, config=None, climate=None, *, initial_
     """Converge the complete annual soil/lake state or fail within max_years."""
     config = config or SeasonalConfig()
     height, owner, domains, lakes, area, climate = _inputs(plan, config, climate)
-    soil = _m4_hydrology_seasonal_np.zeros(height.shape) if initial_soil_mm is None else _m4_hydrology_seasonal_np.asarray(initial_soil_mm, dtype=float).copy()
-    volumes = _m4_hydrology_seasonal_np.zeros(len(domains)) if initial_lake_volume_m3 is None else _m4_hydrology_seasonal_np.asarray(initial_lake_volume_m3, dtype=float).copy()
-    if soil.shape != height.shape or not _m4_hydrology_seasonal_np.isfinite(soil).all() or _m4_hydrology_seasonal_np.any(soil < 0) or _m4_hydrology_seasonal_np.any(soil > config.soil_capacity_mm):
+    soil = np.zeros(height.shape) if initial_soil_mm is None else np.asarray(initial_soil_mm, dtype=float).copy()
+    volumes = np.zeros(len(domains)) if initial_lake_volume_m3 is None else np.asarray(initial_lake_volume_m3, dtype=float).copy()
+    if soil.shape != height.shape or not np.isfinite(soil).all() or np.any(soil < 0) or np.any(soil > config.soil_capacity_mm):
         raise ValueError("invalid initial soil storage")
-    if volumes.shape != (len(domains),) or not _m4_hydrology_seasonal_np.isfinite(volumes).all() or _m4_hydrology_seasonal_np.any(volumes < 0):
+    if volumes.shape != (len(domains),) or not np.isfinite(volumes).all() or np.any(volumes < 0):
         raise ValueError("invalid initial lake storage")
     soil[owner < 0] = 0
     for column in range(len(domains)):
         if (column not in lakes and volumes[column] != 0) or (column in lakes and volumes[column] >= lakes[column].capacity_m3):
             raise ValueError("invalid terminal initial storage")
-    domain_areas = _m4_hydrology_seasonal_np.array([area[owner == d["domain_id"]].sum() for d in domains])
-    if _m4_hydrology_seasonal_np.any(domain_areas <= 0):
+    domain_areas = np.array([area[owner == d["domain_id"]].sum() for d in domains])
+    if np.any(domain_areas <= 0):
         raise ValueError("empty planning domain")
     evaluations = 0
     shooting_iterations = 0
@@ -1928,17 +1892,17 @@ def simulate_seasonal_water_balance(plan, config=None, climate=None, *, initial_
         low, high = 0.0, lake.capacity_m3
         best = None
         while evaluations < config.max_years - 3:
-            if shooting_iterations and _m4_hydrology_seasonal_np.nextafter(low, _m4_hydrology_seasonal_np.inf) >= high:
+            if shooting_iterations and np.nextafter(low, np.inf) >= high:
                 reason = "no annual lake fixed point below spill: positive drift meets overflow or discrete wet-area jump"
                 raise ValueError(reason, {"status": "failed", "reason": reason,
                     "algorithm": SEASONAL_ALGORITHM, "source_plan_identity_sha256": plan.get("identity_sha256"),
-                    "parameters": _m4_hydrology_seasonal_asdict(config), "annual_map_evaluations": evaluations,
+                    "parameters": asdict(config), "annual_map_evaluations": evaluations,
                     "shooting_iterations": shooting_iterations, "lake_spill_m": lake.spill_m,
                     "lower_level_m": lake.level(low), "upper_level_m": lake.level(high),
                     "trials": shooting_trials})
             trial = low if shooting_iterations == 0 else (low + high) / 2
             trial_soil = soil.copy()
-            trial_volumes = _m4_hydrology_seasonal_np.zeros(len(domains))
+            trial_volumes = np.zeros(len(domains))
             trial_volumes[column] = trial
             overflow = False
             soil_stable = False
@@ -1955,7 +1919,7 @@ def simulate_seasonal_water_balance(plan, config=None, climate=None, *, initial_
                     overflow = True
                     break
                 residual = trial_soil - before_soil
-                if _m4_hydrology_seasonal_np.max(_m4_hydrology_seasonal_np.abs(residual)) <= config.convergence_depth_mm:
+                if np.max(np.abs(residual)) <= config.convergence_depth_mm:
                     soil_stable = True
                     break
                 # The frozen submerged store can expose for only one day/year.
@@ -1963,13 +1927,13 @@ def simulate_seasonal_water_balance(plan, config=None, climate=None, *, initial_
                 # soil iteration. Every proposal is verified by another year.
                 if previous_residual is not None:
                     denominator = residual - previous_residual
-                    usable = _m4_hydrology_seasonal_np.abs(denominator) > 1e-10
+                    usable = np.abs(denominator) > 1e-10
                     proposal = before_soil.copy()
-                    _m4_hydrology_seasonal_np.divide(residual * (before_soil - previous_trial_soil), denominator,
+                    np.divide(residual * (before_soil - previous_trial_soil), denominator,
                               out=proposal, where=usable)
                     proposal = before_soil - proposal
                     admissible = usable & (proposal >= 0) & (proposal <= config.soil_capacity_mm)
-                    trial_soil = _m4_hydrology_seasonal_np.where(admissible, proposal, trial_soil)
+                    trial_soil = np.where(admissible, proposal, trial_soil)
                 previous_trial_soil, previous_residual = before_soil, residual
             shooting_iterations += 1
             if overflow:
@@ -1982,16 +1946,16 @@ def simulate_seasonal_water_balance(plan, config=None, climate=None, *, initial_
             if not soil_stable:
                 reason = "shooting soil cycle did not converge within annual work budget"
                 raise ValueError(reason, {"status": "failed", "reason": reason,
-                    "periodic_solver_algorithm": PERIODIC_SOLVER, "parameters": _m4_hydrology_seasonal_asdict(config),
+                    "periodic_solver_algorithm": PERIODIC_SOLVER, "parameters": asdict(config),
                     "source_plan_identity_sha256": plan.get("identity_sha256"),
                     "annual_map_evaluations": evaluations, "trial_level_m": lake.level(trial),
-                    "soil_cycle_error_mm": float(_m4_hydrology_seasonal_np.max(_m4_hydrology_seasonal_np.abs(residual))),
+                    "soil_cycle_error_mm": float(np.max(np.abs(residual))),
                     "shooting_trials": shooting_trials})
             drift = end_volumes[column] - trial
             level_drift = abs(lake.level(end_volumes[column]) - lake.level(trial))
             shooting_trials.append({"initial_level_m": lake.level(trial), "status": "soil_cycle_verified",
                                     "annual_storage_drift_m3": float(drift), "annual_level_drift_m": lake.level(end_volumes[column]) - lake.level(trial),
-                                    "soil_cycle_error_mm": float(_m4_hydrology_seasonal_np.max(_m4_hydrology_seasonal_np.abs(trial_soil - before_soil))),
+                                    "soil_cycle_error_mm": float(np.max(np.abs(trial_soil - before_soil))),
                                     "annual_map_evaluations": evaluations})
             if (abs(drift) / domain_areas[column] * 1000 <= config.convergence_depth_mm
                     and level_drift <= config.convergence_lake_level_m and evaluations + 2 < config.max_years - 3):
@@ -2003,7 +1967,7 @@ def simulate_seasonal_water_balance(plan, config=None, climate=None, *, initial_
                 second = _year(height, owner, domains, lakes, area, climate,
                                config, first[0].copy(), first[1].copy(), retain=True)
                 evaluations += 2
-                trajectory_soil_error = float(_m4_hydrology_seasonal_np.max(_m4_hydrology_seasonal_np.abs(_m4_hydrology_seasonal_np.array(first[3]) - _m4_hydrology_seasonal_np.array(second[3]))))
+                trajectory_soil_error = float(np.max(np.abs(np.array(first[3]) - np.array(second[3]))))
                 trajectory_level_error = max(abs(lake.level(a[column]) - lake.level(b[column]))
                                              for a, b in zip(first[4], second[4]))
                 shooting_trials[-1].update(full_trajectory_soil_error_mm=trajectory_soil_error,
@@ -2022,7 +1986,7 @@ def simulate_seasonal_water_balance(plan, config=None, climate=None, *, initial_
             reason = "annual lake shooting did not converge within max_years"
             raise ValueError(reason, {"status": "failed", "reason": reason,
                 "periodic_solver_algorithm": PERIODIC_SOLVER, "annual_map_evaluations": evaluations,
-                "parameters": _m4_hydrology_seasonal_asdict(config), "source_plan_identity_sha256": plan.get("identity_sha256"),
+                "parameters": asdict(config), "source_plan_identity_sha256": plan.get("identity_sha256"),
                 "shooting_trials": shooting_trials, "lower_level_m": lake.level(low), "upper_level_m": lake.level(high)})
         soil, volumes = best
     annual_evaluations = evaluations
@@ -2031,8 +1995,8 @@ def simulate_seasonal_water_balance(plan, config=None, climate=None, *, initial_
         initial_soil, initial_volumes = soil.copy(), volumes.copy()
         soil, volumes, *_ = _year(height, owner, domains, lakes, area, climate, config, soil, volumes)
         annual_evaluations += 1
-        soil_error = float(_m4_hydrology_seasonal_np.max(_m4_hydrology_seasonal_np.abs(soil - initial_soil)))
-        lake_error = float(_m4_hydrology_seasonal_np.max(_m4_hydrology_seasonal_np.abs(volumes - initial_volumes) / domain_areas * 1000))
+        soil_error = float(np.max(np.abs(soil - initial_soil)))
+        lake_error = float(np.max(np.abs(volumes - initial_volumes) / domain_areas * 1000))
         level_error = max((abs(lake.level(volumes[c]) - lake.level(initial_volumes[c]))
                            for c, lake in lakes.items()), default=0.0)
         if max(soil_error, lake_error) <= config.convergence_depth_mm and level_error <= config.convergence_lake_level_m:
@@ -2044,11 +2008,11 @@ def simulate_seasonal_water_balance(plan, config=None, climate=None, *, initial_
             "annual_boundary_soil_error_mm": soil_error,
             "annual_boundary_lake_error_equivalent_mm": lake_error,
             "annual_boundary_lake_level_error_m": level_error,
-            "parameters": _m4_hydrology_seasonal_asdict(config), "source_plan_identity_sha256": plan.get("identity_sha256")})
+            "parameters": asdict(config), "source_plan_identity_sha256": plan.get("identity_sha256")})
     soil, volumes, monthly, soils, lake_volumes, steps, inventories = _year(
         height, owner, domains, lakes, area, climate, config, soil, volumes, retain=True)
     annual_evaluations += 1
-    previous_soils, previous_volumes = _m4_hydrology_seasonal_np.array(soils), _m4_hydrology_seasonal_np.array(lake_volumes)
+    previous_soils, previous_volumes = np.array(soils), np.array(lake_volumes)
     trajectory_checks = []
     # Small annual endpoint drift can still cross a fine wet/dry threshold in
     # midyear. Keep advancing actual years until the complete trajectories and
@@ -2058,12 +2022,12 @@ def simulate_seasonal_water_balance(plan, config=None, climate=None, *, initial_
         soil, volumes, monthly, soils, lake_volumes, steps, inventories = _year(
             height, owner, domains, lakes, area, climate, config, soil, volumes, retain=True)
         annual_evaluations += 1
-        period_soil_error = float(_m4_hydrology_seasonal_np.max(_m4_hydrology_seasonal_np.abs(_m4_hydrology_seasonal_np.array(soils) - previous_soils)))
+        period_soil_error = float(np.max(np.abs(np.array(soils) - previous_soils)))
         period_level_error = max((max(abs(lake.level(a[c]) - lake.level(b[c]))
                                      for a, b in zip(lake_volumes, previous_volumes))
                                   for c, lake in lakes.items()), default=0.0)
-        soil_error = float(_m4_hydrology_seasonal_np.max(_m4_hydrology_seasonal_np.abs(soil - initial_soil)))
-        lake_error = float(_m4_hydrology_seasonal_np.max(_m4_hydrology_seasonal_np.abs(volumes - initial_volumes) / domain_areas * 1000))
+        soil_error = float(np.max(np.abs(soil - initial_soil)))
+        lake_error = float(np.max(np.abs(volumes - initial_volumes) / domain_areas * 1000))
         level_error = max((abs(lake.level(volumes[c]) - lake.level(initial_volumes[c]))
                            for c, lake in lakes.items()), default=0.0)
         trajectory_checks.append({"annual_map_evaluations": annual_evaluations,
@@ -2075,23 +2039,23 @@ def simulate_seasonal_water_balance(plan, config=None, climate=None, *, initial_
         if (max(period_soil_error, soil_error, lake_error) <= config.convergence_depth_mm
                 and max(period_level_error, level_error) <= config.convergence_lake_level_m):
             break
-        previous_soils, previous_volumes = _m4_hydrology_seasonal_np.array(soils), _m4_hydrology_seasonal_np.array(lake_volumes)
+        previous_soils, previous_volumes = np.array(soils), np.array(lake_volumes)
     else:
         reason = "successive annual seasonal trajectories did not converge within max_years"
         raise ValueError(reason, {"status": "failed", "reason": reason,
             "algorithm": plan.get("seasonal_hybrid", {}).get("algorithm", SEASONAL_ALGORITHM),
-            "source_plan_identity_sha256": plan.get("identity_sha256"), "parameters": _m4_hydrology_seasonal_asdict(config),
+            "source_plan_identity_sha256": plan.get("identity_sha256"), "parameters": asdict(config),
             **(trajectory_checks[-1] if trajectory_checks else {"annual_map_evaluations": annual_evaluations}),
             "trajectory_checks": trajectory_checks, "shooting_iterations": shooting_iterations,
             "shooting_trials": shooting_trials})
-    levels = _m4_hydrology_seasonal_np.full((13, len(domains)), _m4_hydrology_seasonal_np.nan)
+    levels = np.full((13, len(domains)), np.nan)
     for column, lake in lakes.items():
         levels[:, column] = [lake.level(v[column]) for v in lake_volumes]
     result = {"metadata": {"algorithm": plan.get("seasonal_hybrid", {}).get("algorithm", SEASONAL_ALGORITHM),
                            "periodic_solver_algorithm": PERIODIC_SOLVER,
                            "water_step_algorithm": WATER_STEP_ALGORITHM,
                            "shore_event_schema": SHORE_EVENT_SCHEMA,
-                           "status": "converged", "parameters": _m4_hydrology_seasonal_asdict(config),
+                           "status": "converged", "parameters": asdict(config),
                            "spinup_years": year, "annual_map_evaluations": annual_evaluations,
                            "trajectory_verification_years": annual_evaluations - evaluations - year,
                            "trajectory_checks": trajectory_checks,
@@ -2102,15 +2066,15 @@ def simulate_seasonal_water_balance(plan, config=None, climate=None, *, initial_
                            "model": "capacity soil bucket; instantaneous terminal routing; dynamic raster lake area; fixed bed; submerged soil retained and frozen; no groundwater leakage",
                            "climate_model": "metric_noise_forcing.sample_climate; temperature-index planning PET",
                            "lake_connectivity": "coarse D8 matching frozen drainage; not certified fine face connectivity",
-                           "soil_cycle_error_mm": float(_m4_hydrology_seasonal_np.max(_m4_hydrology_seasonal_np.abs(soils[-1] - soils[0]))),
-                           "lake_cycle_error_equivalent_mm": float(_m4_hydrology_seasonal_np.max(_m4_hydrology_seasonal_np.abs(lake_volumes[-1] - lake_volumes[0]) / domain_areas * 1000)),
+                           "soil_cycle_error_mm": float(np.max(np.abs(soils[-1] - soils[0]))),
+                           "lake_cycle_error_equivalent_mm": float(np.max(np.abs(lake_volumes[-1] - lake_volumes[0]) / domain_areas * 1000)),
                            "successive_year_soil_max_error_mm": period_soil_error,
                            "successive_year_level_max_error_m": period_level_error},
-              "climate": {key: _m4_hydrology_seasonal_np.asarray(value).copy() for key, value in climate.items()},
-              "monthly": monthly, "soil_mm": _m4_hydrology_seasonal_np.array(soils), "lake_volume_m3": _m4_hydrology_seasonal_np.array(lake_volumes),
-              "lake_level_m": levels, "step_inventory_m3": _m4_hydrology_seasonal_np.array(inventories),
+              "climate": {key: np.asarray(value).copy() for key, value in climate.items()},
+              "monthly": monthly, "soil_mm": np.array(soils), "lake_volume_m3": np.array(lake_volumes),
+              "lake_level_m": levels, "step_inventory_m3": np.array(inventories),
               "previous_year_soil_mm": previous_soils, "previous_year_lake_volume_m3": previous_volumes,
-              "steps": {key: _m4_hydrology_seasonal_np.array([step[key] for step in steps]) for key in SEASONAL_LEDGER_KEYS},
+              "steps": {key: np.array([step[key] for step in steps]) for key in SEASONAL_LEDGER_KEYS},
               "shore_events": [step.get("shore_events", []) for step in steps],
               "lake_geometry": {str(domains[c]["domain_id"]): {"bed_elevations_m": lake.beds.copy(),
                                 "cell_area_m2": lake.cell_area_m2, "spill_m": lake.spill_m,
@@ -2150,7 +2114,7 @@ def validate_seasonal_water_balance(plan, result):
                     raise ValueError("shoreline event lacks its registered inland domain")
                 if event.get("kind") not in ("stationary_real_shore", "real_bed_crossing"):
                     raise ValueError("unknown shoreline event")
-                if not _m4_hydrology_seasonal_np.isfinite(event["level_m"]) or not 0 < event["dt_days"] <= 1 / config.substeps_per_day:
+                if not np.isfinite(event["level_m"]) or not 0 < event["dt_days"] <= 1 / config.substeps_per_day:
                     raise ValueError("invalid shoreline event time or level")
                 if event["kind"] == "stationary_real_shore" and (not 0 <= event["wet_fraction"] <= 1 or event["tied_area_m2"] <= 0):
                     raise ValueError("invalid stationary shoreline mixture")
@@ -2159,90 +2123,90 @@ def validate_seasonal_water_balance(plan, result):
     for name, shape in (("soil_mm", (13,) + height.shape), ("lake_volume_m3", (13, count)),
                         ("previous_year_soil_mm", (13,) + height.shape), ("previous_year_lake_volume_m3", (13, count)),
                         ("lake_level_m", (13, count)), ("step_inventory_m3", (nsteps + 1, count))):
-        value = _m4_hydrology_seasonal_np.asarray(result[name])
-        if value.shape != shape or (name != "lake_level_m" and not _m4_hydrology_seasonal_np.isfinite(value).all()):
+        value = np.asarray(result[name])
+        if value.shape != shape or (name != "lake_level_m" and not np.isfinite(value).all()):
             raise ValueError(f"invalid saved seasonal state {name}")
     for key in SEASONAL_LEDGER_KEYS:
-        values = _m4_hydrology_seasonal_np.asarray(steps[key])
-        if values.shape != (nsteps, count) or not _m4_hydrology_seasonal_np.isfinite(values).all():
+        values = np.asarray(steps[key])
+        if values.shape != (nsteps, count) or not np.isfinite(values).all():
             raise ValueError("invalid saved seasonal ledger")
-        if key not in ("soil_change_m3", "lake_change_m3") and _m4_hydrology_seasonal_np.any(values < 0):
+        if key not in ("soil_change_m3", "lake_change_m3") and np.any(values < 0):
             raise ValueError("negative seasonal flux")
     rain = steps["land_rain_m3"] + steps["lake_rain_m3"]
     losses = steps["land_et_m3"] + steps["lake_evaporation_m3"] + steps["coastal_outflow_m3"]
     delta = steps["soil_change_m3"] + steps["lake_change_m3"]
     tolerance = max(1e-7, float(rain.max()) * 1e-9)
-    if not _m4_hydrology_seasonal_np.allclose(rain - losses, delta, rtol=1e-9, atol=tolerance):
+    if not np.allclose(rain - losses, delta, rtol=1e-9, atol=tolerance):
         raise ValueError("step seasonal water budget mismatch")
-    if not _m4_hydrology_seasonal_np.allclose(steps["land_rain_m3"] - steps["land_et_m3"] - steps["runoff_to_terminal_m3"],
+    if not np.allclose(steps["land_rain_m3"] - steps["land_et_m3"] - steps["runoff_to_terminal_m3"],
                        steps["soil_change_m3"], rtol=1e-9, atol=tolerance):
         raise ValueError("soil runoff ledger mismatch")
     for column in range(count):
         if column in lakes:
             expected = steps["runoff_to_terminal_m3"][:, column] + steps["lake_rain_m3"][:, column] - steps["lake_evaporation_m3"][:, column]
-            if _m4_hydrology_seasonal_np.any(steps["coastal_outflow_m3"][:, column] != 0) or not _m4_hydrology_seasonal_np.allclose(expected, steps["lake_change_m3"][:, column], rtol=1e-9, atol=tolerance):
+            if np.any(steps["coastal_outflow_m3"][:, column] != 0) or not np.allclose(expected, steps["lake_change_m3"][:, column], rtol=1e-9, atol=tolerance):
                 raise ValueError("inland terminal ledger mismatch")
-        elif (_m4_hydrology_seasonal_np.any(result["lake_volume_m3"][:, column] != 0) or
-              any(_m4_hydrology_seasonal_np.any(steps[key][:, column] != 0) for key in ("lake_rain_m3", "lake_evaporation_m3", "lake_change_m3")) or
-              not _m4_hydrology_seasonal_np.allclose(steps["coastal_outflow_m3"][:, column], steps["runoff_to_terminal_m3"][:, column], rtol=1e-9, atol=tolerance)):
+        elif (np.any(result["lake_volume_m3"][:, column] != 0) or
+              any(np.any(steps[key][:, column] != 0) for key in ("lake_rain_m3", "lake_evaporation_m3", "lake_change_m3")) or
+              not np.allclose(steps["coastal_outflow_m3"][:, column], steps["runoff_to_terminal_m3"][:, column], rtol=1e-9, atol=tolerance)):
             raise ValueError("coastal terminal ledger mismatch")
-    if not _m4_hydrology_seasonal_np.allclose(_m4_hydrology_seasonal_np.diff(result["step_inventory_m3"], axis=0), delta, rtol=1e-9, atol=tolerance):
+    if not np.allclose(np.diff(result["step_inventory_m3"], axis=0), delta, rtol=1e-9, atol=tolerance):
         raise ValueError("step inventory mismatch")
     offset = 0
     for month, days in enumerate(MONTH_DAYS):
         end = offset + int(days) * config.substeps_per_day
         for key in SEASONAL_LEDGER_KEYS:
-            if not _m4_hydrology_seasonal_np.allclose(steps[key][offset:end].sum(axis=0), result["monthly"][key][month], rtol=1e-9, atol=tolerance):
+            if not np.allclose(steps[key][offset:end].sum(axis=0), result["monthly"][key][month], rtol=1e-9, atol=tolerance):
                 raise ValueError("monthly aggregation mismatch")
         for column, domain in enumerate(domains):
             mask = owner == domain["domain_id"]
             expected_rain = _area_sum(climate["precipitation_mm"][month], mask, area) / 1000
-            if not _m4_hydrology_seasonal_np.isclose(rain[offset:end, column].sum(), expected_rain, rtol=1e-9, atol=tolerance):
+            if not np.isclose(rain[offset:end, column].sum(), expected_rain, rtol=1e-9, atol=tolerance):
                 raise ValueError("rain partition mismatch: lake rain counted twice or omitted")
             soil_delta = _area_sum(result["soil_mm"][month + 1] - result["soil_mm"][month], mask, area) / 1000
             lake_delta = result["lake_volume_m3"][month + 1, column] - result["lake_volume_m3"][month, column]
             for boundary, state_index in ((offset, month), (end, month + 1)):
                 inventory = (_area_sum(result["soil_mm"][state_index], mask, area) / 1000
                              + result["lake_volume_m3"][state_index, column])
-                if not _m4_hydrology_seasonal_np.isclose(result["step_inventory_m3"][boundary, column], inventory, rtol=1e-9, atol=tolerance):
+                if not np.isclose(result["step_inventory_m3"][boundary, column], inventory, rtol=1e-9, atol=tolerance):
                     raise ValueError("step inventory does not match monthly state")
-            if not _m4_hydrology_seasonal_np.isclose(soil_delta, steps["soil_change_m3"][offset:end, column].sum(), rtol=1e-9, atol=tolerance):
+            if not np.isclose(soil_delta, steps["soil_change_m3"][offset:end, column].sum(), rtol=1e-9, atol=tolerance):
                 raise ValueError("monthly soil inventory mismatch")
-            if not _m4_hydrology_seasonal_np.isclose(lake_delta, steps["lake_change_m3"][offset:end, column].sum(), rtol=1e-9, atol=tolerance):
+            if not np.isclose(lake_delta, steps["lake_change_m3"][offset:end, column].sum(), rtol=1e-9, atol=tolerance):
                 raise ValueError("monthly lake inventory mismatch")
         offset = end
     soils = result["soil_mm"]
     volumes = result["lake_volume_m3"]
-    if not _m4_hydrology_seasonal_np.isfinite(soils).all() or _m4_hydrology_seasonal_np.any(soils < 0) or _m4_hydrology_seasonal_np.any(soils > config.soil_capacity_mm + 1e-9):
+    if not np.isfinite(soils).all() or np.any(soils < 0) or np.any(soils > config.soil_capacity_mm + 1e-9):
         raise ValueError("invalid soil state")
-    domain_areas = _m4_hydrology_seasonal_np.array([area[owner == d["domain_id"]].sum() for d in domains])
-    if _m4_hydrology_seasonal_np.max(_m4_hydrology_seasonal_np.abs(soils[-1] - soils[0])) > config.convergence_depth_mm or _m4_hydrology_seasonal_np.max(_m4_hydrology_seasonal_np.abs(volumes[-1] - volumes[0]) / domain_areas * 1000) > config.convergence_depth_mm:
+    domain_areas = np.array([area[owner == d["domain_id"]].sum() for d in domains])
+    if np.max(np.abs(soils[-1] - soils[0])) > config.convergence_depth_mm or np.max(np.abs(volumes[-1] - volumes[0]) / domain_areas * 1000) > config.convergence_depth_mm:
         raise ValueError("saved annual full state is not cyclic")
-    if _m4_hydrology_seasonal_np.max(_m4_hydrology_seasonal_np.abs(soils - result["previous_year_soil_mm"])) > config.convergence_depth_mm:
+    if np.max(np.abs(soils - result["previous_year_soil_mm"])) > config.convergence_depth_mm:
         raise ValueError("successive annual soil trajectories differ")
     for column, lake in lakes.items():
         saved_geometry = result["lake_geometry"][str(domains[column]["domain_id"])]
-        if (not _m4_hydrology_seasonal_np.array_equal(saved_geometry["bed_elevations_m"], lake.beds)
+        if (not np.array_equal(saved_geometry["bed_elevations_m"], lake.beds)
                 or saved_geometry["capacity_m3"] != lake.capacity_m3
                 or saved_geometry["spill_m"] != lake.spill_m
                 or saved_geometry["cell_area_m2"] != lake.cell_area_m2
-                or (hasattr(lake, "areas") and not _m4_hydrology_seasonal_np.array_equal(saved_geometry.get("bed_areas_m2"), lake.areas))):
+                or (hasattr(lake, "areas") and not np.array_equal(saved_geometry.get("bed_areas_m2"), lake.areas))):
             raise ValueError("saved lake geometry differs from current source geometry")
-        if not _m4_hydrology_seasonal_np.isfinite(result["lake_level_m"][:, column]).all():
+        if not np.isfinite(result["lake_level_m"][:, column]).all():
             raise ValueError("nonfinite lake level")
         if abs(result["lake_level_m"][-1, column] - result["lake_level_m"][0, column]) > config.convergence_lake_level_m:
             raise ValueError("annual lake level has not converged")
-        if _m4_hydrology_seasonal_np.any(volumes[:, column] < 0) or _m4_hydrology_seasonal_np.any(volumes[:, column] >= lake.capacity_m3):
+        if np.any(volumes[:, column] < 0) or np.any(volumes[:, column] >= lake.capacity_m3):
             raise ValueError("lake storage crosses uncertified spill")
         for volume, level in zip(volumes[:, column], result["lake_level_m"][:, column]):
-            if not _m4_hydrology_seasonal_np.isclose(lake.volume(level), volume, rtol=1e-9, atol=tolerance):
+            if not np.isclose(lake.volume(level), volume, rtol=1e-9, atol=tolerance):
                 raise ValueError("lake level/bed/volume mismatch")
         previous = result["previous_year_lake_volume_m3"][:, column]
-        if _m4_hydrology_seasonal_np.any(previous < 0) or _m4_hydrology_seasonal_np.any(previous >= lake.capacity_m3):
+        if np.any(previous < 0) or np.any(previous >= lake.capacity_m3):
             raise ValueError("invalid previous annual lake storage")
         if max(abs(lake.level(a) - lake.level(b)) for a, b in zip(volumes[:, column], previous)) > config.convergence_lake_level_m:
             raise ValueError("successive annual lake level trajectories differ")
-    return {"status": "verified", "max_step_residual_m3": float(_m4_hydrology_seasonal_np.max(_m4_hydrology_seasonal_np.abs(rain - losses - delta)))}
+    return {"status": "verified", "max_step_residual_m3": float(np.max(np.abs(rain - losses - delta)))}
 
 # --- terrain_pipeline/hydrology_seasonal.py:729 ---
 def save_seasonal_water_balance(plan, result, path):
@@ -2256,7 +2220,7 @@ def save_seasonal_water_balance(plan, result, path):
     metadata["source_plan_identity_sha256"] = plan.get("identity_sha256")
     metadata["lake_geometry"] = {key: {name: value for name, value in geometry.items() if name not in ("bed_elevations_m", "bed_areas_m2")}
                                  for key, geometry in result["lake_geometry"].items()}
-    payload["metadata_json"] = _m4_hydrology_seasonal_np.array(_m4_hydrology_seasonal_json.dumps(metadata, allow_nan=False))
+    payload["metadata_json"] = np.array(json.dumps(metadata, allow_nan=False))
     for group in ("climate", "monthly", "steps"):
         for key, value in result[group].items():
             payload[group + "__" + key] = value
@@ -2264,26 +2228,26 @@ def save_seasonal_water_balance(plan, result, path):
         payload["lake_beds__" + key] = geometry["bed_elevations_m"]
         if "bed_areas_m2" in geometry:
             payload["lake_areas__" + key] = geometry["bed_areas_m2"]
-    path = _m4_hydrology_seasonal_Path(path)
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
         raise FileExistsError("seasonal products are immutable; use a new output path")
-    descriptor, temporary = _m4_hydrology_seasonal_tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
+    descriptor, temporary = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
     try:
-        with _m4_hydrology_seasonal_os.fdopen(descriptor, "wb") as stream:
-            _m4_hydrology_seasonal_np.savez_compressed(stream, **payload)
+        with os.fdopen(descriptor, "wb") as stream:
+            np.savez_compressed(stream, **payload)
             stream.flush()
-            _m4_hydrology_seasonal_os.fsync(stream.fileno())
+            os.fsync(stream.fileno())
         # Hard-link publication is atomic and refuses a concurrent existing path.
-        _m4_hydrology_seasonal_os.link(temporary, path)
+        os.link(temporary, path)
     finally:
-        _m4_hydrology_seasonal_Path(temporary).unlink(missing_ok=True)
+        Path(temporary).unlink(missing_ok=True)
 
 # --- terrain_pipeline/hydrology_seasonal.py:764 ---
 def load_seasonal_water_balance(plan, path):
     """Read saved accounts; new event physics also replays the pinned final year."""
-    with _m4_hydrology_seasonal_np.load(path, allow_pickle=False) as archive:
-        metadata = _m4_hydrology_seasonal_json.loads(str(archive["metadata_json"]))
+    with np.load(path, allow_pickle=False) as archive:
+        metadata = json.loads(str(archive["metadata_json"]))
         if metadata.pop("source_plan_identity_sha256", None) != plan.get("identity_sha256"):
             raise ValueError("seasonal parent plan identity mismatch")
         geometry = metadata.pop("lake_geometry")
@@ -2313,11 +2277,11 @@ def load_seasonal_water_balance(plan, path):
                        result["lake_volume_m3"][0].copy(), retain=True)
         for name, actual in (("soil_mm", replay[3]), ("lake_volume_m3", replay[4]),
                              ("step_inventory_m3", replay[6])):
-            if not _m4_hydrology_seasonal_np.allclose(result[name], actual, rtol=0, atol=1e-7):
+            if not np.allclose(result[name], actual, rtol=0, atol=1e-7):
                 raise ValueError("saved shoreline physics differs from replay: " + name)
         for key in SEASONAL_LEDGER_KEYS:
-            actual = _m4_hydrology_seasonal_np.array([step[key] for step in replay[5]])
-            if not _m4_hydrology_seasonal_np.allclose(result["steps"][key], actual, rtol=0, atol=1e-7):
+            actual = np.array([step[key] for step in replay[5]])
+            if not np.allclose(result["steps"][key], actual, rtol=0, atol=1e-7):
                 raise ValueError("saved shoreline flux differs from replay: " + key)
         replay_events = [step.get("shore_events", []) for step in replay[5]]
         if result["metadata"].get("shore_event_schema") is None:
@@ -2338,49 +2302,49 @@ COLUMN_ARRAYS = ("height_m", "owner_domain_id", "seasonal_column_area_m2",
 
 # --- terrain_pipeline/hydrology_seasonal_hybrid.py:25 ---
 def _digest(record):
-    return _m4_hydrology_seasonal_hybrid_hashlib.sha256(_m4_hydrology_seasonal_hybrid_json.dumps(record, sort_keys=True, allow_nan=False).encode()).hexdigest()
+    return hashlib.sha256(json.dumps(record, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 # --- terrain_pipeline/hydrology_seasonal_hybrid.py:29 ---
 def _array_hash(array):
-    array = _m4_hydrology_seasonal_hybrid_np.ascontiguousarray(array)
+    array = np.ascontiguousarray(array)
     return _digest({"shape": list(array.shape), "dtype": array.dtype.str,
-                    "bytes_sha256": _m4_hydrology_seasonal_hybrid_hashlib.sha256(array.tobytes()).hexdigest()})
+                    "bytes_sha256": hashlib.sha256(array.tobytes()).hexdigest()})
 
 # --- terrain_pipeline/hydrology_seasonal_hybrid.py:35 ---
 class WeightedLakeGeometry:
     """Exact weighted column hypsometry, with zero-storage level at lowest bed."""
 
     def __init__(self, height, area, mask, spill_m):
-        height, area, mask = _m4_hydrology_seasonal_hybrid_np.asarray(height), _m4_hydrology_seasonal_hybrid_np.asarray(area), _m4_hydrology_seasonal_hybrid_np.asarray(mask)
+        height, area, mask = np.asarray(height), np.asarray(area), np.asarray(mask)
         if (height.shape != area.shape or height.shape != mask.shape or mask.dtype != bool
-                or not mask.any() or not _m4_hydrology_seasonal_hybrid_np.isfinite(height).all() or not _m4_hydrology_seasonal_hybrid_np.isfinite(area).all()
-                or _m4_hydrology_seasonal_hybrid_np.any(area <= 0) or not _m4_hydrology_seasonal_hybrid_np.isfinite(spill_m) or _m4_hydrology_seasonal_hybrid_np.any(height[mask] >= spill_m)):
+                or not mask.any() or not np.isfinite(height).all() or not np.isfinite(area).all()
+                or np.any(area <= 0) or not np.isfinite(spill_m) or np.any(height[mask] >= spill_m)):
             raise ValueError("finite positive weighted lake columns below spill required")
-        order = _m4_hydrology_seasonal_hybrid_np.argsort(height[mask], kind="stable")
+        order = np.argsort(height[mask], kind="stable")
         self.beds = height[mask][order].astype(float)
         self.areas = area[mask][order].astype(float)
         self.mask = mask.copy()
         self.spill_m = float(spill_m)
         self.cell_area_m2 = None
-        self.prefix_area = _m4_hydrology_seasonal_hybrid_np.concatenate(([0.], _m4_hydrology_seasonal_hybrid_np.cumsum(self.areas)))
-        self.prefix_bed_volume = _m4_hydrology_seasonal_hybrid_np.concatenate(([0.], _m4_hydrology_seasonal_hybrid_np.cumsum(self.beds * self.areas)))
+        self.prefix_area = np.concatenate(([0.], np.cumsum(self.areas)))
+        self.prefix_bed_volume = np.concatenate(([0.], np.cumsum(self.beds * self.areas)))
         self.break_volumes = self.beds * self.prefix_area[:-1] - self.prefix_bed_volume[:-1]
         self.capacity_m3 = self.volume(self.spill_m)
 
     def volume(self, level_m):
-        if not _m4_hydrology_seasonal_hybrid_np.isfinite(level_m):
+        if not np.isfinite(level_m):
             raise ValueError("finite lake level required")
-        return float(_m4_hydrology_seasonal_hybrid_np.sum(_m4_hydrology_seasonal_hybrid_np.maximum(level_m - self.beds, 0) * self.areas))
+        return float(np.sum(np.maximum(level_m - self.beds, 0) * self.areas))
 
     def area(self, level_m):
-        if not _m4_hydrology_seasonal_hybrid_np.isfinite(level_m):
+        if not np.isfinite(level_m):
             raise ValueError("finite lake level required")
         return float(self.areas[self.beds < level_m].sum())
 
     def level(self, volume_m3):
-        if not _m4_hydrology_seasonal_hybrid_np.isfinite(volume_m3) or volume_m3 < 0:
+        if not np.isfinite(volume_m3) or volume_m3 < 0:
             raise ValueError("finite nonnegative lake storage required")
-        count = min(int(_m4_hydrology_seasonal_hybrid_np.searchsorted(self.break_volumes, volume_m3, side="right")), len(self.beds))
+        count = min(int(np.searchsorted(self.break_volumes, volume_m3, side="right")), len(self.beds))
         return float((volume_m3 + self.prefix_bed_volume[count]) / self.prefix_area[count])
 
 # --- terrain_pipeline/hydrology_seasonal_hybrid.py:72 ---
@@ -2389,7 +2353,7 @@ def load_hybrid_lake_detail(path, expected_sha256):
     from terrain_pipeline.common_infra import checked_archive
     archive = checked_archive(path, expected_sha256=expected_sha256)
     return {"arrays": {key: value for key, value in archive.items() if key != "metadata_json"},
-            "metadata": _m4_hydrology_seasonal_hybrid_json.loads(str(archive["metadata_json"].item()))}
+            "metadata": json.loads(str(archive["metadata_json"].item()))}
 
 # --- terrain_pipeline/hydrology_seasonal_hybrid.py:80 ---
 def _checked_detail(plan, detail, source_sha256):
@@ -2400,7 +2364,7 @@ def _checked_detail(plan, detail, source_sha256):
         raise ValueError("pinned fine detail SHA256 required")
     unsigned = {key: value for key, value in metadata.items() if key != "identity"}
     expected = detail_digest({"metadata": unsigned, "arrays": {
-        name: _m4_hydrology_seasonal_hybrid_hashlib.sha256(_m4_hydrology_seasonal_hybrid_np.asarray(value).tobytes()).hexdigest() for name, value in sorted(arrays.items())}})
+        name: hashlib.sha256(np.asarray(value).tobytes()).hexdigest() for name, value in sorted(arrays.items())}})
     if metadata.get("identity") != expected or metadata.get("plan_identity") != plan.get("identity_sha256"):
         raise ValueError("fine detail content or frozen parent identity mismatch")
     generated = metadata.get("raw_provenance", {}).get("generation_metadata", {})
@@ -2409,14 +2373,14 @@ def _checked_detail(plan, detail, source_sha256):
             or int(generated.get("seed", -1)) != plan["seed"]
             or not generated.get("tile_assembly") or not generated.get("identity")):
         raise ValueError("genuine pinned canonical TD provenance required")
-    heights = _m4_hydrology_seasonal_hybrid_np.asarray(arrays["derived_height_m"])
-    owners = _m4_hydrology_seasonal_hybrid_np.asarray(arrays["owner_domain_id"])
+    heights = np.asarray(arrays["derived_height_m"])
+    owners = np.asarray(arrays["owner_domain_id"])
     spacing = float(metadata["spacing_m"])
-    origin = _m4_hydrology_seasonal_hybrid_np.asarray(metadata["origin_xz_m"], dtype=float)
+    origin = np.asarray(metadata["origin_xz_m"], dtype=float)
     if (heights.ndim != 2 or heights.size > 250000 or owners.shape != heights.shape
-            or owners.dtype.kind not in "iu" or not _m4_hydrology_seasonal_hybrid_np.isfinite(heights).all()
-            or not _m4_hydrology_seasonal_hybrid_np.isfinite(spacing) or not 0 < spacing <= plan["spacing_m"]
-            or origin.shape != (2,) or not _m4_hydrology_seasonal_hybrid_np.isfinite(origin).all()):
+            or owners.dtype.kind not in "iu" or not np.isfinite(heights).all()
+            or not np.isfinite(spacing) or not 0 < spacing <= plan["spacing_m"]
+            or origin.shape != (2,) or not np.isfinite(origin).all()):
         raise ValueError("aligned bounded fine lake raster and physical coordinates required")
     if metadata.get("schema") == "hydrology-local-connected-lake-basin-v1":
         _audit_lake_correction(detail)
@@ -2437,33 +2401,33 @@ def prepare_hybrid_lake_plan(plan, detail, *, source_sha256, domain_id, coarse_c
     if len(matches) != 1 or sum(d["kind"] == "inland" for d in domains) != 1:
         raise ValueError("one explicit registered inland lake required")
     domain = matches[0]
-    coarse = _m4_hydrology_seasonal_hybrid_np.asarray(plan["height_m"])
-    owner = _m4_hydrology_seasonal_hybrid_np.asarray(plan["owner_domain_id"])
+    coarse = np.asarray(plan["height_m"])
+    owner = np.asarray(plan["owner_domain_id"])
     spacing = float(plan["spacing_m"])
-    origin = _m4_hydrology_seasonal_hybrid_np.asarray(plan["origin_xz_m"], float)
+    origin = np.asarray(plan["origin_xz_m"], float)
     coarse_area = spacing**2
     lake = LakeGeometry(coarse, owner, domain, coarse_area)
-    if _m4_hydrology_seasonal_hybrid_np.any(fine_owner != domain_id):
+    if np.any(fine_owner != domain_id):
         raise ValueError("fine replacement footprint must remain inside its frozen inland owner")
     for key in ("precipitation_mm", "potential_et_mm"):
-        values = _m4_hydrology_seasonal_hybrid_np.asarray(coarse_climate[key])
-        if values.shape != (12,) + coarse.shape or not _m4_hydrology_seasonal_hybrid_np.isfinite(values).all() or _m4_hydrology_seasonal_hybrid_np.any(values < 0):
+        values = np.asarray(coarse_climate[key])
+        if values.shape != (12,) + coarse.shape or not np.isfinite(values).all() or np.any(values < 0):
             raise ValueError("finite parent coarse forcing required")
     # Rectangles are half-open; measure-zero shared edges never own area twice.
-    fragments, replaced = [], _m4_hydrology_seasonal_hybrid_np.zeros(coarse.size)
+    fragments, replaced = [], np.zeros(coarse.size)
     width = coarse.shape[1]
-    for fz, fx in _m4_hydrology_seasonal_hybrid_np.ndindex(fine.shape):
-        center = fine_origin + _m4_hydrology_seasonal_hybrid_np.array([fx, fz]) * fine_spacing
+    for fz, fx in np.ndindex(fine.shape):
+        center = fine_origin + np.array([fx, fz]) * fine_spacing
         lower, upper = center - fine_spacing / 2, center + fine_spacing / 2
-        first = _m4_hydrology_seasonal_hybrid_np.floor((lower - origin + spacing / 2) / spacing).astype(int)
-        last = _m4_hydrology_seasonal_hybrid_np.ceil((upper - origin + spacing / 2) / spacing).astype(int) - 1
+        first = np.floor((lower - origin + spacing / 2) / spacing).astype(int)
+        last = np.ceil((upper - origin + spacing / 2) / spacing).astype(int) - 1
         if (first < 0).any() or last[0] >= coarse.shape[1] or last[1] >= coarse.shape[0]:
             raise ValueError("fine footprint extends beyond finite coarse control volumes")
         for cz in range(first[1], last[1] + 1):
             for cx in range(first[0], last[0] + 1):
-                coarse_center = origin + _m4_hydrology_seasonal_hybrid_np.array([cx, cz]) * spacing
-                overlap = _m4_hydrology_seasonal_hybrid_np.minimum(upper, coarse_center + spacing / 2) - _m4_hydrology_seasonal_hybrid_np.maximum(lower, coarse_center - spacing / 2)
-                area = float(_m4_hydrology_seasonal_hybrid_np.prod(_m4_hydrology_seasonal_hybrid_np.maximum(overlap, 0)))
+                coarse_center = origin + np.array([cx, cz]) * spacing
+                overlap = np.minimum(upper, coarse_center + spacing / 2) - np.maximum(lower, coarse_center - spacing / 2)
+                area = float(np.prod(np.maximum(overlap, 0)))
                 if area == 0:
                     continue
                 if owner[cz, cx] != domain_id:
@@ -2472,24 +2436,24 @@ def prepare_hybrid_lake_plan(plan, detail, *, source_sha256, domain_id, coarse_c
                 replaced[parent_id] += area
                 membership = domain_id if lake.mask[cz, cx] and fine[fz, fx] < lake.spill_m else -1
                 fragments.append((float(fine[fz, fx]), area, parent_id, membership))
-    if not _m4_hydrology_seasonal_hybrid_np.any(replaced[lake.mask.ravel()] > 0) or _m4_hydrology_seasonal_hybrid_np.any(replaced > coarse_area + 1e-7):
+    if not np.any(replaced[lake.mask.ravel()] > 0) or np.any(replaced > coarse_area + 1e-7):
         raise ValueError("replacement must cover the connected coarse basin without duplicate area")
-    remainder = _m4_hydrology_seasonal_hybrid_np.maximum(coarse_area - replaced, 0)
-    retained = _m4_hydrology_seasonal_hybrid_np.flatnonzero(remainder > 1e-7)
-    heights = _m4_hydrology_seasonal_hybrid_np.concatenate((coarse.ravel()[retained], [f[0] for f in fragments]))[None, :]
-    areas = _m4_hydrology_seasonal_hybrid_np.concatenate((remainder[retained], [f[1] for f in fragments]))[None, :]
-    parents = _m4_hydrology_seasonal_hybrid_np.concatenate((retained, [f[2] for f in fragments])).astype(_m4_hydrology_seasonal_hybrid_np.int64)[None, :]
-    memberships = _m4_hydrology_seasonal_hybrid_np.concatenate((_m4_hydrology_seasonal_hybrid_np.where(lake.mask.ravel()[retained], domain_id, -1),
-                                  [f[3] for f in fragments])).astype(_m4_hydrology_seasonal_hybrid_np.int32)[None, :]
+    remainder = np.maximum(coarse_area - replaced, 0)
+    retained = np.flatnonzero(remainder > 1e-7)
+    heights = np.concatenate((coarse.ravel()[retained], [f[0] for f in fragments]))[None, :]
+    areas = np.concatenate((remainder[retained], [f[1] for f in fragments]))[None, :]
+    parents = np.concatenate((retained, [f[2] for f in fragments])).astype(np.int64)[None, :]
+    memberships = np.concatenate((np.where(lake.mask.ravel()[retained], domain_id, -1),
+                                  [f[3] for f in fragments])).astype(np.int32)[None, :]
     column_plan = {"height_m": heights, "owner_domain_id": owner.ravel()[parents],
                    "seasonal_column_area_m2": areas, "seasonal_parent_cell_id": parents,
                    "seasonal_lake_domain_id": memberships, "seed": plan["seed"],
                    "origin_xz_m": [0., 0.], "spacing_m": spacing, "domains": domains}
-    climate = {key: _m4_hydrology_seasonal_hybrid_np.asarray(values).reshape((12, -1))[:, parents.ravel()][:, None, :]
+    climate = {key: np.asarray(values).reshape((12, -1))[:, parents.ravel()][:, None, :]
                for key, values in coarse_climate.items()}
     source = metadata["raw_provenance"]
     record = {"algorithm": HYBRID_SEASONAL_ALGORITHM, "parent_plan_identity_sha256": plan["identity_sha256"],
-              "seed": int(plan["seed"]), "parent_domains": _m4_hydrology_seasonal_hybrid_json.loads(_m4_hydrology_seasonal_hybrid_json.dumps(domains, allow_nan=False)),
+              "seed": int(plan["seed"]), "parent_domains": json.loads(json.dumps(domains, allow_nan=False)),
               "parent_origin_xz_m": origin.tolist(), "parent_spacing_m": spacing,
               "fine_detail_identity_sha256": metadata["identity"], "fine_detail_archive_sha256": source_sha256,
               "raw_td_archive_sha256": source["archive_sha256"],
@@ -2501,7 +2465,7 @@ def prepare_hybrid_lake_plan(plan, detail, *, source_sha256, domain_id, coarse_c
               "fine_spacing_m": fine_spacing, "fine_footprint_area_m2": float(replaced.sum()),
               "coarse_cell_area_m2": coarse_area, "parent_cell_count": int(coarse.size),
               "parent_owner_sha256": _array_hash(owner.ravel()),
-              "replacement_cell_ids": _m4_hydrology_seasonal_hybrid_np.flatnonzero(replaced).tolist(),
+              "replacement_cell_ids": np.flatnonzero(replaced).tolist(),
               "replacement_areas_m2": replaced[replaced > 0].tolist(),
               "coarse_basin_area_m2": float(lake.mask.sum() * coarse_area),
               "replaced_coarse_basin_area_m2": float(replaced[lake.mask.ravel()].sum()),
@@ -2528,25 +2492,25 @@ def hybrid_column_inputs(plan, climate=None):
         raise ValueError("hybrid column scientific identity mismatch")
     if record["parent_domains"] != plan["domains"] or record["seed"] != plan["seed"]:
         raise ValueError("hybrid frozen domain or seed differs")
-    height, owner = _m4_hydrology_seasonal_hybrid_np.asarray(plan["height_m"]), _m4_hydrology_seasonal_hybrid_np.asarray(plan["owner_domain_id"])
-    areas, parents = _m4_hydrology_seasonal_hybrid_np.asarray(plan["seasonal_column_area_m2"]), _m4_hydrology_seasonal_hybrid_np.asarray(plan["seasonal_parent_cell_id"])
-    membership = _m4_hydrology_seasonal_hybrid_np.asarray(plan["seasonal_lake_domain_id"])
-    if (height.ndim != 2 or any(_m4_hydrology_seasonal_hybrid_np.asarray(plan[key]).shape != height.shape for key in COLUMN_ARRAYS)
-            or not _m4_hydrology_seasonal_hybrid_np.isfinite(areas).all() or _m4_hydrology_seasonal_hybrid_np.any(areas <= 0) or parents.dtype.kind not in "iu"
-            or _m4_hydrology_seasonal_hybrid_np.any(parents < 0) or _m4_hydrology_seasonal_hybrid_np.any(parents >= record["parent_cell_count"])):
+    height, owner = np.asarray(plan["height_m"]), np.asarray(plan["owner_domain_id"])
+    areas, parents = np.asarray(plan["seasonal_column_area_m2"]), np.asarray(plan["seasonal_parent_cell_id"])
+    membership = np.asarray(plan["seasonal_lake_domain_id"])
+    if (height.ndim != 2 or any(np.asarray(plan[key]).shape != height.shape for key in COLUMN_ARRAYS)
+            or not np.isfinite(areas).all() or np.any(areas <= 0) or parents.dtype.kind not in "iu"
+            or np.any(parents < 0) or np.any(parents >= record["parent_cell_count"])):
         raise ValueError("aligned positive hybrid area and parent columns required")
     if any(record["column_array_sha256"][key] != _array_hash(plan[key]) for key in COLUMN_ARRAYS):
         raise ValueError("hybrid column source arrays differ from frozen declaration")
     if climate is not None and {key: _array_hash(value) for key, value in climate.items()} != record["climate_sha256"]:
         raise ValueError("hybrid climate differs from frozen parent forcing")
-    totals = _m4_hydrology_seasonal_hybrid_np.bincount(parents.ravel(), weights=areas.ravel(), minlength=record["parent_cell_count"])
-    if not _m4_hydrology_seasonal_hybrid_np.allclose(totals, record["coarse_cell_area_m2"], rtol=1e-12, atol=1e-7):
+    totals = np.bincount(parents.ravel(), weights=areas.ravel(), minlength=record["parent_cell_count"])
+    if not np.allclose(totals, record["coarse_cell_area_m2"], rtol=1e-12, atol=1e-7):
         raise ValueError("covered coarse area duplicated or omitted")
-    if _m4_hydrology_seasonal_hybrid_np.any((membership >= 0) & (membership != owner)):
+    if np.any((membership >= 0) & (membership != owner)):
         raise ValueError("hybrid lake column crosses parent ownership")
-    parent_owners = _m4_hydrology_seasonal_hybrid_np.empty(record["parent_cell_count"], dtype=owner.dtype)
+    parent_owners = np.empty(record["parent_cell_count"], dtype=owner.dtype)
     parent_owners[parents.ravel()] = owner.ravel()
-    if (not _m4_hydrology_seasonal_hybrid_np.array_equal(parent_owners[parents], owner)
+    if (not np.array_equal(parent_owners[parents], owner)
             or _array_hash(parent_owners) != record["parent_owner_sha256"]):
         raise ValueError("hybrid columns differ from frozen parent ownership")
     lakes = {}
@@ -2571,10 +2535,10 @@ def simulate_hybrid_lake_water_balance(plan, detail, *, source_sha256, domain_id
 # --- terrain_pipeline/hydrology_seasonal_hybrid.py:256 ---
 def _face_component_roots(mask):
     """Return one component label per true raster cell, using physical faces."""
-    labels = _m4_hydrology_seasonal_hybrid_np.full(mask.shape, -1, _m4_hydrology_seasonal_hybrid_np.int32)
+    labels = np.full(mask.shape, -1, np.int32)
     component = 0
     rows, columns = mask.shape
-    for row, column in zip(*_m4_hydrology_seasonal_hybrid_np.where(mask)):
+    for row, column in zip(*np.where(mask)):
         if labels[row, column] >= 0:
             continue
         labels[row, column] = component
@@ -2609,8 +2573,8 @@ def validate_hybrid_lake_connectivity(parent_plan, detail, prepared, result):
     _, lakes = hybrid_column_inputs(prepared["plan"], prepared["climate"])
     columns = result["metadata"]["domain_ids"]
     column = columns.index(record["domain_id"])
-    volumes = result["lake_volume_m3"][0, column] + _m4_hydrology_seasonal_hybrid_np.concatenate(([0.], _m4_hydrology_seasonal_hybrid_np.cumsum(result["steps"]["lake_change_m3"][:, column])))
-    levels = _m4_hydrology_seasonal_hybrid_np.array([lakes[column].level(float(v)) for v in volumes])
+    volumes = result["lake_volume_m3"][0, column] + np.concatenate(([0.], np.cumsum(result["steps"]["lake_change_m3"][:, column])))
+    levels = np.array([lakes[column].level(float(v)) for v in volumes])
     minimum, maximum = float(levels.min()), float(levels.max())
     report = {"algorithm": "hybrid-local-lake-cycle-face-connectivity-v1",
               "parent_plan_identity_sha256": parent_plan["identity_sha256"],
@@ -2626,14 +2590,14 @@ def validate_hybrid_lake_connectivity(parent_plan, detail, prepared, result):
     if len(replacements) != 1:
         return reject("fine footprint needs explicit retained support geometry across multiple coarse cells")
     parent_id = replacements[0]
-    coarse = _m4_hydrology_seasonal_hybrid_np.asarray(parent_plan["height_m"])
-    coarse_owner = _m4_hydrology_seasonal_hybrid_np.asarray(parent_plan["owner_domain_id"])
+    coarse = np.asarray(parent_plan["height_m"])
+    coarse_owner = np.asarray(parent_plan["owner_domain_id"])
     row, col = divmod(parent_id, coarse.shape[1])
     coarse_spacing = float(parent_plan["spacing_m"])
-    coarse_center = _m4_hydrology_seasonal_hybrid_np.asarray(parent_plan["origin_xz_m"]) + _m4_hydrology_seasonal_hybrid_np.array([col, row]) * coarse_spacing
+    coarse_center = np.asarray(parent_plan["origin_xz_m"]) + np.array([col, row]) * coarse_spacing
     lower = origin - spacing / 2
-    upper = origin + _m4_hydrology_seasonal_hybrid_np.array([fine.shape[1] - 1, fine.shape[0] - 1]) * spacing + spacing / 2
-    if not _m4_hydrology_seasonal_hybrid_np.all(lower > coarse_center - coarse_spacing / 2) or not _m4_hydrology_seasonal_hybrid_np.all(upper < coarse_center + coarse_spacing / 2):
+    upper = origin + np.array([fine.shape[1] - 1, fine.shape[0] - 1]) * spacing + spacing / 2
+    if not np.all(lower > coarse_center - coarse_spacing / 2) or not np.all(upper < coarse_center + coarse_spacing / 2):
         return reject("fine footprint lacks a strictly interior connected retained coarse ring")
     report.update(retained_support_parent_cell_id=parent_id, retained_support_bed_m=float(coarse[row, col]),
                   retained_support_area_m2=coarse_spacing**2 - record["fine_footprint_area_m2"],
@@ -2647,20 +2611,20 @@ def validate_hybrid_lake_connectivity(parent_plan, detail, prepared, result):
     terminal_row, terminal_col = divmod(domain["lake_terminal_index"], coarse.shape[1])
     if (coarse_labels[row, col] < 0 or coarse_labels[terminal_row, terminal_col] != coarse_labels[row, col]):
         return reject("retained wet coarse support lacks a face-connected registered-terminal path at cycle minimum")
-    critical = _m4_hydrology_seasonal_hybrid_np.unique(fine[(fine >= minimum) & (fine <= maximum)])
-    stages = _m4_hydrology_seasonal_hybrid_np.unique(_m4_hydrology_seasonal_hybrid_np.concatenate(([minimum, maximum], critical, _m4_hydrology_seasonal_hybrid_np.nextafter(critical, _m4_hydrology_seasonal_hybrid_np.inf))))
+    critical = np.unique(fine[(fine >= minimum) & (fine <= maximum)])
+    stages = np.unique(np.concatenate(([minimum, maximum], critical, np.nextafter(critical, np.inf))))
     stages = stages[(stages >= minimum) & (stages <= maximum)]
-    boundary = _m4_hydrology_seasonal_hybrid_np.zeros(fine.shape, bool)
+    boundary = np.zeros(fine.shape, bool)
     boundary[[0, -1], :] = True
     boundary[:, [0, -1]] = True
     maximum_components = 0
     for stage in stages:
         wet = fine < stage
         labels, count = _face_component_roots(wet)
-        reached = _m4_hydrology_seasonal_hybrid_np.unique(labels[boundary & wet])
+        reached = np.unique(labels[boundary & wet])
         reached = reached[reached >= 0]
         if len(reached) != count:
-            disconnected = wet & ~_m4_hydrology_seasonal_hybrid_np.isin(labels, reached)
+            disconnected = wet & ~np.isin(labels, reached)
             return reject("fine wet component does not meet known wet retained coarse ring at a cycle-critical stage",
                           failing_stage_m=float(stage), disconnected_pixel_count=int(disconnected.sum()),
                           tested_stage_count=len(stages), critical_bed_count=len(critical))
@@ -2674,24 +2638,24 @@ def validate_hybrid_lake_connectivity(parent_plan, detail, prepared, result):
 # --- terrain_pipeline/hydrology_seasonal_hybrid.py:359 ---
 def fill_lake_patch_to_boundary_saddles(height):
     """Minimum D4 depression fill with every boundary bed held immutable."""
-    height = _m4_hydrology_seasonal_hybrid_np.asarray(height, dtype=float)
-    if height.ndim != 2 or min(height.shape) < 3 or height.size > 250000 or not _m4_hydrology_seasonal_hybrid_np.isfinite(height).all():
+    height = np.asarray(height, dtype=float)
+    if height.ndim != 2 or min(height.shape) < 3 or height.size > 250000 or not np.isfinite(height).all():
         raise ValueError("finite bounded lake patch with an outer ring required")
     rows, columns = height.shape
     filled = height.copy()
-    visited = _m4_hydrology_seasonal_hybrid_np.zeros(height.shape, bool)
+    visited = np.zeros(height.shape, bool)
     visited[[0, -1], :] = True
     visited[:, [0, -1]] = True
-    heap = [(float(height[r, c]), int(r), int(c)) for r, c in zip(*_m4_hydrology_seasonal_hybrid_np.where(visited))]
-    _m4_hydrology_seasonal_hybrid_heapq.heapify(heap)
+    heap = [(float(height[r, c]), int(r), int(c)) for r, c in zip(*np.where(visited))]
+    heapq.heapify(heap)
     while heap:
-        level, row, column = _m4_hydrology_seasonal_hybrid_heapq.heappop(heap)
+        level, row, column = heapq.heappop(heap)
         for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
             r, c = row + dr, column + dc
             if 0 <= r < rows and 0 <= c < columns and not visited[r, c]:
                 visited[r, c] = True
                 filled[r, c] = max(level, height[r, c])
-                _m4_hydrology_seasonal_hybrid_heapq.heappush(heap, (float(filled[r, c]), r, c))
+                heapq.heappush(heap, (float(filled[r, c]), r, c))
     return filled
 
 # --- terrain_pipeline/hydrology_seasonal_hybrid.py:382 ---
@@ -2699,27 +2663,27 @@ def _audit_lake_correction(detail):
     """Cold-recompute the fill witness and its combined frozen budget."""
     from terrain_pipeline.hydrology_detail import DetailBudget
     arrays, metadata = detail["arrays"], detail["metadata"]
-    height = _m4_hydrology_seasonal_hybrid_np.asarray(arrays["derived_height_m"])
-    fill = _m4_hydrology_seasonal_hybrid_np.asarray(arrays["lake_depression_fill_m"])
-    raw, macro = _m4_hydrology_seasonal_hybrid_np.asarray(arrays["original_td_m"]), _m4_hydrology_seasonal_hybrid_np.asarray(arrays["macro_delta_m"])
-    channel, protected = _m4_hydrology_seasonal_hybrid_np.asarray(arrays["local_channel_delta_m"]), _m4_hydrology_seasonal_hybrid_np.asarray(arrays["shared_boundary_protected"])
+    height = np.asarray(arrays["derived_height_m"])
+    fill = np.asarray(arrays["lake_depression_fill_m"])
+    raw, macro = np.asarray(arrays["original_td_m"]), np.asarray(arrays["macro_delta_m"])
+    channel, protected = np.asarray(arrays["local_channel_delta_m"]), np.asarray(arrays["shared_boundary_protected"])
     if (any(a.shape != height.shape for a in (fill, raw, macro, channel, protected))
-            or protected.dtype != bool or not all(_m4_hydrology_seasonal_hybrid_np.isfinite(a).all() for a in (fill, raw, macro, channel))
-            or _m4_hydrology_seasonal_hybrid_np.any(fill < 0) or _m4_hydrology_seasonal_hybrid_np.any(fill[protected] != 0) or _m4_hydrology_seasonal_hybrid_np.any(fill[[0, -1], :] != 0)
-            or _m4_hydrology_seasonal_hybrid_np.any(fill[:, [0, -1]] != 0)
-            or not _m4_hydrology_seasonal_hybrid_np.allclose(height, raw + macro + channel, rtol=0, atol=1e-6)
-            or not _m4_hydrology_seasonal_hybrid_np.allclose(height, fill_lake_patch_to_boundary_saddles(height - fill), rtol=0, atol=1e-10)):
+            or protected.dtype != bool or not all(np.isfinite(a).all() for a in (fill, raw, macro, channel))
+            or np.any(fill < 0) or np.any(fill[protected] != 0) or np.any(fill[[0, -1], :] != 0)
+            or np.any(fill[:, [0, -1]] != 0)
+            or not np.allclose(height, raw + macro + channel, rtol=0, atol=1e-6)
+            or not np.allclose(height, fill_lake_patch_to_boundary_saddles(height - fill), rtol=0, atol=1e-10)):
         raise ValueError("saved lake correction is not the minimum fill with immutable protected boundary")
     budget = DetailBudget(**metadata["budget"])
     area = float(metadata["spacing_m"])**2
     total = height - raw
-    ledger = {"macro_max_abs_m": float(_m4_hydrology_seasonal_hybrid_np.abs(macro).max()), "total_max_abs_m": float(_m4_hydrology_seasonal_hybrid_np.abs(total).max()),
-              "macro_absolute_volume_m3": float(_m4_hydrology_seasonal_hybrid_np.abs(macro).sum() * area),
-              "total_absolute_volume_m3": float(_m4_hydrology_seasonal_hybrid_np.abs(total).sum() * area),
+    ledger = {"macro_max_abs_m": float(np.abs(macro).max()), "total_max_abs_m": float(np.abs(total).max()),
+              "macro_absolute_volume_m3": float(np.abs(macro).sum() * area),
+              "total_absolute_volume_m3": float(np.abs(total).sum() * area),
               "channel_max_cut_m": float(max(0., -channel.min()))}
     correction = metadata["lake_correction"]
     def same_reduction(first, second):
-        return bool(_m4_hydrology_seasonal_hybrid_np.isclose(first, second, rtol=8 * _m4_hydrology_seasonal_hybrid_np.finfo(float).eps, atol=0))
+        return bool(np.isclose(first, second, rtol=8 * np.finfo(float).eps, atol=0))
     recorded_ledger_matches = all(
         key in metadata["ledger"] and key in correction["combined_ledger"]
         and same_reduction(value, metadata["ledger"][key])
@@ -2727,8 +2691,8 @@ def _audit_lake_correction(detail):
     if (any(value > getattr(budget, key) for key, value in ledger.items())
             or not recorded_ledger_matches
             or correction["budget"] != metadata["budget"]
-            or correction["filled_pixel_count"] != int(_m4_hydrology_seasonal_hybrid_np.count_nonzero(fill))
-            or correction["filled_area_m2"] != float(_m4_hydrology_seasonal_hybrid_np.count_nonzero(fill) * area)
+            or correction["filled_pixel_count"] != int(np.count_nonzero(fill))
+            or correction["filled_area_m2"] != float(np.count_nonzero(fill) * area)
             or correction["maximum_fill_m"] != float(fill.max())
             or not same_reduction(correction["fill_volume_m3"], float(fill.sum() * area))
             or correction["canonical_core_exact_crop"] is not False):
@@ -2746,45 +2710,45 @@ def prepare_connected_hybrid_lake_detail(plan, detail, *, source_sha256, domain_
     from terrain_pipeline.hydrology_detail import _digest as detail_digest
     metadata, height, owners, spacing, origin = _checked_detail(plan, detail, source_sha256)
     domains = [d for d in plan["domains"] if d["domain_id"] == domain_id and d["kind"] == "inland"]
-    if len(domains) != 1 or _m4_hydrology_seasonal_hybrid_np.any(owners != domain_id):
+    if len(domains) != 1 or np.any(owners != domain_id):
         raise ValueError("one immutable inland owner across the local lake correction required")
     arrays = detail["arrays"]
-    raw = _m4_hydrology_seasonal_hybrid_np.asarray(arrays["original_td_m"])
-    macro = _m4_hydrology_seasonal_hybrid_np.asarray(arrays["macro_delta_m"])
-    channel = _m4_hydrology_seasonal_hybrid_np.asarray(arrays["local_channel_delta_m"])
-    protected = _m4_hydrology_seasonal_hybrid_np.asarray(arrays["shared_boundary_protected"])
+    raw = np.asarray(arrays["original_td_m"])
+    macro = np.asarray(arrays["macro_delta_m"])
+    channel = np.asarray(arrays["local_channel_delta_m"])
+    protected = np.asarray(arrays["shared_boundary_protected"])
     if (any(a.shape != height.shape for a in (raw, macro, channel, protected)) or protected.dtype != bool
-            or not all(_m4_hydrology_seasonal_hybrid_np.isfinite(a).all() for a in (raw, macro, channel))
-            or not _m4_hydrology_seasonal_hybrid_np.allclose(raw + macro + channel, height, rtol=0, atol=1e-6)):
+            or not all(np.isfinite(a).all() for a in (raw, macro, channel))
+            or not np.allclose(raw + macro + channel, height, rtol=0, atol=1e-6)):
         raise ValueError("matched raw/macro/channel source arrays and shared-boundary protection required")
     coarse_spacing = float(plan["spacing_m"])
-    coarse_origin = _m4_hydrology_seasonal_hybrid_np.asarray(plan["origin_xz_m"])
+    coarse_origin = np.asarray(plan["origin_xz_m"])
     lower = origin - spacing / 2
-    upper = origin + _m4_hydrology_seasonal_hybrid_np.array([height.shape[1] - 1, height.shape[0] - 1]) * spacing + spacing / 2
-    low_parent = _m4_hydrology_seasonal_hybrid_np.floor((lower - coarse_origin + coarse_spacing / 2) / coarse_spacing).astype(int)
-    high_parent = _m4_hydrology_seasonal_hybrid_np.ceil((upper - coarse_origin + coarse_spacing / 2) / coarse_spacing).astype(int) - 1
-    if (not _m4_hydrology_seasonal_hybrid_np.array_equal(low_parent, high_parent) or (low_parent < 0).any()
+    upper = origin + np.array([height.shape[1] - 1, height.shape[0] - 1]) * spacing + spacing / 2
+    low_parent = np.floor((lower - coarse_origin + coarse_spacing / 2) / coarse_spacing).astype(int)
+    high_parent = np.ceil((upper - coarse_origin + coarse_spacing / 2) / coarse_spacing).astype(int) - 1
+    if (not np.array_equal(low_parent, high_parent) or (low_parent < 0).any()
             or low_parent[0] >= plan["height_m"].shape[1] or low_parent[1] >= plan["height_m"].shape[0]):
         raise ValueError("local correction requires a patch strictly inside one coarse lake cell")
     coarse_center = coarse_origin + low_parent * coarse_spacing
-    if not _m4_hydrology_seasonal_hybrid_np.all(lower > coarse_center - coarse_spacing / 2) or not _m4_hydrology_seasonal_hybrid_np.all(upper < coarse_center + coarse_spacing / 2):
+    if not np.all(lower > coarse_center - coarse_spacing / 2) or not np.all(upper < coarse_center + coarse_spacing / 2):
         raise ValueError("fine patch boundary must preserve a known uncovered coarse support ring")
     lake = LakeGeometry(plan["height_m"], plan["owner_domain_id"], domains[0], coarse_spacing**2)
     if not lake.mask[low_parent[1], low_parent[0]]:
         raise ValueError("local correction lacks registered coarse lake support")
     filled = fill_lake_patch_to_boundary_saddles(height)
     delta = filled - height
-    if _m4_hydrology_seasonal_hybrid_np.any(delta[protected] != 0):
+    if np.any(delta[protected] != 0):
         raise ValueError("minimum lake depression fill would alter a protected shared boundary")
-    if not _m4_hydrology_seasonal_hybrid_np.array_equal(filled[[0, -1], :], height[[0, -1], :]) or not _m4_hydrology_seasonal_hybrid_np.array_equal(filled[:, [0, -1]], height[:, [0, -1]]):
+    if not np.array_equal(filled[[0, -1], :], height[[0, -1], :]) or not np.array_equal(filled[:, [0, -1]], height[:, [0, -1]]):
         raise ValueError("lake correction changed immutable patch boundary")
     new_macro = macro + delta
     total = filled - raw
     budget = DetailBudget(**metadata["budget"])
-    ledger = {"macro_max_abs_m": float(_m4_hydrology_seasonal_hybrid_np.abs(new_macro).max()),
-              "total_max_abs_m": float(_m4_hydrology_seasonal_hybrid_np.abs(total).max()),
-              "macro_absolute_volume_m3": float(_m4_hydrology_seasonal_hybrid_np.abs(new_macro).sum() * spacing**2),
-              "total_absolute_volume_m3": float(_m4_hydrology_seasonal_hybrid_np.abs(total).sum() * spacing**2),
+    ledger = {"macro_max_abs_m": float(np.abs(new_macro).max()),
+              "total_max_abs_m": float(np.abs(total).max()),
+              "macro_absolute_volume_m3": float(np.abs(new_macro).sum() * spacing**2),
+              "total_absolute_volume_m3": float(np.abs(total).sum() * spacing**2),
               "channel_max_cut_m": float(max(0., -channel.min()))}
     violations = [name for name, value in ledger.items() if value > getattr(budget, name)]
     if violations:
@@ -2796,8 +2760,8 @@ def prepare_connected_hybrid_lake_detail(plan, detail, *, source_sha256, domain_
     correction = {"algorithm": "local-lake-d4-minimum-boundary-saddle-fill-v1",
                   "source_detail_identity_sha256": metadata["identity"], "source_detail_archive_sha256": source_sha256,
                   "parent_coarse_cell_id": int(low_parent[1] * plan["height_m"].shape[1] + low_parent[0]),
-                  "filled_pixel_count": int(_m4_hydrology_seasonal_hybrid_np.count_nonzero(delta)),
-                  "filled_area_m2": float(_m4_hydrology_seasonal_hybrid_np.count_nonzero(delta) * spacing**2),
+                  "filled_pixel_count": int(np.count_nonzero(delta)),
+                  "filled_area_m2": float(np.count_nonzero(delta) * spacing**2),
                   "maximum_fill_m": float(delta.max()), "fill_volume_m3": float(delta.sum() * spacing**2),
                   "patch_boundary_unchanged": True, "parent_coarse_plan_unchanged": True,
                   "raw_td_unchanged": True, "canonical_core_exact_crop": False,
@@ -2811,7 +2775,7 @@ def prepare_connected_hybrid_lake_detail(plan, detail, *, source_sha256, domain_
                     "status": "budget_verified_periodic_cycle_and_connectivity_pending",
                     "fine_geometry_certified": False, "global_hydrology_certified": False}
     new_metadata["identity"] = detail_digest({"metadata": new_metadata, "arrays": {
-        name: _m4_hydrology_seasonal_hybrid_hashlib.sha256(value.tobytes()).hexdigest() for name, value in sorted(new_arrays.items())}})
+        name: hashlib.sha256(value.tobytes()).hexdigest() for name, value in sorted(new_arrays.items())}})
     return {"arrays": new_arrays, "metadata": new_metadata}
 
 # --- terrain_pipeline/hydrology_seasonal_hybrid.py:501 ---
@@ -2819,7 +2783,7 @@ def save_hybrid_lake_bundle(parent_plan, detail, bundle, output, *, source_path,
     """Publish a new pinned bundle, including exact fine source and column plan."""
     from terrain_pipeline.hydrology_detail import file_sha256
     from terrain_pipeline.runoff import save_seasonal_water_balance as save_seasonal_water_balance
-    source_path = _m4_hydrology_seasonal_hybrid_Path(source_path)
+    source_path = Path(source_path)
     if file_sha256(source_path) != source_sha256:
         raise ValueError("fine source archive changed before bundle publication")
     if source_sha256 != bundle["audit"]["fine_detail_archive_sha256"]:
@@ -2827,20 +2791,20 @@ def save_hybrid_lake_bundle(parent_plan, detail, bundle, output, *, source_path,
     connectivity = validate_hybrid_lake_connectivity(parent_plan, detail, bundle, bundle["result"])
     if connectivity != bundle["connectivity"]:
         raise ValueError("bundle connectivity differs from actual periodic geometry")
-    output = _m4_hydrology_seasonal_hybrid_Path(output)
+    output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     fine_path = output / "fine-detail.npz"
     with source_path.open("rb") as source, fine_path.open("xb") as target:
-        _m4_hydrology_seasonal_hybrid_shutil.copyfileobj(source, target)
+        shutil.copyfileobj(source, target)
     plan = bundle["plan"]
     plan_metadata = {key: plan[key] for key in ("seed", "origin_xz_m", "spacing_m", "domains",
                                                "seasonal_hybrid", "identity_sha256")}
-    payload = {key: _m4_hydrology_seasonal_hybrid_np.ascontiguousarray(plan[key]) for key in COLUMN_ARRAYS}
-    payload.update({"climate__" + key: _m4_hydrology_seasonal_hybrid_np.ascontiguousarray(value) for key, value in bundle["climate"].items()})
-    payload["metadata_json"] = _m4_hydrology_seasonal_hybrid_np.array(_m4_hydrology_seasonal_hybrid_json.dumps(plan_metadata, allow_nan=False))
+    payload = {key: np.ascontiguousarray(plan[key]) for key in COLUMN_ARRAYS}
+    payload.update({"climate__" + key: np.ascontiguousarray(value) for key, value in bundle["climate"].items()})
+    payload["metadata_json"] = np.array(json.dumps(plan_metadata, allow_nan=False))
     plan_path = output / "column-plan-climate.npz"
     with plan_path.open("xb") as stream:
-        _m4_hydrology_seasonal_hybrid_np.savez_compressed(stream, **payload)
+        np.savez_compressed(stream, **payload)
     seasonal_path = output / "seasonal.npz"
     save_seasonal_water_balance(plan, bundle["result"], seasonal_path)
     manifest = {"schema": "hydrology-hybrid-lake-seasonal-bundle-v1",
@@ -2860,7 +2824,7 @@ def save_hybrid_lake_bundle(parent_plan, detail, bundle, output, *, source_path,
     manifest["identity_sha256"] = _digest(manifest)
     manifest_path = output / "hybrid-bundle.json"
     with manifest_path.open("x", encoding="utf-8") as stream:
-        _m4_hydrology_seasonal_hybrid_json.dump(manifest, stream, indent=2, allow_nan=False)
+        json.dump(manifest, stream, indent=2, allow_nan=False)
     with manifest_path.with_suffix(".sha256").open("x", encoding="ascii") as stream:
         stream.write(file_sha256(manifest_path))
     return manifest
@@ -2871,18 +2835,18 @@ def load_hybrid_lake_bundle(parent_plan, output):
     from terrain_pipeline.hydrology_detail import file_sha256
     from terrain_pipeline.runoff import load_seasonal_water_balance as load_seasonal_water_balance
     from terrain_pipeline.common_infra import checked_archive
-    output = _m4_hydrology_seasonal_hybrid_Path(output)
+    output = Path(output)
     manifest_path = output / "hybrid-bundle.json"
     if file_sha256(manifest_path) != manifest_path.with_suffix(".sha256").read_text(encoding="ascii").strip():
         raise ValueError("hybrid bundle manifest pin mismatch")
-    manifest = _m4_hydrology_seasonal_hybrid_json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     unsigned = {key: value for key, value in manifest.items() if key != "identity_sha256"}
     if (manifest.get("schema") != "hydrology-hybrid-lake-seasonal-bundle-v1"
             or manifest["identity_sha256"] != _digest(unsigned)
             or manifest["parent_plan_identity_sha256"] != parent_plan["identity_sha256"]):
         raise ValueError("hybrid bundle schema, identity or parent mismatch")
     archive = checked_archive(output / "column-plan-climate.npz", expected_sha256=manifest["column_plan_climate_sha256"])
-    plan = _m4_hydrology_seasonal_hybrid_json.loads(str(archive["metadata_json"].item()))
+    plan = json.loads(str(archive["metadata_json"].item()))
     plan.update({key: archive[key] for key in COLUMN_ARRAYS})
     climate = {key.split("__", 1)[1]: value for key, value in archive.items() if key.startswith("climate__")}
     hybrid_column_inputs(plan, climate)
@@ -2890,9 +2854,9 @@ def load_hybrid_lake_bundle(parent_plan, output):
     parents = plan["seasonal_parent_cell_id"].ravel()
     coarse_climate = {}
     for name, values in climate.items():
-        coarse_values = _m4_hydrology_seasonal_hybrid_np.empty((12, parent_plan["height_m"].size), dtype=values.dtype)
+        coarse_values = np.empty((12, parent_plan["height_m"].size), dtype=values.dtype)
         coarse_values[:, parents] = values[:, 0, :]
-        if not _m4_hydrology_seasonal_hybrid_np.array_equal(coarse_values[:, parents], values[:, 0, :]):
+        if not np.array_equal(coarse_values[:, parents], values[:, 0, :]):
             raise ValueError("saved hybrid forcing does not inherit one parent climate per cell")
         coarse_climate[name] = coarse_values.reshape((12,) + parent_plan["height_m"].shape)
     prepared = prepare_hybrid_lake_plan(parent_plan, detail, source_sha256=manifest["fine_source_sha256"],
@@ -2916,7 +2880,7 @@ def load_hybrid_lake_bundle(parent_plan, output):
 def _write_report(path, report):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("x", encoding="utf-8") as stream:
-        stream.write(_m4_hydrology_seasonal_validation_json.dumps(report, indent=2, allow_nan=False))
+        stream.write(json.dumps(report, indent=2, allow_nan=False))
 
 # --- terrain_pipeline/hydrology_seasonal_validation.py:24 ---
 def failure_evidence(plan, error, config, output):
@@ -2929,11 +2893,11 @@ def failure_evidence(plan, error, config, output):
         return report
     height, owner, domains, lakes, area, climate = _inputs(plan, config, None)
     column, lake = next(iter(lakes.items()))
-    volumes = _m4_hydrology_seasonal_validation_np.zeros(len(domains))
+    volumes = np.zeros(len(domains))
     diagnostic_level = max(float(lake.beds[0]), lower - 10.0)
     volumes[column] = lake.volume(diagnostic_level)
     report["diagnostic_initial_lake_level_m"] = diagnostic_level
-    soil = _m4_hydrology_seasonal_validation_np.zeros(height.shape)
+    soil = np.zeros(height.shape)
     previous_x = previous_residual = None
     used = 0
     for unused in range(min(12, config.max_years - report["annual_map_evaluations"] - 1)):
@@ -2941,47 +2905,47 @@ def failure_evidence(plan, error, config, output):
         soil, _, *_ = _year(height, owner, domains, lakes, area, climate, config, soil, volumes.copy())
         used += 1
         residual = soil - before
-        if _m4_hydrology_seasonal_validation_np.max(_m4_hydrology_seasonal_validation_np.abs(residual)) <= config.convergence_depth_mm:
+        if np.max(np.abs(residual)) <= config.convergence_depth_mm:
             break
         if previous_residual is not None:
             denominator = residual - previous_residual
-            usable = _m4_hydrology_seasonal_validation_np.abs(denominator) > 1e-10
-            proposal = _m4_hydrology_seasonal_validation_np.zeros_like(soil)
-            _m4_hydrology_seasonal_validation_np.divide(residual * (before - previous_x), denominator, out=proposal, where=usable)
+            usable = np.abs(denominator) > 1e-10
+            proposal = np.zeros_like(soil)
+            np.divide(residual * (before - previous_x), denominator, out=proposal, where=usable)
             proposal = before - proposal
             good = usable & (proposal >= 0) & (proposal <= config.soil_capacity_mm)
-            soil = _m4_hydrology_seasonal_validation_np.where(good, proposal, soil)
+            soil = np.where(good, proposal, soil)
         previous_x, previous_residual = before, residual
     soil, end, monthly, soil_months, lake_months, steps, inventories = _year(
         height, owner, domains, lakes, area, climate, config, soil, volumes.copy(), retain=True)
-    arrays = {key: _m4_hydrology_seasonal_validation_np.array([step[key] for step in steps]) for key in SEASONAL_LEDGER_KEYS}
-    arrays["inventory_m3"] = _m4_hydrology_seasonal_validation_np.array(inventories)
-    arrays["soil_mm"] = _m4_hydrology_seasonal_validation_np.array(soil_months)
-    arrays["lake_volume_m3"] = _m4_hydrology_seasonal_validation_np.array(lake_months)
+    arrays = {key: np.array([step[key] for step in steps]) for key in SEASONAL_LEDGER_KEYS}
+    arrays["inventory_m3"] = np.array(inventories)
+    arrays["soil_mm"] = np.array(soil_months)
+    arrays["lake_volume_m3"] = np.array(lake_months)
     arrays["precipitation_mm"] = climate["precipitation_mm"]
     arrays["potential_et_mm"] = climate["potential_et_mm"]
-    arrays["metadata_json"] = _m4_hydrology_seasonal_validation_np.array(_m4_hydrology_seasonal_validation_json.dumps({"status": "nonperiodic_diagnostic_only",
-          "source_plan_identity_sha256": plan["identity_sha256"], "parameters": _m4_hydrology_seasonal_validation_asdict(config)}, allow_nan=False))
+    arrays["metadata_json"] = np.array(json.dumps({"status": "nonperiodic_diagnostic_only",
+          "source_plan_identity_sha256": plan["identity_sha256"], "parameters": asdict(config)}, allow_nan=False))
     with output.with_suffix(".npz").open("xb") as stream:
-        _m4_hydrology_seasonal_validation_np.savez_compressed(stream, **arrays)
+        np.savez_compressed(stream, **arrays)
     # This audit reads the written arrays; it does not rerun climate or time.
-    with _m4_hydrology_seasonal_validation_np.load(output.with_suffix(".npz"), allow_pickle=False) as saved:
+    with np.load(output.with_suffix(".npz"), allow_pickle=False) as saved:
         rain = saved["land_rain_m3"] + saved["lake_rain_m3"]
         loss = saved["land_et_m3"] + saved["lake_evaporation_m3"] + saved["coastal_outflow_m3"]
         delta = saved["soil_change_m3"] + saved["lake_change_m3"]
         residual = rain - loss - delta
-        inventory_residual = _m4_hydrology_seasonal_validation_np.diff(saved["inventory_m3"], axis=0) - delta
-        rain_total = _m4_hydrology_seasonal_validation_np.array([saved["precipitation_mm"][:, owner == d["domain_id"]].sum() * area / 1000 for d in domains])
+        inventory_residual = np.diff(saved["inventory_m3"], axis=0) - delta
+        rain_total = np.array([saved["precipitation_mm"][:, owner == d["domain_id"]].sum() * area / 1000 for d in domains])
         partition_residual = rain.sum(axis=0) - rain_total
-        finite = all(_m4_hydrology_seasonal_validation_np.isfinite(saved[key]).all() for key in saved.files if key != "metadata_json")
+        finite = all(np.isfinite(saved[key]).all() for key in saved.files if key != "metadata_json")
         annual_inventory = saved["inventory_m3"][-1] - saved["inventory_m3"][0]
     tolerance = max(1e-6, float(rain.max()) * 1e-9)
-    cold_passed = finite and _m4_hydrology_seasonal_validation_np.max(_m4_hydrology_seasonal_validation_np.abs(residual)) <= tolerance and _m4_hydrology_seasonal_validation_np.max(_m4_hydrology_seasonal_validation_np.abs(inventory_residual)) <= tolerance and _m4_hydrology_seasonal_validation_np.max(_m4_hydrology_seasonal_validation_np.abs(partition_residual)) <= tolerance * len(steps)
+    cold_passed = finite and np.max(np.abs(residual)) <= tolerance and np.max(np.abs(inventory_residual)) <= tolerance and np.max(np.abs(partition_residual)) <= tolerance * len(steps)
     report["diagnostic_evaluations"] = used + 1
     report["cold_annual_account_audit"] = {"status": "passed" if cold_passed else "failed",
         "meaning": "nonperiodic annual arithmetic verified; seasonal acceptance remains failed",
-        "max_step_residual_m3": float(_m4_hydrology_seasonal_validation_np.max(_m4_hydrology_seasonal_validation_np.abs(residual))),
-        "max_step_inventory_residual_m3": float(_m4_hydrology_seasonal_validation_np.max(_m4_hydrology_seasonal_validation_np.abs(inventory_residual))),
+        "max_step_residual_m3": float(np.max(np.abs(residual))),
+        "max_step_inventory_residual_m3": float(np.max(np.abs(inventory_residual))),
         "rain_partition_residual_m3": partition_residual.tolist(),
         "annual_inventory_change_m3": annual_inventory.tolist(), "finite": finite}
     _write_report(output.with_suffix(".json"), report)
@@ -2989,18 +2953,18 @@ def failure_evidence(plan, error, config, output):
 
 # --- terrain_pipeline/hydrology_seasonal_validation.py:93 ---
 def main():
-    from terrain_pipeline.hydrology_planning import load_plan as _m4_hydrology_seasonal_validation_load_plan
-    parser = _m4_hydrology_seasonal_validation_argparse.ArgumentParser()
+    from terrain_pipeline.hydrology_planning import load_plan
+    parser = argparse.ArgumentParser()
     parser.add_argument("--plan", required=True)
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
-    plan = _m4_hydrology_seasonal_validation_load_plan(args.plan)
-    folder = _m4_hydrology_seasonal_validation_Path(args.output)
+    plan = load_plan(args.plan)
+    folder = Path(args.output)
     folder.mkdir(parents=True, exist_ok=True)
     failures = []
     results = []
     for substeps in (1, 2):
-        config = _m4_hydrology_seasonal_validation_replace(SeasonalConfig(), substeps_per_day=substeps)
+        config = replace(SeasonalConfig(), substeps_per_day=substeps)
         try:
             result = simulate_seasonal_water_balance(plan, config)
             path = folder / f"seasonal-{substeps}step.npz"
@@ -3025,7 +2989,7 @@ def main():
     daily, halfday = results
     _write_report(folder / "seasonal-step-comparison.json", {
         "status": "both_periodic_accounts_verified", "scope": "development candidate; planning visuals/catalog still need acceptance",
-        "max_monthly_lake_level_difference_m": float(_m4_hydrology_seasonal_validation_np.max(_m4_hydrology_seasonal_validation_np.abs(daily["lake_level_m"][:, 1] - halfday["lake_level_m"][:, 1]))),
+        "max_monthly_lake_level_difference_m": float(np.max(np.abs(daily["lake_level_m"][:, 1] - halfday["lake_level_m"][:, 1]))),
         "daily_monthly_lake_level_m": daily["lake_level_m"][:, 1].tolist(),
         "halfday_monthly_lake_level_m": halfday["lake_level_m"][:, 1].tolist(),
         "pet_calibration": "illustrative temperature-index PET; not calibrated or observed"})
@@ -3057,30 +3021,30 @@ DEM_RAINFALL_ARRAY_KEYS = {"valid_cell_ids", "rain_mm_h", "local_volume", "chann
 
 # --- terrain_pipeline/real_dem_rainfall_routing.py:30 ---
 def dem_scalar(value, name, minimum, maximum):
-    if (isinstance(value, (bool, _m4_real_dem_rainfall_routing_np.bool_)) or not isinstance(value, (int, float, _m4_real_dem_rainfall_routing_np.integer, _m4_real_dem_rainfall_routing_np.floating))
-            or not _m4_real_dem_rainfall_routing_math.isfinite(value) or not minimum <= value <= maximum):
+    if (isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, float, np.integer, np.floating))
+            or not math.isfinite(value) or not minimum <= value <= maximum):
         raise ValueError(f"invalid finite {name} range")
     return float(value)
 
 # --- terrain_pipeline/real_dem_rainfall_routing.py:37 ---
 def _flat_digest(flat_result):
-    from terrain_pipeline.artifacts.contracts import array_hash as _m4_real_dem_rainfall_routing_array_hash
-    from terrain_pipeline.artifacts.contracts import digest as _m4_real_dem_rainfall_routing_digest
+    from terrain_pipeline.artifacts.contracts import array_hash
+    from terrain_pipeline.artifacts.contracts import digest
     network = flat_result["network"]
-    return _m4_real_dem_rainfall_routing_digest({"arrays": {name: _m4_real_dem_rainfall_routing_array_hash(getattr(network, name)) for name in
+    return digest({"arrays": {name: array_hash(getattr(network, name)) for name in
                               ("receiver", "order", "accumulation_cells", "boundary_outlet", "unknown_adjacent_terminal")},
-                   "component_id": _m4_real_dem_rainfall_routing_array_hash(flat_result["component_id"]),
-                   "distance_to_exit": _m4_real_dem_rainfall_routing_array_hash(flat_result["distance_to_exit"]),
+                   "component_id": array_hash(flat_result["component_id"]),
+                   "distance_to_exit": array_hash(flat_result["distance_to_exit"]),
                    "components": flat_result["components"], "summary": flat_result["summary"]})
 
 # --- terrain_pipeline/real_dem_rainfall_routing.py:46 ---
 def dem_inputs(candidate, flat_result, rain, dt_s, parameters, batch_cells, speed, engineering):
-    from terrain_pipeline.artifacts.contracts import array_hash as _m4_real_dem_rainfall_routing_array_hash
-    from terrain_pipeline.artifacts.contracts import digest as _m4_real_dem_rainfall_routing_digest
-    from terrain_pipeline.drainage import arrays_from_candidate as _m4_real_dem_rainfall_routing_arrays
-    from terrain_pipeline.drainage import candidate_mesh as _m4_real_dem_rainfall_routing_candidate_mesh
-    from terrain_pipeline.drainage import validate_flat_routing as _m4_real_dem_rainfall_routing_validate_flat_routing
-    height, valid = _m4_real_dem_rainfall_routing_arrays(candidate)
+    from terrain_pipeline.artifacts.contracts import array_hash
+    from terrain_pipeline.artifacts.contracts import digest
+    from terrain_pipeline.drainage import arrays_from_candidate as arrays
+    from terrain_pipeline.drainage import candidate_mesh
+    from terrain_pipeline.drainage import validate_flat_routing
+    height, valid = arrays(candidate)
     if type(batch_cells) is not int or batch_cells <= 0:
         raise ValueError("batch_cells must be a positive integer, not bool")
     dt_s = dem_scalar(dt_s, "dt_s", 1e-6, 1e7)
@@ -3090,8 +3054,8 @@ def dem_inputs(candidate, flat_result, rain, dt_s, parameters, batch_cells, spee
     if not isinstance(parameters, RunoffParameters):
         raise ValueError("parameters must be RunoffParameters")
     parameters.__post_init__()
-    ids = _m4_real_dem_rainfall_routing_np.flatnonzero(valid.ravel())
-    if (not isinstance(rain, _m4_real_dem_rainfall_routing_np.ndarray) or rain.ndim not in (1, 2) or rain.dtype.kind not in "fiu"
+    ids = np.flatnonzero(valid.ravel())
+    if (not isinstance(rain, np.ndarray) or rain.ndim not in (1, 2) or rain.dtype.kind not in "fiu"
             or (rain.ndim == 2 and rain.shape[1] != len(ids))):
         raise ValueError("rain_mm_h requires numeric [T] or [T,N] valid-ID order")
     steps = rain.shape[0]
@@ -3100,9 +3064,9 @@ def dem_inputs(candidate, flat_result, rain, dt_s, parameters, batch_cells, spee
     retained_bytes = 8 * ((2 * steps + 5) * len(ids) + rain.size + (len(RUNOFF_KEYS) + len(ROUTING_KEYS)) * steps)
     if retained_bytes > DEM_RAINFALL_MAX_BYTES:
         raise ValueError("rainfall retained array budget exceeds 512MiB")
-    if not _m4_real_dem_rainfall_routing_np.isfinite(rain).all() or _m4_real_dem_rainfall_routing_np.any(rain < 0) or _m4_real_dem_rainfall_routing_np.any(rain > 1e6):
+    if not np.isfinite(rain).all() or np.any(rain < 0) or np.any(rain > 1e6):
         raise ValueError("rain must be finite nonnegative <= 1e6 mm/h")
-    _m4_real_dem_rainfall_routing_validate_flat_routing(candidate, flat_result)
+    validate_flat_routing(candidate, flat_result)
     if "manifest" in candidate:
         grid = candidate["manifest"]["identity"]["grid"]
     else:
@@ -3127,30 +3091,30 @@ def dem_inputs(candidate, flat_result, rain, dt_s, parameters, batch_cells, spee
         if (record["touches_unknown"] or not record["touches_boundary"]
                 or record["classification"] != "closed_flat_retention" or record["root_cell_id"] != cell):
             raise ValueError("engineering discharge requires closed boundary component without unknown risk")
-    mapping = _m4_real_dem_rainfall_routing_np.full(height.size, -1, _m4_real_dem_rainfall_routing_np.int64)
-    mapping[ids] = _m4_real_dem_rainfall_routing_np.arange(len(ids))
+    mapping = np.full(height.size, -1, np.int64)
+    mapping[ids] = np.arange(len(ids))
     global_targets = receiver[ids]
-    local_targets = _m4_real_dem_rainfall_routing_np.full(len(ids), -1, _m4_real_dem_rainfall_routing_np.int64)
+    local_targets = np.full(len(ids), -1, np.int64)
     routed = global_targets >= 0
     local_targets[routed] = mapping[global_targets[routed]]
-    mesh = _m4_real_dem_rainfall_routing_candidate_mesh(candidate)
-    lengths = _m4_real_dem_rainfall_routing_np.full(len(ids), spacing_x)
-    lengths[routed] = _m4_real_dem_rainfall_routing_np.hypot(mesh.node_x_m[ids[routed]] - mesh.node_x_m[global_targets[routed]],
+    mesh = candidate_mesh(candidate)
+    lengths = np.full(len(ids), spacing_x)
+    lengths[routed] = np.hypot(mesh.node_x_m[ids[routed]] - mesh.node_x_m[global_targets[routed]],
                                mesh.node_z_m[ids[routed]] - mesh.node_z_m[global_targets[routed]])
-    fraction = -_m4_real_dem_rainfall_routing_np.expm1(-dt_s * speed / lengths)
-    external = _m4_real_dem_rainfall_routing_np.isin(ids, _m4_real_dem_rainfall_routing_np.asarray(engineering, _m4_real_dem_rainfall_routing_np.int64))
+    fraction = -np.expm1(-dt_s * speed / lengths)
+    external = np.isin(ids, np.asarray(engineering, np.int64))
     fraction[~routed & ~external] = 0.
-    terminal_unknown = _m4_real_dem_rainfall_routing_np.array([records[int(component[cell])]["touches_unknown"] for cell in ids], bool) & ~routed
+    terminal_unknown = np.array([records[int(component[cell])]["touches_unknown"] for cell in ids], bool) & ~routed
     internal = ~routed & ~terminal_unknown & ~external
     metadata = {"algorithm": DEM_RAINFALL_ALGORITHM, "runoff_algorithm": "rainfall-runoff-v1", "dt_s": dt_s,
-                "parameters": _m4_real_dem_rainfall_routing_asdict(parameters), "parameter_sha256": _m4_real_dem_rainfall_routing_digest(_m4_real_dem_rainfall_routing_asdict(parameters)),
+                "parameters": asdict(parameters), "parameter_sha256": digest(asdict(parameters)),
                 "speed_m_s": speed, "batch_cells": batch_cells,
                 "effective_batch_cells": min(batch_cells, 100000, 1000000 // steps),
                 "spacing_x_m": spacing_x, "spacing_z_m": spacing_z, "projected_crs": "EPSG:32651", "spacing_units": "metres",
                 "engineering_terminal_ids": sorted(engineering), "cell_order": "ascending_valid_global_cell_id",
-                "candidate_height_sha256": _m4_real_dem_rainfall_routing_array_hash(height), "valid_mask_sha256": _m4_real_dem_rainfall_routing_array_hash(valid),
+                "candidate_height_sha256": array_hash(height), "valid_mask_sha256": array_hash(valid),
                 "candidate_content_sha256": candidate.get("manifest", {}).get("content_sha256"),
-                "flat_result_sha256": _flat_digest(flat_result), "rain_sha256": _m4_real_dem_rainfall_routing_array_hash(rain),
+                "flat_result_sha256": _flat_digest(flat_result), "rain_sha256": array_hash(rain),
                 "rain_shape": list(rain.shape), "retained_array_budget_bytes": retained_bytes,
                 "model": "one_way_linear_reservoir_not_Saint_Venant_no_backwater",
                 "release": "old_storage*(-expm1(-dt_s/(edge_length_m/speed_m_s)))",
@@ -3164,12 +3128,12 @@ def dem_inputs(candidate, flat_result, rain, dt_s, parameters, batch_cells, spee
 # --- terrain_pipeline/real_dem_rainfall_routing.py:129 ---
 def _runoff(rain, ids, metadata, parameters, local=None, finals=None):
     steps, cells = rain.shape[0], len(ids)
-    ledger = {key: _m4_real_dem_rainfall_routing_np.zeros(steps) for key in RUNOFF_KEYS}
+    ledger = {key: np.zeros(steps) for key in RUNOFF_KEYS}
     area = metadata["spacing_x_m"] * metadata["spacing_z_m"]
     for start in range(0, cells, metadata["effective_batch_cells"]):
         stop = min(cells, start + metadata["effective_batch_cells"])
-        batch_rain = _m4_real_dem_rainfall_routing_np.broadcast_to(rain[:, None], (steps, stop - start)) if rain.ndim == 1 else rain[:, start:stop]
-        batch = simulate_rainfall_runoff(batch_rain, _m4_real_dem_rainfall_routing_np.full(stop - start, area), dt_s=metadata["dt_s"],
+        batch_rain = np.broadcast_to(rain[:, None], (steps, stop - start)) if rain.ndim == 1 else rain[:, start:stop]
+        batch = simulate_rainfall_runoff(batch_rain, np.full(stop - start, area), dt_s=metadata["dt_s"],
                                          source_id="real-dem-valid-global-id-batch", parameters=parameters)
         volume = batch["outflow_volume_m3"]
         if local is not None:
@@ -3180,7 +3144,7 @@ def _runoff(rain, ids, metadata, parameters, local=None, finals=None):
                               ("local_runoff_m3", "outflow_volume_m3"), ("runoff_residual_m3", "balance_residual_m3")):
             ledger[output] += batch[field].sum(axis=1)
         for name in ("soil", "fast", "slow"):
-            ledger[name + "_change_m3"] += (_m4_real_dem_rainfall_routing_np.diff(batch[name + "_mm"], axis=0) * (area / 1000.)).sum(axis=1)
+            ledger[name + "_change_m3"] += (np.diff(batch[name + "_mm"], axis=0) * (area / 1000.)).sum(axis=1)
             if finals is not None:
                 dem_equal(finals["final_" + name + "_mm"][start:stop], batch[name + "_mm"][-1], name + " final runoff state")
         del batch
@@ -3188,17 +3152,17 @@ def _runoff(rain, ids, metadata, parameters, local=None, finals=None):
 
 # --- terrain_pipeline/real_dem_rainfall_routing.py:154 ---
 def dem_equal(actual, expected, label):
-    if not _m4_real_dem_rainfall_routing_np.allclose(actual, expected, rtol=1e-10, atol=1e-8):
+    if not np.allclose(actual, expected, rtol=1e-10, atol=1e-8):
         raise ValueError(f"rainfall equation/ledger mismatch: {label}")
 
 # --- terrain_pipeline/real_dem_rainfall_routing.py:159 ---
 def _routing_ledger(storage, local, targets, fraction, external, unknown, internal, runoff):
     steps, cells = local.shape
-    ledger = {key: _m4_real_dem_rainfall_routing_np.zeros(steps) for key in ROUTING_KEYS}
+    ledger = {key: np.zeros(steps) for key in ROUTING_KEYS}
     routed = targets >= 0
     for step in range(steps):
         release = storage[step] * fraction
-        incoming = _m4_real_dem_rainfall_routing_np.bincount(targets[routed], weights=release[routed], minlength=cells)
+        incoming = np.bincount(targets[routed], weights=release[routed], minlength=cells)
         expected = storage[step] - release + incoming + local[step]
         dem_equal(storage[step + 1], expected, "channel storage one-edge delayed propagation")
         ledger["channel_storage_change_m3"][step] = (storage[step + 1] - storage[step]).sum()
@@ -3208,8 +3172,8 @@ def _routing_ledger(storage, local, targets, fraction, external, unknown, intern
     ledger["whole_system_residual_m3"] = (runoff["rain_volume_m3"] - runoff["et_volume_m3"]
         - runoff["soil_change_m3"] - runoff["fast_change_m3"] - runoff["slow_change_m3"]
         - ledger["channel_storage_change_m3"] - ledger["engineering_discharge_m3"])
-    scale = runoff["rain_volume_m3"] + runoff["et_volume_m3"] + _m4_real_dem_rainfall_routing_np.abs(ledger["channel_storage_change_m3"])
-    if _m4_real_dem_rainfall_routing_np.any(abs(ledger["whole_system_residual_m3"]) > 1e-7 + 1e-10 * scale):
+    scale = runoff["rain_volume_m3"] + runoff["et_volume_m3"] + np.abs(ledger["channel_storage_change_m3"])
+    if np.any(abs(ledger["whole_system_residual_m3"]) > 1e-7 + 1e-10 * scale):
         raise ValueError("whole system water balance failed")
     return ledger
 
@@ -3231,16 +3195,16 @@ def _summary(result):
 # --- terrain_pipeline/real_dem_rainfall_routing.py:196 ---
 def simulate_dem_rainfall(candidate, flat_result, rain_mm_h, *, dt_s, parameters=None,
                           batch_cells=100000, speed_m_s=1.0, engineering_terminal_ids=()) -> dict:
-    from terrain_pipeline.artifacts.contracts import array_hash as _m4_real_dem_rainfall_routing_array_hash
+    from terrain_pipeline.artifacts.contracts import array_hash
     ids, targets, fraction, external, unknown, internal, parameters, metadata = dem_inputs(
         candidate, flat_result, rain_mm_h, dt_s, parameters, batch_cells, speed_m_s, engineering_terminal_ids)
-    rain = rain_mm_h.astype(_m4_real_dem_rainfall_routing_np.float64, copy=True)
-    metadata["rain_sha256"] = _m4_real_dem_rainfall_routing_array_hash(rain)
+    rain = rain_mm_h.astype(np.float64, copy=True)
+    metadata["rain_sha256"] = array_hash(rain)
     steps, cells = rain.shape[0], len(ids)
-    local = _m4_real_dem_rainfall_routing_np.zeros((steps, cells))
+    local = np.zeros((steps, cells))
     result = {"valid_cell_ids": ids, "rain_mm_h": rain, "local_volume": local,
-              "channel_storage": _m4_real_dem_rainfall_routing_np.zeros((steps + 1, cells)), "metadata": metadata,
-              **{"final_" + name + "_mm": _m4_real_dem_rainfall_routing_np.zeros(cells) for name in ("soil", "fast", "slow")}}
+              "channel_storage": np.zeros((steps + 1, cells)), "metadata": metadata,
+              **{"final_" + name + "_mm": np.zeros(cells) for name in ("soil", "fast", "slow")}}
     for item in _runoff(rain, ids, metadata, parameters):
         if isinstance(item, dict):
             runoff = item
@@ -3254,7 +3218,7 @@ def simulate_dem_rainfall(candidate, flat_result, rain_mm_h, *, dt_s, parameters
     for step in range(steps):
         release = storage[step] * fraction
         storage[step + 1] = storage[step] - release + local[step]
-        storage[step + 1] += _m4_real_dem_rainfall_routing_np.bincount(targets[routed], weights=release[routed], minlength=cells)
+        storage[step + 1] += np.bincount(targets[routed], weights=release[routed], minlength=cells)
     result["ledger"] = {**runoff, **_routing_ledger(storage, local, targets, fraction, external, unknown, internal, runoff)}
     result["summary"] = _summary(result)
     return result
@@ -3262,7 +3226,7 @@ def simulate_dem_rainfall(candidate, flat_result, rain_mm_h, *, dt_s, parameters
 # --- terrain_pipeline/real_dem_rainfall_routing.py:226 ---
 def validate_dem_rainfall(candidate, flat_result, result) -> dict:
     """Replay bounded runoff batches, then audit saved propagation equations."""
-    from terrain_pipeline.artifacts.contracts import canonical_json as _m4_real_dem_rainfall_routing_canonical_json
+    from terrain_pipeline.artifacts.contracts import canonical_json
     if not isinstance(result, dict) or set(result) != DEM_RAINFALL_ARRAY_KEYS | {"metadata", "ledger", "summary"}:
         raise ValueError("invalid rainfall result schema")
     metadata = result["metadata"]
@@ -3273,9 +3237,9 @@ def validate_dem_rainfall(candidate, flat_result, result) -> dict:
             metadata["batch_cells"], metadata["speed_m_s"], metadata["engineering_terminal_ids"])
     except (KeyError, TypeError) as error:
         raise ValueError("invalid rainfall metadata") from error
-    if _m4_real_dem_rainfall_routing_canonical_json(metadata) != _m4_real_dem_rainfall_routing_canonical_json(expected_metadata):
+    if canonical_json(metadata) != canonical_json(expected_metadata):
         raise ValueError("rainfall source/parameter/rain/risk binding mismatch")
-    if not _m4_real_dem_rainfall_routing_np.array_equal(result["valid_cell_ids"], ids) or result["valid_cell_ids"].dtype != _m4_real_dem_rainfall_routing_np.dtype(_m4_real_dem_rainfall_routing_np.int64):
+    if not np.array_equal(result["valid_cell_ids"], ids) or result["valid_cell_ids"].dtype != np.dtype(np.int64):
         raise ValueError("valid ID order mismatch")
     steps, cells = result["rain_mm_h"].shape[0], len(ids)
     for key in DEM_RAINFALL_ARRAY_KEYS - {"valid_cell_ids"}:
@@ -3283,10 +3247,10 @@ def validate_dem_rainfall(candidate, flat_result, result) -> dict:
         shape = (steps, cells) if key == "local_volume" else (steps + 1, cells) if key == "channel_storage" else (cells,)
         if key == "rain_mm_h":
             shape = tuple(metadata["rain_shape"])
-        if (not isinstance(values, _m4_real_dem_rainfall_routing_np.ndarray) or values.dtype != _m4_real_dem_rainfall_routing_np.dtype(_m4_real_dem_rainfall_routing_np.float64) or values.shape != shape
-                or not _m4_real_dem_rainfall_routing_np.isfinite(values).all() or _m4_real_dem_rainfall_routing_np.any(values < 0)):
+        if (not isinstance(values, np.ndarray) or values.dtype != np.dtype(np.float64) or values.shape != shape
+                or not np.isfinite(values).all() or np.any(values < 0)):
             raise ValueError(f"invalid rainfall array {key}")
-    if _m4_real_dem_rainfall_routing_np.any(result["channel_storage"][0] != 0):
+    if np.any(result["channel_storage"][0] != 0):
         raise ValueError("initial channel storage must be zero")
     for runoff in _runoff(result["rain_mm_h"], ids, metadata, parameters, local=result["local_volume"], finals=result):
         pass
@@ -3296,11 +3260,11 @@ def validate_dem_rainfall(candidate, flat_result, result) -> dict:
         raise ValueError("invalid rainfall ledger keys")
     for key, expected in expected_ledger.items():
         values = result["ledger"][key]
-        if (not isinstance(values, _m4_real_dem_rainfall_routing_np.ndarray) or values.dtype != _m4_real_dem_rainfall_routing_np.dtype(_m4_real_dem_rainfall_routing_np.float64)
-                or values.shape != (steps,) or not _m4_real_dem_rainfall_routing_np.isfinite(values).all()):
+        if (not isinstance(values, np.ndarray) or values.dtype != np.dtype(np.float64)
+                or values.shape != (steps,) or not np.isfinite(values).all()):
             raise ValueError("invalid ledger array")
         dem_equal(values, expected, key)
-    if _m4_real_dem_rainfall_routing_canonical_json(result["summary"]) != _m4_real_dem_rainfall_routing_canonical_json(_summary(result)):
+    if canonical_json(result["summary"]) != canonical_json(_summary(result)):
         raise ValueError("rainfall summary mismatch")
     return {"verified": True, "summary": dict(result["summary"]), "verified_external_m3": 0.,
             "natural_outlet_verified": False, "ocean_outlet_certified": False}
@@ -3324,7 +3288,7 @@ NATIVE_30M_RUNOFF_ALGORITHM = "native-30m-catchment-event-irregular-v2"
 NATIVE_30M_RUNOFF_SCHEMA = "native-30m-catchment-event-dict-v1"
 
 # --- terrain_pipeline/surface_rivers/native_30m_runoff.py:110 ---
-NATIVE_SPACING_M = _m4_native_30m_runoff_PhysicalGenerationConfig().native_resolution_m
+NATIVE_SPACING_M = PhysicalGenerationConfig().native_resolution_m
 
 # --- terrain_pipeline/surface_rivers/native_30m_runoff.py:111 ---
 DIAGNOSTIC_TERMINAL_LABEL = "retained"
@@ -3370,37 +3334,37 @@ OUTSIDE_SCOPE = (
 
 # --- terrain_pipeline/surface_rivers/native_30m_runoff.py:146 ---
 def _canonical(value):
-    return _m4_native_30m_runoff_json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 # --- terrain_pipeline/surface_rivers/native_30m_runoff.py:150 ---
 def _array_sha256(array):
-    digest = _m4_native_30m_runoff_hashlib.sha256()
+    digest = hashlib.sha256()
     digest.update(str(array.shape).encode("ascii"))
     digest.update(array.dtype.str.encode("ascii"))
-    digest.update(_m4_native_30m_runoff_np.ascontiguousarray(array).tobytes(order="C"))
+    digest.update(np.ascontiguousarray(array).tobytes(order="C"))
     return digest.hexdigest()
 
 # --- terrain_pipeline/surface_rivers/native_30m_runoff.py:158 ---
 def _typed_grid(value, name, dtype):
-    if (not isinstance(value, _m4_native_30m_runoff_np.ndarray) or value.ndim != 2
-            or value.dtype != _m4_native_30m_runoff_np.dtype(dtype) or value.size < 1):
+    if (not isinstance(value, np.ndarray) or value.ndim != 2
+            or value.dtype != np.dtype(dtype) or value.size < 1):
         raise ValueError(
             "invalid_%s: a nonempty 2-D %s ndarray is required" % (name, dtype))
     return value
 
 # --- terrain_pipeline/surface_rivers/native_30m_runoff.py:166 ---
 def _positive_scalar(value, name, maximum):
-    if (isinstance(value, (bool, _m4_native_30m_runoff_np.bool_))
-            or not isinstance(value, (int, float, _m4_native_30m_runoff_np.integer, _m4_native_30m_runoff_np.floating))
-            or not _m4_native_30m_runoff_np.isfinite(value) or not 0 < value <= maximum):
+    if (isinstance(value, (bool, np.bool_))
+            or not isinstance(value, (int, float, np.integer, np.floating))
+            or not np.isfinite(value) or not 0 < value <= maximum):
         raise ValueError("invalid_%s: finite positive <= %r required" % (name, maximum))
 
 # --- terrain_pipeline/surface_rivers/native_30m_runoff.py:173 ---
 def _topological_order(flat_receiver):
     """Upstream-first order of one acyclic flat receiver graph (Kahn)."""
     size = flat_receiver.size
-    pending = _m4_native_30m_runoff_np.bincount(flat_receiver[flat_receiver >= 0], minlength=size)
-    frontier = list(_m4_native_30m_runoff_np.flatnonzero(pending == 0).tolist())
+    pending = np.bincount(flat_receiver[flat_receiver >= 0], minlength=size)
+    frontier = list(np.flatnonzero(pending == 0).tolist())
     order = []
     position = 0
     while position < len(frontier):
@@ -3414,18 +3378,18 @@ def _topological_order(flat_receiver):
                 frontier.append(target)
     if len(order) != size:
         raise ValueError("receiver_cycle: the receiver graph is not acyclic")
-    return _m4_native_30m_runoff_np.asarray(order, dtype=_m4_native_30m_runoff_np.int64)
+    return np.asarray(order, dtype=np.int64)
 
 # --- terrain_pipeline/surface_rivers/native_30m_runoff.py:194 ---
 def _terminal_reached(flat_receiver):
     """Flat id of the terminal each cell ultimately drains to (path doubling)."""
     size = flat_receiver.size
-    self_id = _m4_native_30m_runoff_np.arange(size, dtype=_m4_native_30m_runoff_np.int64)
-    reached = _m4_native_30m_runoff_np.where(flat_receiver < 0, self_id, _m4_native_30m_runoff_np.int64(-1))
-    hop = _m4_native_30m_runoff_np.where(flat_receiver < 0, self_id, flat_receiver)
+    self_id = np.arange(size, dtype=np.int64)
+    reached = np.where(flat_receiver < 0, self_id, np.int64(-1))
+    hop = np.where(flat_receiver < 0, self_id, flat_receiver)
     while True:
-        updated = _m4_native_30m_runoff_np.where(reached >= 0, reached, reached[hop])
-        if _m4_native_30m_runoff_np.array_equal(updated, reached):
+        updated = np.where(reached >= 0, reached, reached[hop])
+        if np.array_equal(updated, reached):
             return reached
         reached = updated
 
@@ -3438,7 +3402,7 @@ def _receiver_diagnostics(receiver, shape, origin=(0, 0), seed=20261020):
         raise ValueError(
             "receiver_index_out_of_range: receiver entries must be -1 or a valid "
             "flat id in [0, %d)" % size)
-    sources = _m4_native_30m_runoff_np.flatnonzero(flat >= 0)
+    sources = np.flatnonzero(flat >= 0)
     targets = flat[sources]
     if (sources == targets).any():
         raise ValueError("receiver_self_loop: a cell cannot receive itself")
@@ -3457,13 +3421,13 @@ def _catchment_diagnostics(flat, catchment, elevation_flat):
     if not inside.any():
         raise ValueError("catchment_empty: at least one catchment cell is required")
     donors = flat >= 0
-    leak = inside & donors & ~_m4_native_30m_runoff_np.where(donors, inside[_m4_native_30m_runoff_np.where(donors, flat, 0)], True)
+    leak = inside & donors & ~np.where(donors, inside[np.where(donors, flat, 0)], True)
     if leak.any():
         raise ValueError(
             "catchment_leaks_outside: %d catchment cell(s) drain to a receiver "
             "outside catchment_mask, so no external water may be substituted"
             % int(leak.sum()))
-    terminals = _m4_native_30m_runoff_np.flatnonzero(inside & ~donors)
+    terminals = np.flatnonzero(inside & ~donors)
     if terminals.size != 1:
         raise ValueError(
             "catchment_terminal_count: the catchment must hold exactly one "
@@ -3488,7 +3452,7 @@ def _flowline_diagnostics(flowline, inside, flat, terminal):
             "flowline_outside_catchment: %d flowline cell(s) lie outside "
             "catchment_mask" % int(outside.sum()))
     donors = flat >= 0
-    target_inside_line = _m4_native_30m_runoff_np.where(donors, line[_m4_native_30m_runoff_np.where(donors, flat, 0)], True)
+    target_inside_line = np.where(donors, line[np.where(donors, flat, 0)], True)
     broken = line & donors & ~target_inside_line
     if broken.any():
         raise ValueError(
@@ -3506,8 +3470,8 @@ def _flowline_diagnostics(flowline, inside, flat, terminal):
 # --- terrain_pipeline/surface_rivers/native_30m_runoff.py:280 ---
 def _origin(value):
     if (not isinstance(value, (tuple, list)) or len(value) != 2
-            or any(isinstance(item, (bool, _m4_native_30m_runoff_np.bool_)) for item in value)
-            or any(not isinstance(item, (int, _m4_native_30m_runoff_np.integer)) for item in value)):
+            or any(isinstance(item, (bool, np.bool_)) for item in value)
+            or any(not isinstance(item, (int, np.integer)) for item in value)):
         raise ValueError(
             "invalid_origin_native_xz: a two-entry integer (x, z) native-cell "
             "origin is required")
@@ -3516,14 +3480,14 @@ def _origin(value):
 # --- terrain_pipeline/surface_rivers/native_30m_runoff.py:290 ---
 def _source_identity(value):
     if (not isinstance(value, str) or len(value) != 64
-            or any(character not in _m4_native_30m_runoff_string.hexdigits for character in value)):
+            or any(character not in string.hexdigits for character in value)):
         raise ValueError(
             "invalid_source_identity_sha256: a 64-character hex digest is required")
     return value.lower()
 
 # --- terrain_pipeline/surface_rivers/native_30m_runoff.py:298 ---
 def _world_seed(value):
-    if isinstance(value, (bool, _m4_native_30m_runoff_np.bool_)) or not isinstance(value, (int, _m4_native_30m_runoff_np.integer)):
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, np.integer)):
         raise ValueError("invalid_world_seed: a nonnegative integer is required")
     if value < 0:
         raise ValueError("invalid_world_seed: a nonnegative integer is required")
@@ -3589,9 +3553,9 @@ def run_catchment_event(elevation_m, receiver, catchment_mask, flowline_mask, *,
     Every rejection happens before the first allocation and carries a stable
     reason token as the first word of the message.
     """
-    from terrain_pipeline.drainage import accumulate_network_discharge as _m4_native_30m_runoff_accumulate_network_discharge
+    from terrain_pipeline.drainage import accumulate_network_discharge
     elevation = _typed_grid(elevation_m, "elevation_m", "float64")
-    if not _m4_native_30m_runoff_np.isfinite(elevation).all():
+    if not np.isfinite(elevation).all():
         raise ValueError("invalid_elevation_m: every elevation must be finite")
     receiver_array = _typed_grid(receiver, "receiver", "int64")
     catchment = _typed_grid(catchment_mask, "catchment_mask", "bool")
@@ -3618,17 +3582,17 @@ def run_catchment_event(elevation_m, receiver, catchment_mask, flowline_mask, *,
                                  basin["terminal"])
     terminal = basin["terminal"]
 
-    if not isinstance(rain_mm_h, _m4_native_30m_runoff_np.ndarray) or rain_mm_h.ndim != 1:
+    if not isinstance(rain_mm_h, np.ndarray) or rain_mm_h.ndim != 1:
         raise ValueError(
             "rain_not_interval_series: rain_mm_h must be a 1-D interval series, one "
             "value per physical interval; a cumulative table or a per-cell field "
             "cannot be declared here")
-    if rain_mm_h.dtype.kind not in "fiu" or not _m4_native_30m_runoff_np.isfinite(rain_mm_h).all():
+    if rain_mm_h.dtype.kind not in "fiu" or not np.isfinite(rain_mm_h).all():
         raise ValueError(
             "invalid_rain: the interval series must be finite and real-valued")
     if (rain_mm_h < 0).any() or (rain_mm_h > 1e6).any():
         raise ValueError("invalid_rain: interval rain must lie in [0, 1e6] mm/h")
-    rain = _m4_native_30m_runoff_np.ascontiguousarray(rain_mm_h, dtype=_m4_native_30m_runoff_np.float64)
+    rain = np.ascontiguousarray(rain_mm_h, dtype=np.float64)
     intervals = int(rain.size)
     if intervals < 1:
         raise ValueError("invalid_rain: at least one interval is required")
@@ -3644,7 +3608,7 @@ def run_catchment_event(elevation_m, receiver, catchment_mask, flowline_mask, *,
             "required; no default soil bucket is assumed")
     runoff_parameters.__post_init__()
 
-    active = _m4_native_30m_runoff_np.flatnonzero(basin["mask"])
+    active = np.flatnonzero(basin["mask"])
     active_cells = int(active.size)
     spacing = float(NATIVE_SPACING_M)
     cell_area = spacing * spacing
@@ -3655,8 +3619,8 @@ def run_catchment_event(elevation_m, receiver, catchment_mask, flowline_mask, *,
     diagnostic_budget = _diagnostic_budget(intervals, routing_cells)
 
     # --- soil bucket, catchment cells only ---------------------------------- #
-    rain_block = _m4_native_30m_runoff_np.broadcast_to(rain[:, None], (intervals, active_cells)).copy()
-    areas = _m4_native_30m_runoff_np.full(active_cells, cell_area, dtype=_m4_native_30m_runoff_np.float64)
+    rain_block = np.broadcast_to(rain[:, None], (intervals, active_cells)).copy()
+    areas = np.full(active_cells, cell_area, dtype=np.float64)
     source_id = "native-30m-catchment-event:%s:terminal-%d" % (
         binding_identity[:16], terminal)
     bucket = simulate_rainfall_runoff(rain_block, areas, dt_s=float(dt_s),
@@ -3666,10 +3630,10 @@ def run_catchment_event(elevation_m, receiver, catchment_mask, flowline_mask, *,
 
     # --- reach mapping, once, to learn which reach each catchment cell owns -- #
     outlet_mask = (receiver_array < 0)
-    provisional_owner = _m4_native_30m_runoff_np.full(routing_cells, -1, dtype=_m4_native_30m_runoff_np.int64)
+    provisional_owner = np.full(routing_cells, -1, dtype=np.int64)
     provisional_owner[land] = 0
-    provisional_area = _m4_native_30m_runoff_np.array([float(_m4_native_30m_runoff_np.count_nonzero(land)) * cell_area],
-                                dtype=_m4_native_30m_runoff_np.float64)
+    provisional_area = np.array([float(np.count_nonzero(land)) * cell_area],
+                                dtype=np.float64)
     provisional = {"height_m": elevation, "receiver": receiver_array,
                    "flowline_mask": flowline, "outlet_mask": outlet_mask,
                    "cell_owner": provisional_owner.reshape(shape),
@@ -3682,9 +3646,9 @@ def run_catchment_event(elevation_m, receiver, catchment_mask, flowline_mask, *,
         raise ValueError("route_mapping_rejected: %s" % (error,)) from error
     cell_reach = mapping["cell_reach"].ravel()
 
-    reach_ids, group_of_active = _m4_native_30m_runoff_np.unique(cell_reach[active], return_inverse=True)
+    reach_ids, group_of_active = np.unique(cell_reach[active], return_inverse=True)
     groups = int(reach_ids.size)
-    outside_cells = int(_m4_native_30m_runoff_np.count_nonzero(land & ~basin["mask"]))
+    outside_cells = int(np.count_nonzero(land & ~basin["mask"]))
     outside_group = 1 if outside_cells else 0
     hrus = groups + outside_group
     if hrus > MAX_HRUS:
@@ -3694,16 +3658,16 @@ def run_catchment_event(elevation_m, receiver, catchment_mask, flowline_mask, *,
             "HRUs would need %d and are not available either"
             % (active_cells, groups, outside_group, MAX_HRUS, active_cells))
 
-    owner = _m4_native_30m_runoff_np.full(routing_cells, -1, dtype=_m4_native_30m_runoff_np.int64)
+    owner = np.full(routing_cells, -1, dtype=np.int64)
     owner[active] = group_of_active
     if outside_group:
         owner[land & ~basin["mask"]] = groups
-    counts = _m4_native_30m_runoff_np.bincount(owner[land], minlength=hrus)
-    hru_area = counts.astype(_m4_native_30m_runoff_np.float64) * cell_area
+    counts = np.bincount(owner[land], minlength=hrus)
+    hru_area = counts.astype(np.float64) * cell_area
 
-    hru_q = _m4_native_30m_runoff_np.zeros((intervals, hrus), dtype=_m4_native_30m_runoff_np.float64)
+    hru_q = np.zeros((intervals, hrus), dtype=np.float64)
     for step in range(intervals):
-        hru_q[step, :groups] = _m4_native_30m_runoff_np.bincount(group_of_active, weights=local_q[step],
+        hru_q[step, :groups] = np.bincount(group_of_active, weights=local_q[step],
                                            minlength=groups)
 
     binding = {
@@ -3743,24 +3707,24 @@ def run_catchment_event(elevation_m, receiver, catchment_mask, flowline_mask, *,
     # below is what checks it.
     for key in ("river_reach", "cell_reach", "reach_downstream", "reach_length_m",
                 "tau_s"):
-        if not _m4_native_30m_runoff_np.array_equal(_m4_native_30m_runoff_np.asarray(mapping[key]), _m4_native_30m_runoff_np.asarray(routed[key])):
+        if not np.array_equal(np.asarray(mapping[key]), np.asarray(routed[key])):
             raise ValueError(
                 "route_mapping_rejected: the %s mapping changed between the "
                 "attribution pre-pass and the routing call" % key)
 
     fractions = ((routed["allocation_counts"] * spacing ** 2)
                  / routed["area_m2"][None, :])
-    own_fraction = fractions[reach_ids, _m4_native_30m_runoff_np.arange(groups)]
-    if not _m4_native_30m_runoff_np.all(own_fraction == 1.0):
+    own_fraction = fractions[reach_ids, np.arange(groups)]
+    if not np.all(own_fraction == 1.0):
         raise ValueError(
             "hru_fraction_not_unit: a catchment HRU is rescale-weighted by the "
             "router (own-reach fraction not exactly 1.0), so its water would be "
             "spread over reaches it does not drain to")
-    if not _m4_native_30m_runoff_np.all(fractions[:, :groups].sum(axis=0) == 1.0):
+    if not np.all(fractions[:, :groups].sum(axis=0) == 1.0):
         raise ValueError(
             "hru_fraction_not_unit: a catchment HRU does not allocate exactly its "
             "whole unit fraction to its own reach")
-    if outside_group and _m4_native_30m_runoff_np.any(hru_q[:, groups:] != 0):
+    if outside_group and np.any(hru_q[:, groups:] != 0):
         raise ValueError(
             "hru_fraction_not_unit: the outside-catchment HRU would carry nonzero "
             "declared local Q")
@@ -3774,28 +3738,28 @@ def run_catchment_event(elevation_m, receiver, catchment_mask, flowline_mask, *,
             "terminal_reach_not_terminal: the reach holding the declared terminal "
             "does not end there")
     routed_q = routed["outflow_volume_m3"][:, terminal_reach] / float(dt_s)
-    design_interval = int(_m4_native_30m_runoff_np.argmax(routed_q))
+    design_interval = int(np.argmax(routed_q))
     design_q = float(routed_q[design_interval])
 
     # --- instantaneous diagnostic accumulation on the same graph ------------ #
-    valid_mask = _m4_native_30m_runoff_np.ones(shape, dtype=bool)
-    terminal_kind = _m4_native_30m_runoff_np.full(shape, "interior", dtype="U24")
+    valid_mask = np.ones(shape, dtype=bool)
+    terminal_kind = np.full(shape, "interior", dtype="U24")
     terminal_kind[outlet_mask] = DIAGNOSTIC_TERMINAL_LABEL
-    unknown = _m4_native_30m_runoff_np.zeros(shape, dtype=bool)
-    input_total = _m4_native_30m_runoff_np.zeros(intervals, dtype=_m4_native_30m_runoff_np.float64)
-    retained = _m4_native_30m_runoff_np.zeros(intervals, dtype=_m4_native_30m_runoff_np.float64)
-    open_outflow = _m4_native_30m_runoff_np.zeros(intervals, dtype=_m4_native_30m_runoff_np.float64)
-    unknown_pending = _m4_native_30m_runoff_np.zeros(intervals, dtype=_m4_native_30m_runoff_np.float64)
-    residual = _m4_native_30m_runoff_np.zeros(intervals, dtype=_m4_native_30m_runoff_np.float64)
-    instantaneous = _m4_native_30m_runoff_np.zeros(intervals, dtype=_m4_native_30m_runoff_np.float64)
+    unknown = np.zeros(shape, dtype=bool)
+    input_total = np.zeros(intervals, dtype=np.float64)
+    retained = np.zeros(intervals, dtype=np.float64)
+    open_outflow = np.zeros(intervals, dtype=np.float64)
+    unknown_pending = np.zeros(intervals, dtype=np.float64)
+    residual = np.zeros(intervals, dtype=np.float64)
+    instantaneous = np.zeros(intervals, dtype=np.float64)
     other_terminal_peak = 0.0
-    terminal_field = _m4_native_30m_runoff_np.zeros(routing_cells, dtype=_m4_native_30m_runoff_np.float64)
+    terminal_field = np.zeros(routing_cells, dtype=np.float64)
     peak_payload = None
     for step in range(intervals):
         terminal_field[:] = 0.0
         terminal_field[active] = local_q[step]
         try:
-            ledger = _m4_native_30m_runoff_accumulate_network_discharge(
+            ledger = accumulate_network_discharge(
                 receiver_array, terminal_field.reshape(shape), valid_mask,
                 terminal_kind=terminal_kind)
         except ValueError as error:
@@ -3807,7 +3771,7 @@ def run_catchment_event(elevation_m, receiver, catchment_mask, flowline_mask, *,
         residual[step] = ledger["residual_m3_s"]
         terminal_series = ledger["terminal_q_m3_s"].ravel()
         instantaneous[step] = float(terminal_series[terminal])
-        other = float(_m4_native_30m_runoff_np.abs(terminal_series).sum() - abs(terminal_series[terminal]))
+        other = float(np.abs(terminal_series).sum() - abs(terminal_series[terminal]))
         other_terminal_peak = max(other_terminal_peak, other)
         if step == design_interval:
             peak_payload = {
@@ -3823,7 +3787,7 @@ def run_catchment_event(elevation_m, receiver, catchment_mask, flowline_mask, *,
                 "complete_mask": ledger["complete_mask"].copy(),
                 "terminal_q_m3_s": ledger["terminal_q_m3_s"].copy(),
             }
-    instantaneous_interval = int(_m4_native_30m_runoff_np.argmax(instantaneous))
+    instantaneous_interval = int(np.argmax(instantaneous))
 
     # --- cross-checks: water budget, attribution, terminal isolation -------- #
     injected = float(routed["lateral_volume_m3"].sum())
@@ -3833,13 +3797,13 @@ def run_catchment_event(elevation_m, receiver, catchment_mask, flowline_mask, *,
         raise ValueError(
             "routing_injection_mismatch: the reach router injected %.6e m3 but the "
             "soil bucket released %.6e m3" % (injected, expected_injected))
-    outlet_gap = float(_m4_native_30m_runoff_np.abs(routed["outlet_q_m3_s"] - routed_q).max())
-    if outlet_gap > 1e-12 * max(1.0, float(_m4_native_30m_runoff_np.abs(routed_q).max())):
+    outlet_gap = float(np.abs(routed["outlet_q_m3_s"] - routed_q).max())
+    if outlet_gap > 1e-12 * max(1.0, float(np.abs(routed_q).max())):
         raise ValueError(
             "routing_injection_mismatch: a reach other than the terminal one "
             "discharges to the outlet, so outside-catchment water leaked in")
     bucket_outflow = float(bucket["outflow_volume_m3"].sum())
-    diagnostic_retained_gap = float(_m4_native_30m_runoff_np.abs(retained - input_total).max())
+    diagnostic_retained_gap = float(np.abs(retained - input_total).max())
     if diagnostic_retained_gap > 1e-12 * max(1.0, float(input_total.max(initial=0.0))):
         raise ValueError(
             "diagnostic_graph_rejected: the instantaneous accumulation lost water "
@@ -3851,12 +3815,12 @@ def run_catchment_event(elevation_m, receiver, catchment_mask, flowline_mask, *,
                        - routed["outlet_q_m3_s"] * float(dt_s)
                        - routed["storage_change_m3"].sum(axis=1))
     accumulated_storage = float(routed["storage_m3"][-1].sum())
-    if float(_m4_native_30m_runoff_np.abs(global_residual).max(initial=0.0)) > 1e-12 * max(
+    if float(np.abs(global_residual).max(initial=0.0)) > 1e-12 * max(
         1.0, float(expected_injected)):
         raise ValueError(
             "routing_injection_mismatch: the interval volume account does not close "
             "(max |release - outlet - storage change| = %.6e m3)"
-            % float(_m4_native_30m_runoff_np.abs(global_residual).max()))
+            % float(np.abs(global_residual).max()))
 
     identity = {
         "algorithm": NATIVE_30M_RUNOFF_ALGORITHM,
@@ -3865,7 +3829,7 @@ def run_catchment_event(elevation_m, receiver, catchment_mask, flowline_mask, *,
         "time_edges_s": [float(index) * float(dt_s) for index in range(intervals + 1)],
         "rain_mm_h_sha256": binding["rain_mm_h_sha256"],
         "local_q_m3_s_sha256": _array_sha256(local_q),
-        "active_cells_sha256": _array_sha256(active.astype(_m4_native_30m_runoff_np.int64)),
+        "active_cells_sha256": _array_sha256(active.astype(np.int64)),
         "routed_terminal_q_sha256": _array_sha256(routed_q),
         "instantaneous_terminal_q_sha256": _array_sha256(instantaneous),
         "terminal_reach": int(terminal_reach),
@@ -3875,21 +3839,21 @@ def run_catchment_event(elevation_m, receiver, catchment_mask, flowline_mask, *,
     return {
         "algorithm": NATIVE_30M_RUNOFF_ALGORITHM,
         "schema": NATIVE_30M_RUNOFF_SCHEMA,
-        "event_identity_sha256": _m4_native_30m_runoff_hashlib.sha256(
+        "event_identity_sha256": hashlib.sha256(
             _canonical(identity).encode("utf-8")).hexdigest(),
         "identity": identity,
         "source": dict(binding),
         "time": {
             "dt_s": float(dt_s),
             "intervals": intervals,
-            "time_edges_s": _m4_native_30m_runoff_np.arange(intervals + 1, dtype=_m4_native_30m_runoff_np.float64) * float(dt_s),
+            "time_edges_s": np.arange(intervals + 1, dtype=np.float64) * float(dt_s),
             "rain_semantics": RAIN_SEMANTICS,
             "rain_scope": "uniform over every active catchment cell",
             "cell_order": NATIVE_30M_CELL_ORDER,
             "outside_catchment_scope": OUTSIDE_SCOPE,
         },
         "rain_mm_h": rain.copy(),
-        "active_cells": active.astype(_m4_native_30m_runoff_np.int64),
+        "active_cells": active.astype(np.int64),
         "active_cell_area_m2": cell_area,
         "local_q_m3_s": local_q.copy(),
         "instantaneous_terminal_q_m3_s": instantaneous,
@@ -3921,7 +3885,7 @@ def run_catchment_event(elevation_m, receiver, catchment_mask, flowline_mask, *,
         "runoff": {
             "kernel": "terrain_pipeline.rainfall_runoff.simulate_rainfall_runoff",
             "source_id": bucket["metadata"]["source_id"],
-            "parameters": _m4_native_30m_runoff_asdict(runoff_parameters),
+            "parameters": asdict(runoff_parameters),
             "parameter_sha256": bucket["metadata"]["parameter_sha256"],
             "q_semantics": bucket["metadata"]["q_semantics"],
             "rain_volume_m3": bucket["rain_volume_m3"].sum(axis=1),
@@ -3959,17 +3923,17 @@ def run_catchment_event(elevation_m, receiver, catchment_mask, flowline_mask, *,
             "injection_gap_m3": float(injection_gap),
             "routing_outlet_gap_m3_s": float(outlet_gap),
             "routing_max_abs_reach_residual_m3": float(
-                _m4_native_30m_runoff_np.abs(routed["balance_residual_m3"]).max()),
-            "routing_max_abs_global_residual_m3": float(_m4_native_30m_runoff_np.abs(global_residual).max()),
-            "diagnostic_max_abs_residual_m3_s": float(_m4_native_30m_runoff_np.abs(residual).max()),
+                np.abs(routed["balance_residual_m3"]).max()),
+            "routing_max_abs_global_residual_m3": float(np.abs(global_residual).max()),
+            "diagnostic_max_abs_residual_m3_s": float(np.abs(residual).max()),
             "diagnostic_retained_minus_input_m3_s": diagnostic_retained_gap,
             "non_terminal_terminal_q_sum_max_m3_s": float(other_terminal_peak),
-            "hru_own_reach_fraction_deviation": float(_m4_native_30m_runoff_np.abs(own_fraction - 1.0).max()),
+            "hru_own_reach_fraction_deviation": float(np.abs(own_fraction - 1.0).max()),
             "routed_peak_not_above_instantaneous_peak": bool(design_q <=
                                                             instantaneous.max()),
             "outside_catchment_local_q_max_m3_s": 0.0,
             "terminal_instantaneous_equals_bucket_total_max_m3_s": float(
-                _m4_native_30m_runoff_np.abs(instantaneous - local_q.sum(axis=1)).max()),
+                np.abs(instantaneous - local_q.sum(axis=1)).max()),
         },
         "budget": {
             "rainfall_runoff": bucket_budget,
@@ -4013,18 +3977,18 @@ def classify_saved_graph(height, land, receiver, upstream_order, contributing_ce
     The supplied order must be upstream first. No receiver is changed.
     """
     config = config or LowlandRunoffConfig()
-    height = _m4_saved_graph_lowland_np.asarray(height)
-    land = _m4_saved_graph_lowland_np.asarray(land, dtype=bool).ravel()
-    receiver = _m4_saved_graph_lowland_np.asarray(receiver).ravel()
-    order = _m4_saved_graph_lowland_np.asarray(upstream_order).ravel()
-    area = _m4_saved_graph_lowland_np.asarray(contributing_cells).ravel()
+    height = np.asarray(height)
+    land = np.asarray(land, dtype=bool).ravel()
+    receiver = np.asarray(receiver).ravel()
+    order = np.asarray(upstream_order).ravel()
+    area = np.asarray(contributing_cells).ravel()
     if height.ndim != 2 or any(a.size != height.size for a in (land, receiver, order, area)):
         raise ValueError('incompatible graph and terrain')
     relief, slope, lowland = lowland_geometry(height, spacing_m, config)
-    threshold = _m4_saved_graph_lowland_np.where(lowland.ravel(), config.lowland_initiation_area_m2,
+    threshold = np.where(lowland.ravel(), config.lowland_initiation_area_m2,
                          config.upland_initiation_area_m2)
     seeds = land & (area * float(spacing_m ** 2) >= threshold)
     channel = _close(seeds, receiver, order) & land
-    owner, _ = _first_object(channel.astype(_m4_saved_graph_lowland_np.uint8), receiver, order)
+    owner, _ = _first_object(channel.astype(np.uint8), receiver, order)
     return dict(lowland=lowland, relief=relief, slope=slope,
                 channel=channel, capture=owner)

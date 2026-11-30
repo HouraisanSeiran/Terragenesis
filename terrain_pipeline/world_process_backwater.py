@@ -36,7 +36,7 @@ def _momentum(geometry, face_q):
 def solve_native_backwater(product, region, terrain, *, config=None):
     """One finite closed-volume event with conservative signed 2D face replay."""
     from terrain_pipeline.world_process_detail import boundary_package, validate_boundary
-    from terrain_pipeline.ocean_island_consumers import connected_ocean
+    from terrain_pipeline.ocean_islands import connected_ocean
     from terrain_pipeline.surface_hydraulics import (
         SurfaceBudget, prepare_surface_geometry, advance_inertial_surface)
     from terrain_pipeline.surface_rivers.metric_fv_bedload_v4 import transport_bedload

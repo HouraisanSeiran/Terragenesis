@@ -67,7 +67,7 @@ def solve_native_estuary(product, region, terrain, *, config=None):
     bed = bed_full[rows, cols].copy()
     if bed.size > max_cells:
         raise ValueError('estuary window exceeds declared cell budget')
-    from terrain_pipeline.ocean_island_consumers import connected_ocean
+    from terrain_pipeline.ocean_islands import connected_ocean
     # Determine sea connectivity on the entire prepared native source before
     # cropping. A closed lake touching only a crop edge is not an ocean inlet.
     sea = connected_ocean(bed_full)[rows, cols]

@@ -24,6 +24,7 @@ import os
 import shutil
 import tempfile
 import zipfile
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -1103,6 +1104,40 @@ def validate_source(result):
 def load_legacy_source(name, *, boundary_policy="legacy_lowest_edge"):
     raise NotImplementedError("This adapter requires the private development tools.")
 
+    if name not in EXPECTED:
+        raise ValueError("unknown fixed legacy source")
+    checked_archive(
+        SOURCE_ROOT / f"{name}.npz",
+        expected_sha256=EXPECTED[name]["river"],
+        header_validator=_legacy_headers,
+    )
+    source = load_source(name)
+    if not source["raw_available"]:
+        raise ValueError("pinned original TD archive required")
+    checked_archive(source["raw_path"], expected_sha256=EXPECTED[name]["raw"])
+    return make_source(
+        source["height_m"],
+        origin_m_xz=source["origin_m_xz"],
+        spacing_m=source["spacing_m"],
+        provenance={
+            "artifact_kind": "legacy_td_game_conditioned",
+            "td_inference_run": True,
+            "name": name,
+            "archive_sha256": EXPECTED[name]["river"],
+            "raw_sha256": EXPECTED[name]["raw"],
+            "provenance_sha256": source["sidecar_sha256"],
+            "generation_identity": source["provenance"]["generation_identity"],
+            "datum_shift_m": -source["provenance"]["core_sea_elevation_m"],
+            "historical_game_height_conditioning": True,
+            "limitation": "datum shift only; historical game-conditioned relief is unchanged",
+        },
+        boundary={
+            "policy": boundary_policy,
+            "halo_cells": 0,
+            "upstream_contribution": "excluded_finite_experiment",
+        },
+    )
+
 
 def load_physical_source(path, *, expected_sha256, boundary, display_mask=None):
     arrays = checked_archive(path, expected_sha256=expected_sha256, header_validator=_physical_headers)
@@ -1513,6 +1548,26 @@ class RainfallForcing:
                 if name not in ("time_seconds", "rain_mm_h")
             },
         )
+
+
+def receiver_first_order(receiver, *, cycle_message):
+    """Stable receiver-first order for a flat, normalized graph with -1 terminals."""
+    donors = np.bincount(receiver[receiver >= 0], minlength=receiver.size)
+    queue = deque(np.flatnonzero(donors == 0).tolist())
+    forward = np.empty(receiver.size, np.int64)
+    count = 0
+    while queue:
+        node = queue.popleft()
+        forward[count] = node
+        count += 1
+        downstream = int(receiver[node])
+        if downstream >= 0:
+            donors[downstream] -= 1
+            if donors[downstream] == 0:
+                queue.append(downstream)
+    if count != receiver.size:
+        raise ValueError(cycle_message)
+    return forward[::-1].copy()
 
 
 @dataclass(frozen=True)

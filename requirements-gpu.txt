@@ -1,0 +1,2 @@
+# Optional NVIDIA CUDA 12 backend for terrain_pipeline.mountain_region.
+cupy-cuda12x>=13.6,<14

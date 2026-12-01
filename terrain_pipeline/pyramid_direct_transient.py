@@ -31,7 +31,8 @@ def integrate(initial, uplift_rate, erodibility, mesh, outlets, *, age, steps,
               suppress_submerged_incision=False, routing_observer=None,
               rebound_fraction=0., rebound_cutoff_m=100000., rebound_land=None,
               runoff_mm=None, runoff_reference_mm=None, runoff_exponent=.5,
-              lithology_index=None, lithology_ratio=6., runoff_multiplier_bounds=None):
+              lithology_index=None, lithology_ratio=6., runoff_multiplier_bounds=None,
+              rebound_filter=None, receiver_accelerator=None):
     """Fixed-step backward Euler incision; fixed-sweep implicit diffusion.
 
     Incision and diffusion are operator-split. Report the discrete diffusion
@@ -52,20 +53,21 @@ def integrate(initial, uplift_rate, erodibility, mesh, outlets, *, age, steps,
     pinned = h[fixed].copy()
     if rebound_fraction:
         from scipy.ndimage import gaussian_filter
+        blur = gaussian_filter if rebound_filter is None else rebound_filter
         if not 0 < rebound_fraction <= 1 or rebound_cutoff_m <= 0:
             raise ValueError("Invalid isostatic rebound parameters")
         rebound_mask = ~fixed if rebound_land is None else np.asarray(rebound_land, bool)
         if rebound_mask.shape != h.shape:
             raise ValueError("Rebound land mask must match the bed")
         sigma_cells = rebound_cutoff_m * np.sqrt(2*np.log(2)) / (2*np.pi*mesh.spacing_m)
-        rebound_weight = gaussian_filter(rebound_mask.astype(float), sigma_cells, mode="nearest")
+        rebound_weight = blur(rebound_mask.astype(float), sigma_cells, mode="nearest")
     if routing_rule is None:
         if suppress_submerged_incision or routing_observer is not None:
             raise ValueError('Submerged diagnostics require explicit hash routing')
         routing = _LevelRouting(mesh, outlets, None)
     elif routing_rule == 'global-cell-hash':
         from .pyramid_hash_tie_routing import HashTieRouting
-        routing = HashTieRouting(mesh, outlets, world_seed)
+        routing = HashTieRouting(mesh, outlets, world_seed, accelerator=receiver_accelerator)
     else:
         raise ValueError('Unknown transient routing rule')
     dt = age / steps
@@ -102,7 +104,7 @@ def integrate(initial, uplift_rate, erodibility, mesh, outlets, *, age, steps,
         if rebound_fraction:
             erosion = np.maximum(before_incision - h, 0.)
             erosion[~rebound_mask] = 0.
-            correction = gaussian_filter(erosion, sigma_cells, mode="nearest")
+            correction = blur(erosion, sigma_cells, mode="nearest")
             correction *= rebound_fraction / np.maximum(rebound_weight, 1e-7)
             h[~fixed & rebound_mask] += correction[~fixed & rebound_mask]
             del before_incision, erosion, correction

@@ -1,7 +1,7 @@
 """Explicit hash tie ordering for transient integration; original drainage unchanged."""
 import numpy as np
 from numba import njit
-from .drainage import _mix64
+from .drainage import _edge_lengths, _mix64
 
 VERSION = 'global-cell-hash-flood-ties-1'
 
@@ -85,7 +85,7 @@ def _hash_flood_order(bed, outlets, valid, indptr, indices, filled, order, rank,
 
 # --- terrain_pipeline/drainage_kernels.py:114 ---
 @njit(cache=True)
-def _hash_select_receivers(outlets, valid, x, z, indptr, indices, filled, order, rank, receiver, keys):
+def _hash_select_receivers(outlets, valid, lengths, indptr, indices, filled, order, rank, receiver, keys):
     n = valid.size
     receiver[:] = -1
     for k in range(n):
@@ -100,8 +100,7 @@ def _hash_select_receivers(outlets, valid, x, z, indptr, indices, filled, order,
             neighbor = indices[edge]
             if not valid[neighbor] or rank[neighbor] >= rank[current] or filled[neighbor] > filled[current]:
                 continue
-            distance = np.hypot(x[current] - x[neighbor], z[current] - z[neighbor])
-            slope = (filled[current] - filled[neighbor]) / distance
+            slope = (filled[current] - filled[neighbor]) / lengths[edge]
             if slope > best_slope or (slope == best_slope and (best_node < 0 or _key_lt(neighbor, best_node, keys))):
                 receiver[current] = neighbor
                 best_slope = slope
@@ -112,7 +111,7 @@ def _hash_select_receivers(outlets, valid, x, z, indptr, indices, filled, order,
 
 class HashTieRouting:
     """Reusable working arrays, keyed by absolute native grid coordinates."""
-    def __init__(self, mesh, outlets, world_seed):
+    def __init__(self, mesh, outlets, world_seed, *, accelerator=None):
         self.mesh = mesh
         self.outlets = np.asarray(outlets, bool).ravel()
         n = self.outlets.size
@@ -127,13 +126,25 @@ class HashTieRouting:
         self.discovered = np.empty(n, bool)
         self.heap_level = np.empty(n)
         self.heap_node = np.empty(n, dtype='i8')
+        self.accelerator = accelerator
+        self.lengths = None
+        self.select = None if accelerator is None else accelerator.prepare_receivers(
+            mesh, self.outlets, self.keys, _edge_lengths)
 
     def route(self, bed):
         m = self.mesh
         _hash_flood_order(np.asarray(bed).ravel(), self.outlets, self.valid,
                          m.indptr, m.indices, self.filled, self.order, self.rank,
                          self.discovered, self.heap_level, self.heap_node, self.keys)
-        _hash_select_receivers(self.outlets, self.valid, m.node_x_m, m.node_z_m,
-                               m.indptr, m.indices, self.filled, self.order, self.rank,
-                               self.receiver, self.keys)
+        def on_cpu():
+            if self.lengths is None:
+                self.lengths = _edge_lengths(m.node_x_m, m.node_z_m, m.indptr, m.indices)
+            _hash_select_receivers(self.outlets, self.valid, self.lengths,
+                                   m.indptr, m.indices, self.filled, self.order, self.rank,
+                                   self.receiver, self.keys)
+
+        if self.accelerator is None:
+            on_cpu()
+        else:
+            self.accelerator.select_receivers(self.select, self.filled, self.rank, self.receiver, on_cpu)
         return self.receiver, self.order

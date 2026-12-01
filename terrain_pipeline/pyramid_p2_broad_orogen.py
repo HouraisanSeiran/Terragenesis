@@ -570,11 +570,14 @@ def _summarize_group(records, key_fields):
     return out
 
 
-def build_region_broad(seed, origin, shape, dx, historical, *, basin_uplift_share=BASIN_UPLIFT_SHARE):
+def build_region_broad(seed, origin, shape, dx, historical, *, basin_uplift_share=BASIN_UPLIFT_SHARE,
+                       blur=gaussian_filter, tectonics=None):
     if not (0.10 <= basin_uplift_share <= 0.20):
         raise ValueError("Rule 9 requires intermontane basin uplift share in [0.10, 0.20]")
-    end = tuple(o + (n - 1) * dx for o, n in zip(origin, shape[::-1]))
-    net, meta, field = tectonic_orogen_network(seed, (*origin, *end), plate_warp=PLATE_WARP)
+    if tectonics is None:
+        end = tuple(o + (n - 1) * dx for o, n in zip(origin, shape[::-1]))
+        tectonics = tectonic_orogen_network(seed, (*origin, *end), plate_warp=PLATE_WARP)
+    net, meta, field = tectonics
     land = historical["land"].astype(bool)
 
     # 1. Strong coherent fractal warp applied to BOTH excess thickness AND rift so
@@ -641,7 +644,7 @@ def build_region_broad(seed, origin, shape, dx, historical, *, basin_uplift_shar
     dist_eff = np.maximum(dist_out_m + front_warp_m, 0.0)
     foreland_env = (_smoothstep(1.0 - dist_eff / foreland_width_m) * (1.0 - thick_weight) * land).astype(np.float32)
 
-    smooth_ex = gaussian_filter(excess_km, sigma=60_000.0 / dx, mode="nearest")
+    smooth_ex = blur(excess_km, sigma=60_000.0 / dx, mode="nearest")
     gz_ex, gx_ex = np.gradient(smooth_ex, dx)
     strike_tx = -gz_ex
     strike_tz = gx_ex
@@ -760,22 +763,23 @@ def build_region_broad(seed, origin, shape, dx, historical, *, basin_uplift_shar
     return out, summary
 
 
-def lowpass_land(values, land, dx):
-    weight = gaussian_filter(land.astype(np.float32), SIGMA_M / dx, mode="nearest")
-    numerator = gaussian_filter(np.where(land, values, 0.0).astype(np.float32), SIGMA_M / dx, mode="nearest")
+def lowpass_land(values, land, dx, *, blur=gaussian_filter):
+    weight = blur(land.astype(np.float32), SIGMA_M / dx, mode="nearest")
+    numerator = blur(np.where(land, values, 0.0).astype(np.float32), SIGMA_M / dx, mode="nearest")
     return numerator / np.maximum(weight, 1e-7)
 
 
-def isostatic_feedback(uplift, target, bed, land, dx, *, h0_m=FEEDBACK_H0_M, damping=FEEDBACK_DAMPING):
-    low_target = lowpass_land(target, land, dx)
-    low_bed = lowpass_land(bed, land, dx)
+def isostatic_feedback(uplift, target, bed, land, dx, *, h0_m=FEEDBACK_H0_M, damping=FEEDBACK_DAMPING,
+                      blur=gaussian_filter):
+    low_target = lowpass_land(target, land, dx, blur=blur)
+    low_bed = lowpass_land(bed, land, dx, blur=blur)
     residual = low_bed[land] - low_target[land]
     log_ratio = np.zeros(bed.shape, dtype=np.float32)
     num = np.maximum(low_target[land] + h0_m, 1.0)
     den = np.maximum(low_bed[land] + h0_m, 1.0)
     log_ratio[land] = damping * np.log(num / den)
     np.clip(log_ratio, FEEDBACK_LOG_MIN, FEEDBACK_LOG_MAX, out=log_ratio)
-    log_ratio_low = lowpass_land(log_ratio, land, dx)
+    log_ratio_low = lowpass_land(log_ratio, land, dx, blur=blur)
     multiplier = np.where(land, np.exp(log_ratio_low), 1.0).astype(np.float32)
     corrected = (uplift * multiplier).astype(np.float32)
     metrics = dict(

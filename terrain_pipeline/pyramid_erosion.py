@@ -253,7 +253,7 @@ def solve_erosion_level(
     finish=None, log=None, parent_cell_mean_m=None, parent_ratio=2, metric_parent_anchor=None,
     transient_age=None, plateau_mask=None, outlet_travel_time=None, plateau_initial_bed_m=None,
     retain_mesh=False, mesh_workers=1, profile=None, glacial_relief=None, glacial_protected=None,
-    routing_iterations=None, continental_base_m=None,
+    routing_iterations=None, continental_base_m=None, prepared_mesh=None,
 ):
     """Solve one finite level; input arrays use [z, x] and metres or m².
 
@@ -281,6 +281,8 @@ def solve_erosion_level(
     all routed on the returned bed rather than the last iteration's input.
     Optional ``glacial_relief`` uses the same receiver graph for coarse ice
     incision and applies transverse cuts and talus after the ordinary finish.
+    ``prepared_mesh`` can reuse geometry returned by an earlier solve for the
+    same shape, origin, spacing and seed.
     """
     # An explicit experiment can allow drainage divides more routing updates.
     # The omitted path preserves the historical five/six-iteration behavior.
@@ -386,7 +388,12 @@ def solve_erosion_level(
 
     from time import perf_counter
     profile_start = perf_counter()
-    mesh = _build_level_mesh(shape, spacing_m, first_xz_m, world_seed, mesh_workers=mesh_workers)
+    # The regional passes share the immutable geometry built for the same window.
+    mesh = prepared_mesh
+    if mesh is None:
+        mesh = _build_level_mesh(shape, spacing_m, first_xz_m, world_seed, mesh_workers=mesh_workers)
+    elif (mesh.shape, mesh.spacing_m, mesh.world_seed) != (shape, spacing_m, world_seed):
+        raise ValueError("Prepared mesh must match the level shape, spacing and seed")
     if profile is not None:
         profile["mesh"] = perf_counter() - profile_start
     profile_start = perf_counter()

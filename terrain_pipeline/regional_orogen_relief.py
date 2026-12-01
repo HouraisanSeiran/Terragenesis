@@ -131,11 +131,12 @@ def tectonic_orogen_network(world_seed, extent_m, *, params=None, plate_warp=Non
     return net, meta, field
 
 
-def orogen_raster(net, first_xz_m, shape, spacing_m, world_seed, params=None):
+def orogen_raster(net, first_xz_m, shape, spacing_m, world_seed, params=None, *, envelope_only=False):
     """``rasterize_orogen`` on one window: relief_m, footprint, floor_m, hills_m, envelope, ridged, level, belt_id."""
     from terrain_pipeline.mountain_ridges import rasterize_orogen
     p = dict(DEFAULT_PARAMS, **(params or {}))
-    return rasterize_orogen(net, tuple(shape), tuple(first_xz_m), float(spacing_m), world_seed=int(world_seed), params=p)
+    return rasterize_orogen(net, tuple(shape), tuple(first_xz_m), float(spacing_m), world_seed=int(world_seed),
+                            params=p, envelope_only=envelope_only)
 
 
 def window_inputs(world_seed, net, first_xz_m, shape, spacing_m, params=None):
@@ -346,7 +347,7 @@ def calibrate_threshold(world_seed, net, extent_m, cell_m=24000.0, params=None):
 
 
 def window_inputs_fractal(world_seed, net, first_xz_m, shape, spacing_m, threshold, params=None, *,
-                          tectonic_field=None, pointwise_rows=None):
+                          tectonic_field=None, pointwise_rows=None, envelope_only=False, coast_mask=None):
     """Compose a window; an explicit kinematic field supplies physical plateaus."""
     from scipy.ndimage import distance_transform_edt, gaussian_filter
     from diffusion.geographic_noise import field
@@ -362,11 +363,14 @@ def window_inputs_fractal(world_seed, net, first_xz_m, shape, spacing_m, thresho
 
     p = {**WINDOW_DEFAULTS, **FRACTAL_DEFAULTS, **(params or {})}
     raster = orogen_raster(net, first_xz_m, shape, spacing_m, world_seed,
-                           dict(floor_edge=p['floor_edge'], belt_warp_km=p['belt_warp_km']))
+                           dict(floor_edge=p['floor_edge'], belt_warp_km=p['belt_warp_km']),
+                           envelope_only=envelope_only and tectonic_field is None)
     nz, nx = shape
     X, Z = np.meshgrid(first_xz_m[0] + np.arange(nx) * spacing_m, first_xz_m[1] + np.arange(nz) * spacing_m)
     lf = evaluate(lambda x, z: landform(world_seed, x, z), X, Z)
-    land = coast_land(world_seed, lf, first_xz_m, shape, spacing_m, p)
+    land = coast_land(world_seed, lf, first_xz_m, shape, spacing_m, p) if coast_mask is None else coast_mask
+    if land.shape != tuple(shape) or land.dtype != np.bool_:
+        raise ValueError('Shared coastline must be a boolean mask matching the window')
     swell = evaluate(field, X, Z, int(world_seed), 491, ((620_000., 1.), (185_000., .35), (46_000., .09)))
     lf_land = np.maximum(lf, 0.0)
     shore = np.clip(lf_land * 12., 0., 1.)

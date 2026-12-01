@@ -416,29 +416,15 @@ def _edge_lengths(node_x, node_z, indptr, indices):
 @njit(cache=True)
 def _route(bed, outlets, indptr, indices, lengths):
     count = bed.size
-    filled = bed.copy()
-    discovered = outlets.copy()
-    heap = [(filled[i], i) for i in range(count) if outlets[i]]
-    heapq.heapify(heap)
+    filled = np.empty_like(bed)
     order = np.empty(count, dtype=np.int64)
     rank = np.empty(count, dtype=np.int64)
-    visited = 0
-    while heap:
-        level, current = heapq.heappop(heap)
-        rank[current] = visited
-        order[visited] = current
-        visited += 1
-        for edge in range(indptr[current], indptr[current + 1]):
-            neighbor = indices[edge]
-            if discovered[neighbor]:
-                continue
-            discovered[neighbor] = True
-            filled[neighbor] = max(filled[neighbor], level)
-            heapq.heappush(heap, (filled[neighbor], np.int64(neighbor)))
-    if visited != count:
-        raise ValueError("Graph has a component without an explicit outlet")
+    # Use the array-backed priority queue shared with constrained routing.
+    # It orders by (filled level, node ID), as the tuple heap did.
+    flood_order(bed, outlets, np.ones(count, dtype=np.bool_), indptr, indices, filled, order, rank,
+                np.empty(count, dtype=np.bool_), np.empty_like(bed), np.empty_like(order))
     receiver = np.full(count, -1, dtype=np.int64)
-    for current in order:
+    for current in range(count):
         if outlets[current]:
             continue
         best_slope = -1.0

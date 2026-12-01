@@ -1,7 +1,7 @@
 """P1 appearance detail from a solved raster drainage graph."""
 
 import numpy as np
-from scipy.ndimage import distance_transform_edt
+from scipy.ndimage import distance_transform_edt, gaussian_filter
 
 from .procedural_mountain_erosion import MAX_DELTA_M, directional_detail
 
@@ -19,6 +19,22 @@ _BATCH_SIZE = 65_536
 def _smoothstep(fraction):
     value = np.clip(fraction, 0.0, 1.0)
     return value * value * (3.0 - 2.0 * value)
+
+
+def enhance_mountain_relief(height_m, land, fixed):
+    """Deepen existing valley-and-ridge relief inland before drainage is rebuilt."""
+    height = np.asarray(height_m, dtype=float)
+    if not np.any(land & ~fixed & (height > 550.)):
+        return height_m
+    support = np.maximum(gaussian_filter(land.astype(float), 1.15), 1e-6)
+    base = gaussian_filter(np.where(land, height, 0.), 1.15) / support
+    relief = height - base
+    ruggedness = np.sqrt(gaussian_filter(np.where(land, relief**2, 0.), 1.8))
+    weight = _smoothstep((height - 550.) / 650.) * _smoothstep((ruggedness - 75.) / 125.)
+    if not land.all():
+        weight *= _smoothstep((distance_transform_edt(land) - 8.) / 4.)
+    change = np.clip(relief * 0.6, -185., 185.) * weight
+    return np.where(land & ~fixed, height + change, height).astype(height_m.dtype)
 
 
 def _mark_edges(edge, selected):

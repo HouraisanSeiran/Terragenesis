@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terragenesis 区域地形</title>
+<style>
+  :root { color-scheme: light; font: 16px/1.5 Geist, system-ui, sans-serif; color: #20312a; background: #f4f3ea; }
+  body { margin: 0; }
+  main { max-width: 1120px; margin: auto; padding: 24px; }
+  h1 { font-size: 30px; line-height: 36px; font-weight: 650; margin: 0 0 16px; text-wrap: balance; }
+  header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  label, dt, .legend { font-size: 14px; line-height: 20px; }
+  select { font: inherit; color: inherit; padding: 4px 8px; border: 1px solid #607267; border-radius: 6px; background: #fffdf4; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 24px; align-items: start; }
+  .map { position: relative; max-width: min(100%, calc(100svh - 152px)); border: 1px solid #607267; cursor: crosshair; }
+  img { width: 100%; height: auto; display: block; }
+  .marker { position: absolute; transform: translate(-50%, -50%); border: 2px solid white; box-shadow: 0 0 0 2px #22322c; width: 8px; height: 8px; border-radius: 50%; pointer-events: none; }
+  .seam { position: absolute; top: 0; bottom: 0; border-left: 1px dashed #fffdf4; pointer-events: none; }
+  aside { background: #fffdf4; border: 1px solid #c6cec1; border-radius: 12px; padding: 16px; }
+  h2 { font-size: 16px; line-height: 24px; margin: 0; }
+  .help { font-size: 14px; line-height: 20px; margin: 8px 0 16px; color: #475b4f; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; margin: 0; }
+  dd { margin: 0; text-align: right; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
+  .legend { color: #475b4f; margin: 8px 0 0; }
+  :focus-visible { outline: 3px solid #285e79; outline-offset: 4px; }
+  @media (max-width: 700px) { main { padding: 16px; } .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+</style>
+<main>
+  <header><h1>Terragenesis 区域地形</h1><label>图层 <select id="layer"></select></label></header>
+  <div class="layout">
+    <section>
+      <div class="map" id="map" tabindex="0" role="group" aria-label="区域地形图，用方向键移动选中的格点">
+        <img id="raster" alt="区域地形栅格"><span class="seam" id="seam" aria-hidden="true"></span>
+        <span class="marker" id="marker" aria-hidden="true"></span>
+      </div>
+      <p class="legend" id="legend"></p>
+    </section>
+    <aside>
+      <h2>格点资料</h2><p class="help">点击地图，或用方向键移动。</p>
+      <dl id="details" aria-live="polite"></dl>
+    </aside>
+  </div>
+</main>
+<script id="data" type="application/json">__REGION_DATA__</script>
+<script>
+const data = JSON.parse(document.getElementById('data').textContent);
+const [rows, cols] = data.shape;
+const layer = document.getElementById('layer'), map = document.getElementById('map');
+const marker = document.getElementById('marker'), details = document.getElementById('details');
+const legends = {'地形': '虚线表示地块分界。', '河流与湖泊': '深蓝为父级河流，亮蓝为年末湿湖，金色为选定跨块河段。', '年降水': '暗色为低值，浅色为高值。点击格点读取毫米数。'};
+for (const name of Object.keys(data.layers)) {
+  const option = document.createElement('option');
+  option.textContent = name;
+  layer.append(option);
+}
+function changeLayer() {
+  document.getElementById('raster').src = data.layers[layer.value];
+  document.getElementById('legend').textContent = legends[layer.value];
+}
+let x = Math.floor(cols / 2), z = Math.floor(rows / 2);
+function select(col, row) {
+  x = Math.max(0, Math.min(cols - 1, col));
+  z = Math.max(0, Math.min(rows - 1, row));
+  marker.style.left = `${(x + .5) / cols * 100}%`;
+  marker.style.top = `${(z + .5) / rows * 100}%`;
+  const cell = z * cols + x, target = data.receiver[cell];
+  const coord = (origin, col, row) => `${origin[0] + col * data.spacing}, ${origin[1] + row * data.spacing}`;
+  const fields = {'坐标（米）': coord(data.origin, x, z), '高程': `${data.height[cell]} m`, '坡度': `${data.slope[cell]}°`,
+    '年降水': `${data.rain[cell]} mm`, [data.lake[cell] ? '湖泊平均溢流' : '平均出流']: `${data.discharge[cell]} m³/s`,
+    '下游（米）': target < 0 ? '区域出口' : coord(data.receiver_origin, target % data.receiver_cols, Math.floor(target / data.receiver_cols)),
+    '地表': data.wet[cell] ? '湖面' : (data.land[cell] ? '陆地' : '海面')};
+  details.replaceChildren();
+  for (const [key, value] of Object.entries(fields)) {
+    const term = document.createElement('dt'), definition = document.createElement('dd');
+    term.textContent = key;
+    definition.textContent = value;
+    details.append(term, definition);
+  }
+}
+layer.addEventListener('change', changeLayer);
+map.addEventListener('click', event => {
+  const image = document.getElementById('raster').getBoundingClientRect();
+  select(Math.floor((event.clientX - image.left) / image.width * cols), Math.floor((event.clientY - image.top) / image.height * rows));
+  map.focus();
+});
+map.addEventListener('keydown', event => {
+  const offset = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[event.key];
+  if (!offset) return;
+  event.preventDefault();
+  select(x + offset[0], z + offset[1]);
+});
+const seam = document.getElementById('seam');
+if (data.split_column === null) seam.hidden = true;
+else seam.style.left = `${data.split_column / cols * 100}%`;
+changeLayer();
+select(x, z);
+</script>
+</html>

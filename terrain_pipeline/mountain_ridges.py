@@ -1759,18 +1759,19 @@ def _gap_factor(net, shape, first_xz_m, S, cross, seed=0, meander=1.6, meander_w
     return f
 
 
-def rasterize_orogen(net, shape, first_xz_m, spacing_m, *, world_seed, params=None):
+def rasterize_orogen(net, shape, first_xz_m, spacing_m, *, world_seed, params=None, envelope_only=False):
     """v4 relief on a cell-centre grid (periodic). Returns dict(relief_m, footprint q, floor_m, hills_m, envelope, ridged,
     level, belt_id). relief_m = floor + hills + amp_m * envelope * (crest_floor + crest_gain * R); add the lowland base."""
     fr = _fr()
     p = dict(OROGEN_DEFAULTS); p.update(params or {})
     seeds = orogen_seeds(world_seed)
     S = float(spacing_m)
-    bwx, bwz, bwamp = _belt_warp(shape, first_xz_m, S, p, seeds)
     periodic_z = p.get('orogen_style') not in GAME_OROGEN_STYLES
-    q, floor, bid = _belt_fields(_belts_of(net), shape, first_xz_m, S, bwx, bwz, bwamp, float(p['floor_edge']),
-                                 periodic_z=periodic_z)
-    del bwx, bwz
+    if not envelope_only:
+        bwx, bwz, bwamp = _belt_warp(shape, first_xz_m, S, p, seeds)
+        q, floor, bid = _belt_fields(_belts_of(net), shape, first_xz_m, S, bwx, bwz, bwamp, float(p['floor_edge']),
+                                     periodic_z=periodic_z)
+        del bwx, bwz
     wamp = float(p['warp_amp_km']) * 1000.0
     wwl = [v * 1000.0 for v in p['warp_wavelengths_km']]
     wx = _noise_grid(('fbm', wamp, None, None, seeds['orogen/warp'], wwl, (0.65, 0.35), False), shape, first_xz_m, S)
@@ -1778,6 +1779,8 @@ def rasterize_orogen(net, shape, first_xz_m, spacing_m, *, world_seed, params=No
     env, level = _segment_envelope(net, shape, first_xz_m, S, wx, wz, wamp, float(p['profile_exp']),
                                    periodic_z=periodic_z)
     del wx, wz
+    if envelope_only:
+        return dict(envelope=env, level=level)
     rwl = [v * 1000.0 for v in p['ridged_wavelengths_km']]
     R = _noise_grid(('ridged', seeds['orogen/ridged'], rwl, float(p['ridged_h']), float(p['ridged_gain']),
                      float(p['ridged_offset'])), shape, first_xz_m, S)

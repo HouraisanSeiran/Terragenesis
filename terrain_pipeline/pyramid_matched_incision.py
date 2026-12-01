@@ -32,23 +32,37 @@ def residual_surface(target_low, baseline, land, weight, dx, fraction):
 
 
 def initial_surface(residual, uplift_rate, age, *, continental_bed_m=None,
-                    thick_crust_weight=None):
+                    thick_crust_weight=None, lowland_roughness=False,
+                    roughness_land=None, roughness_mountains=None,
+                    roughness_fixed=None, spacing_m=960., world_seed=20260903):
     """Back-project the residual; optionally retain the P2 bed in thin crust.
 
     The optional weight is the existing smooth transition from unthickened
     to thickened crust (0 to 1). With no continental bed the legacy formula
     is unchanged. The caller supplies fixed boundary heights separately.
+    ``lowland_roughness`` opts into the R25/R26 b2 initial perturbation;
+    all three reference masks are then required. It is disabled by default.
     """
     legacy = residual - uplift_rate * age
     if continental_bed_m is None:
-        return legacy
-    if thick_crust_weight is None:
-        raise ValueError("Continental initial surface requires crust weights")
-    weight = np.asarray(thick_crust_weight)
-    bed = np.asarray(continental_bed_m)
-    if weight.shape != legacy.shape or bed.shape != legacy.shape:
-        raise ValueError("Continental bed and weights must match the residual")
-    return weight * legacy + (1 - weight) * bed
+        initial = legacy
+    else:
+        if thick_crust_weight is None:
+            raise ValueError("Continental initial surface requires crust weights")
+        weight = np.asarray(thick_crust_weight)
+        bed = np.asarray(continental_bed_m)
+        if weight.shape != legacy.shape or bed.shape != legacy.shape:
+            raise ValueError("Continental bed and weights must match the residual")
+        initial = weight * legacy + (1 - weight) * bed
+    if lowland_roughness:
+        if any(mask is None for mask in (roughness_land, roughness_mountains, roughness_fixed)):
+            raise ValueError("Lowland roughness requires land, mountain and fixed masks")
+        if any(np.shape(mask) != initial.shape for mask in (roughness_land, roughness_mountains, roughness_fixed)):
+            raise ValueError("Roughness masks must match the initial surface")
+        from .pyramid_lowland_roughness import initial_roughness_m
+        initial += initial_roughness_m(roughness_land, roughness_mountains, roughness_fixed,
+                                       spacing_m, world_seed)
+    return initial
 
 
 def inherited_repair(surface, receiver, order, land, dx, origin):

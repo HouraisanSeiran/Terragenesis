@@ -38,7 +38,7 @@ print(result.elevation_m.shape)
 
 ### 一条命令生成山脉区域
 
-`terrain_pipeline/mountain_region.py` 把上面各步按现行基底的配方串起来：只用世界种子，依次生成板块与造山带网络、P2 构造场（含两次均衡反馈）、大陆基底、60 步瞬态河流下切（带均衡回弹）、碎石搬运和只挖通的洼地修复，不读任何预存数据。在仓库根目录运行：
+`terrain_pipeline/mountain_region.py` 把上面各步按现行基底的配方串起来：只用世界种子，依次生成板块与造山带网络、P2 构造场（含两次均衡反馈）、大陆基底（默认在远离山地的低地初始面上加 2–50 km 起伏，即基底 b2，让低地河网汇成树枝状；`--no-lowland-roughness` 回到原基底 b）、60 步瞬态河流下切（带均衡回弹）、碎石搬运和只挖通的洼地修复，不读任何预存数据。在仓库根目录运行：
 
 ```sh
 python -m terrain_pipeline.mountain_region --out mountain-demo --size-km 600 --png

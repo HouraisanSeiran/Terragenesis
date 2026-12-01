@@ -1,4 +1,4 @@
-"""Seed-to-mountains regional entry: the terrain-base-b-r21 recipe on one finite window.
+"""Seed-to-mountains regional entry: the base b2 recipe on one finite window.
 
 Chain (all inputs derived from the world seed; no saved intermediate files):
 
@@ -6,7 +6,8 @@ Chain (all inputs derived from the world seed; no saved intermediate files):
    (``tectonic_orogen_network`` + ``window_inputs_fractal``);
 2. P2 broad orogen fields: flat-top thrust strips, crust thickness, isostatic target
    (``build_region_broad``), solved at 960 m with two damped isostatic feedbacks;
-3. Base b: continental long-wave floor plus residual relief, 60 steps of direct
+3. Base b2: continental long-wave floor plus residual relief and the R25/R26
+   t6a lowland initial roughness, 60 steps of direct
    transient stream-power integration with hash tie routing and 0.8 isostatic
    rebound above 100 km, 22 degree talus relaxation;
 4. R3 breach-only depression repair (lakes are kept, nothing is filled).
@@ -15,6 +16,12 @@ The window is solved as its own region: its perimeter and the sea are fixed outl
 and no upstream area enters from outside. Relative to the full 2,017 km region of the
 r21 base this gives the same mountain belts and coastlines, with small differences
 near the window edges. Calibrated constants are tied to the 960 m spacing.
+Lowland roughness is enabled by default; ``--no-lowland-roughness`` reproduces
+the previous base b entry. Its mountain/plateau mask is classified from the
+pre-integration steady bed, with no mountains assumed outside the window.
+The roughness FFT is generated for the requested shape: overlapping independent
+windows do not share a common realization. This finite-window entry does not
+establish seamless infinite-world generation.
 
 Example::
 
@@ -51,6 +58,7 @@ class MountainRegionConfig:
     feedback_iterations: int = 2
     integration_steps: int = 60
     threads: int = 2
+    lowland_roughness: bool = True
 
     @property
     def origin(self):
@@ -170,7 +178,16 @@ def generate_mountain_region(config: MountainRegionConfig = MountainRegionConfig
     residual, _ = inherited_repair(residual, receiver, np.argsort(p2.ravel(), kind="stable"), land, dx, origin)
     del raw, receiver, target, long_wave_target
     scaled_uplift = BASE_SLOPE_SCALE * uplift
-    initial = initial_surface(residual, scaled_uplift, INTEGRATION_AGE, continental_bed_m=p2, thick_crust_weight=weight)
+    if config.lowland_roughness:
+        from terrain_pipeline.mountain_measurement import classify_terrain
+
+        mountain, plateau = classify_terrain(p2, dx, land_mask=land)
+        initial = initial_surface(
+            residual, scaled_uplift, INTEGRATION_AGE, continental_bed_m=p2, thick_crust_weight=weight,
+            lowland_roughness=True, roughness_land=land, roughness_mountains=mountain | plateau,
+            roughness_fixed=fixed, spacing_m=dx, world_seed=seed)
+    else:
+        initial = initial_surface(residual, scaled_uplift, INTEGRATION_AGE, continental_bed_m=p2, thick_crust_weight=weight)
     initial[fixed] = boundary[fixed]
     del residual, p2
     _log(progress, "base b initial surface", start)
@@ -230,10 +247,12 @@ def main(argv=None):
     p.add_argument("--origin-x-m", type=float, default=MountainRegionConfig.origin_x_m)
     p.add_argument("--origin-z-m", type=float, default=MountainRegionConfig.origin_z_m)
     p.add_argument("--threads", type=int, default=2)
+    p.add_argument("--no-lowland-roughness", action="store_true", help="use the previous base b initial surface")
     p.add_argument("--png", action="store_true", help="also write a hillshade PNG (needs matplotlib)")
     a = p.parse_args(argv)
     config = MountainRegionConfig(world_seed=a.seed, origin_x_m=a.origin_x_m, origin_z_m=a.origin_z_m,
-                                  size_cells=int(round(a.size_km * 1000 / SPACING_M)), threads=a.threads)
+                                  size_cells=int(round(a.size_km * 1000 / SPACING_M)), threads=a.threads,
+                                  lowland_roughness=not a.no_lowland_roughness)
     a.out.mkdir(parents=True, exist_ok=True)
     result = generate_mountain_region(config, progress=lambda label, s: print(f"{s:7.1f} s  {label}", flush=True))
     np.savez_compressed(a.out / "mountain-region.npz", bed_m=result["bed_m"], land=result["land"],

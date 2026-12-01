@@ -47,3 +47,7 @@ python -m terrain_pipeline.mountain_region --out mountain-demo --size-km 600 --p
 输出 `mountain-region.npz`（`bed_m` 高程、`land` 陆地、`lake_id` 湖泊，960 m 格距）、统计 `mountain-region.json`，加 `--png` 时另存晕渲图（需要 matplotlib）。默认种子和原点落在一条主山带上；换 `--seed` 或 `--origin-x-m`、`--origin-z-m` 可以看别处。参考耗时（Windows，2 线程）：600 km 约 2.3 分钟、进程树内存峰值约 0.6 GB；1000 km 约 5 分钟、约 0.7 GB。
 
 窗口作为独立区域求解：四周和海作固定出口，没有窗外的汇水流入。和完整工程 2000 km 全区域的结果相比，山带和海岸线一致，窗口边缘附近有小差异。标定常数只适用于 960 m 格距。
+
+## 许可证
+
+本仓库以 [Apache License 2.0](LICENSE) 发布。第三方致谢与说明见 [NOTICE](NOTICE)。

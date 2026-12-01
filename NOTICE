@@ -1,0 +1,19 @@
+Terragenesis
+Copyright 2026 Terragenesis contributors
+
+This product is licensed under the Apache License, Version 2.0
+(see the LICENSE file).
+
+Acknowledgements and third-party notices
+----------------------------------------
+
+terrain_pipeline/procedural_mountain_erosion.py is an independent
+reimplementation inspired by the "Advanced Terrain Erosion" technique
+published by Rune Skovbo Johansen (runevision). It is written from public
+descriptions of the technique and does not include that project's source
+code, which is distributed under the Mozilla Public License 2.0.
+
+Some modules (terrain_pipeline/world_td_*.py) import the optional external
+package "terrain_diffusion" (Copyright (c) 2025 Alexander Goslin, MIT
+License). That package is not included in this repository; install it
+separately and follow its license.

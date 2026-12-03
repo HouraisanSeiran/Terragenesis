@@ -11,7 +11,7 @@ REFERENCE_REGIONS = ('落基山', '安第斯', '阿尔卑斯', '喜马拉雅藏�
 AREA_BANDS_KM2 = (100, 300, 1000, 3000, 10000, 30000, 100000, np.inf)
 
 
-def reference_table(document):
+def reference_table(document, *, include_depth=True):
     """Median of actual four-region 960m quantiles, keeping zone/area strata."""
     table = []
     for zone in ('mountain', 'plateau'):
@@ -35,11 +35,14 @@ def reference_table(document):
             floor90 = statistic('floor_width_m', 2)
             if radius is None or slope is None or slope <= 0 or floor90 is None:
                 continue
-            table.append(dict(zone=zone, area_min_km2=lo,
-                area_max_km2=None if np.isinf(hi) else hi,
-                radius_m=radius/2, wall_slope_deg=slope,
-                depth_p90_m=statistic('depth_m', 2),floor_width_p50_m=floor50 or 0., floor_width_p90_m=floor90,
-                reference_region_count=len(groups)))
+            row = dict(zone=zone, area_min_km2=lo,
+                       area_max_km2=None if np.isinf(hi) else hi,
+                       radius_m=radius/2, wall_slope_deg=slope)
+            if include_depth:
+                row['depth_p90_m'] = statistic('depth_m', 2)
+            row.update(floor_width_p50_m=floor50 or 0., floor_width_p90_m=floor90,
+                       reference_region_count=len(groups))
+            table.append(row)
     return table
 
 
@@ -68,6 +71,14 @@ def _terminal_ids(receiver, order):
 
 def widen_valleys(bed_m, land, receiver, order, area_m2, mean_q_m3_s,
                   mountain, plateau, spacing_m, table, *, mode, lake_mask=None, routing_bed_m=None):
+    return _widen_valleys(bed_m, land, receiver, order, area_m2, mean_q_m3_s,
+                         mountain, plateau, spacing_m, table, mode=mode,
+                         lake_mask=lake_mask, routing_bed_m=routing_bed_m)
+
+
+def _widen_valleys(bed_m, land, receiver, order, area_m2, mean_q_m3_s,
+                   mountain, plateau, spacing_m, table, *, mode, lake_mask=None,
+                   routing_bed_m=None, legacy_version=None):
     """A retreats walls; B adds reference upper-tail wide floors then walls.
 
     Q ranks select width within each measured area/zone stratum, avoiding an
@@ -76,7 +87,7 @@ def widen_valleys(bed_m, land, receiver, order, area_m2, mean_q_m3_s,
     """
     if mode not in ('wall-retreat', 'wide-floor-tail'):
         raise ValueError('Unknown valley candidate')
-    bed = np.asarray(bed_m)
+    bed = np.asarray(bed_m, np.float32) if legacy_version else np.asarray(bed_m)
     if bed.dtype not in (np.dtype('float32'),np.dtype('float64')):raise ValueError('Floating bed dtype required')
     lakes = np.zeros(bed.shape,bool) if lake_mask is None else np.asarray(lake_mask,bool)
     hydraulic = bed if routing_bed_m is None else np.asarray(routing_bed_m)
@@ -107,7 +118,8 @@ def widen_valleys(bed_m, land, receiver, order, area_m2, mean_q_m3_s,
     for row in table:
         zone = zones[row['zone']]
         depth_cap=row.get('depth_p90_m')
-        if depth_cap is None or not np.isfinite(depth_cap) or depth_cap<0:continue
+        if not legacy_version and (depth_cap is None or not np.isfinite(depth_cap) or depth_cap < 0):
+            continue
         lo = row['area_min_km2']*1e6
         hi = np.inf if row['area_max_km2'] is None else row['area_max_km2']*1e6
         seeds = channels & zone & (area >= lo) & (area < hi)
@@ -140,11 +152,14 @@ def widen_valleys(bed_m, land, receiver, order, area_m2, mean_q_m3_s,
             floor_rise = 20*np.minimum(distance/np.maximum(width, spacing_m/2), 1.)**2
             envelope = bed[near]+floor_rise+slope*np.maximum(distance-width, 0.)
         active = (distance <= radius[near]) & (basin == basin[near]) & zone & land & ~fixed
-        cap_floor64=bed[active].astype(np.float64)-depth_cap
-        cap_floor=cap_floor64.astype(bed.dtype)
-        rounded_below=cap_floor.astype(np.float64)<cap_floor64
-        cap_floor[rounded_below]=np.nextafter(cap_floor[rounded_below],np.full_like(cap_floor[rounded_below],np.inf))
-        proposal[active] = np.minimum(proposal[active], np.maximum(envelope[active],cap_floor))
+        cut = envelope[active]
+        if not legacy_version:
+            cap_floor64 = bed[active].astype(np.float64) - depth_cap
+            cap_floor = cap_floor64.astype(bed.dtype)
+            rounded_below = cap_floor.astype(np.float64) < cap_floor64
+            cap_floor[rounded_below] = np.nextafter(cap_floor[rounded_below], np.full_like(cap_floor[rounded_below], np.inf))
+            cut = np.maximum(cut, cap_floor)
+        proposal[active] = np.minimum(proposal[active], cut)
         corridor |= active
         groups.append(dict(**row, channel_cells=int(seeds.sum()), candidate_cells=int(active.sum())))
     allowed = corridor & ~fixed
@@ -155,7 +170,7 @@ def widen_valleys(bed_m, land, receiver, order, area_m2, mean_q_m3_s,
     output[lakes]=bed[lakes]
     final_hydraulic[lakes]=hydraulic[lakes]
     delta = bed-output
-    report = dict(version=VERSION, mode=mode,output_dtype=str(output.dtype),lake_unchanged=bool(np.array_equal(output[lakes],bed[lakes])), channel_cells=int(channels.sum()),
+    report = dict(version=legacy_version or VERSION, mode=mode,output_dtype=str(output.dtype),lake_unchanged=bool(np.array_equal(output[lakes],bed[lakes])), channel_cells=int(channels.sum()),
         corridor_cells=int(corridor.sum()), changed_cells=int((delta > 0).sum()),
         maximum_cut_m=float(delta.max(initial=0)), raised_cells=int((output > bed).sum()),
         channel_raised_cells=int(np.sum(channels & (output > bed))),
@@ -165,4 +180,6 @@ def widen_valleys(bed_m, land, receiver, order, area_m2, mean_q_m3_s,
         inherited_flat_edges=int(np.sum(initial_drop == 0)),
         new_flat_edges=int(np.sum((initial_drop > 0) &
             (final_hydraulic.ravel()[donors] == final_hydraulic.ravel()[receiver[donors]]))))
+    if legacy_version:
+        del report["output_dtype"], report["lake_unchanged"]
     return output, corridor, report

@@ -93,7 +93,9 @@ def partitioned_steady_moisture_budget(bed_m, east_faces_m_s, south_faces_m_s, s
                                        max_orographic_rate_s_inv=None, _factors=None):
     """Same inputs and result keys as ``steady_moisture_budget`` plus ``partition``.
 
-    ``exterior_water_kg_m2`` (scalar) feeds the *global* open sides only.
+    ``exterior_water_kg_m2`` (scalar) feeds the *global* open sides only. K4: a mapping
+    ``{side: edge-cell column}`` (exactly the open sides, full-domain lengths) is also accepted;
+    each tile then takes its own slice of a global side's column.
     ``periodic_x`` joins the west and east domain edges (they must then not be
     listed in ``open_faces``). ``tolerance`` bounds the largest change of any
     cell column in a sweep relative to the largest column. Raises RuntimeError
@@ -108,12 +110,19 @@ def partitioned_steady_moisture_budget(bed_m, east_faces_m_s, south_faces_m_s, s
     rows, columns = bed.shape
     if east.shape != (rows, columns + 1) or south.shape != (rows + 1, columns) or evaporation.shape != bed.shape:
         raise ValueError('Face and evaporation shapes must match the grid')
-    exterior = float(exterior_water_kg_m2)
-    if not math.isfinite(exterior) or exterior < 0:
-        raise ValueError('Finite nonnegative exterior water required')
+    exterior_columns = None
+    if isinstance(exterior_water_kg_m2, dict):
+        exterior_columns = dict(exterior_water_kg_m2)
+        exterior = 0.
+    else:
+        exterior = float(exterior_water_kg_m2)
+        if not math.isfinite(exterior) or exterior < 0:
+            raise ValueError('Finite nonnegative exterior water required')
     open_sides = frozenset(open_faces)
     if open_sides - set(STEADY_BUDGET_EDGES):
         raise ValueError('Unknown open boundary sides: %s' % sorted(open_sides - set(STEADY_BUDGET_EDGES)))
+    if exterior_columns is not None and set(exterior_columns) != open_sides:
+        raise ValueError('Per-cell exterior water must list exactly the open sides')
     if type(periodic_x) is not bool:
         raise ValueError('periodic_x must be a boolean')
     if periodic_x:
@@ -173,7 +182,11 @@ def partitioned_steady_moisture_budget(bed_m, east_faces_m_s, south_faces_m_s, s
             heights = {side: bed[neighbours[side]] for side in neighbours}
             own_edge = dict(west=bed[z0:z1, x0], east=bed[z0:z1, x1 - 1], north=bed[z0, x0:x1], south=bed[z1 - 1, x0:x1])
             for side in global_open:
-                supply[side] = np.full(lengths[side], exterior)
+                if exterior_columns is None:
+                    supply[side] = np.full(lengths[side], exterior)
+                else:
+                    segment = slice(z0, z1) if side in ('west', 'east') else slice(x0, x1)
+                    supply[side] = np.array(exterior_columns[side][segment], dtype=np.float64)
                 # A global exterior column carries no lift (historical boundary semantics):
                 # giving it the edge cell's own height makes the windward rise exactly zero.
                 heights[side] = own_edge[side]

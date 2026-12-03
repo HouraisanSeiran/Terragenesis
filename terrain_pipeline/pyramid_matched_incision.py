@@ -34,14 +34,17 @@ def residual_surface(target_low, baseline, land, weight, dx, fraction):
 def initial_surface(residual, uplift_rate, age, *, continental_bed_m=None,
                     thick_crust_weight=None, lowland_roughness=False,
                     roughness_land=None, roughness_mountains=None,
-                    roughness_fixed=None, spacing_m=960., world_seed=20260903):
+                    roughness_fixed=None, spacing_m=960., world_seed=20260903,
+                    lowland_roughness_mode="b2"):
     """Back-project the residual; optionally retain the P2 bed in thin crust.
 
     The optional weight is the existing smooth transition from unthickened
     to thickened crust (0 to 1). With no continental bed the legacy formula
     is unchanged. The caller supplies fixed boundary heights separately.
     ``lowland_roughness`` opts into the R25/R26 b2 initial perturbation;
-    all three reference masks are then required. It is disabled by default.
+    ``lowland_roughness_mode="t8"`` selects the R28 near-mountain weight
+    adopted as b3. All three reference masks are required. The option stays
+    disabled by default, with b2 as its default mode.
     """
     legacy = residual - uplift_rate * age
     if continental_bed_m is None:
@@ -61,7 +64,7 @@ def initial_surface(residual, uplift_rate, age, *, continental_bed_m=None,
             raise ValueError("Roughness masks must match the initial surface")
         from .pyramid_lowland_roughness import initial_roughness_m
         initial += initial_roughness_m(roughness_land, roughness_mountains, roughness_fixed,
-                                       spacing_m, world_seed)
+                                       spacing_m, world_seed, mode=lowland_roughness_mode)
     return initial
 
 

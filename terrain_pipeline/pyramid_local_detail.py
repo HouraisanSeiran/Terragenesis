@@ -116,24 +116,11 @@ def _downhill(bed,locked,links):
     return receiver
 
 
-@njit(cache=True)
 def _topological_order(receiver):
-    n=receiver.size
-    donors=np.zeros(n,np.int32)
-    for i in range(n):
-        if receiver[i]>=0:donors[receiver[i]]+=1
-    queue=np.empty(n,np.int64)
-    count=0
-    for i in range(n):
-        if donors[i]==0:queue[count]=i;count+=1
-    head=0
-    while head<count:
-        i=queue[head];head+=1
-        target=receiver[i]
-        if target>=0:
-            donors[target]-=1
-            if donors[target]==0:queue[count]=target;count+=1
-    return queue[:count][::-1].copy(),n-count
+    from .common_infra import receiver_first_order
+
+    order = receiver_first_order(receiver, cycle_message='local detail cycle', allow_partial=True)
+    return order, receiver.size - order.size
 
 
 def build_local_detail(upsampled, origin, pins, locked, links, *, parameters):

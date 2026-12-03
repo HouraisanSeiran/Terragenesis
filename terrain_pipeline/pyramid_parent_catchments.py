@@ -84,29 +84,11 @@ def _propose(receiver, order, rank, surface, expected, anchors, protected, local
     return proposed, reason
 
 
-@njit(cache=True)
 def _downstream_first(receiver):
-    """A fresh order for arbitrary mesh edges; a short order proves a cycle."""
-    donors = np.zeros(receiver.size, np.int32)
-    for target in receiver:
-        if target >= 0:
-            donors[target] += 1
-    queue = np.empty(receiver.size, np.int32)
-    length = 0
-    for node in range(receiver.size):
-        if donors[node] == 0:
-            queue[length] = node
-            length += 1
-    head = 0
-    while head < length:
-        target = receiver[queue[head]]
-        head += 1
-        if target >= 0:
-            donors[target] -= 1
-            if donors[target] == 0:
-                queue[length] = target
-                length += 1
-    return queue[:length][::-1].copy()
+    from .common_infra import receiver_first_order
+
+    order = receiver_first_order(receiver, cycle_message='parent catchment cycle', allow_partial=True)
+    return order.astype(np.int32)
 
 
 @njit(cache=True)

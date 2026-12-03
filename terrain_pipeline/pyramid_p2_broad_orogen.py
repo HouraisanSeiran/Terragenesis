@@ -69,7 +69,7 @@ def _smoothstep(value):
 
 
 def _bicubic_sample_warped(coarse_grid, first_xz_m, cell_m, origin, shape, dx, world_seed,
-                           *, warp_layers, clamp_min=None, clamp_max=None):
+                           *, warp_layers, clamp_min=None, clamp_max=None, warp_purpose=CRUST_WARP_PURPOSE):
     nz, nx = shape
     x_vec = origin[0] + np.arange(nx, dtype=np.float64) * dx
     out = np.empty(shape, dtype=np.float32)
@@ -83,8 +83,8 @@ def _bicubic_sample_warped(coarse_grid, first_xz_m, cell_m, origin, shape, dx, w
             xw = xx.copy()
             zw = zz.copy()
             for idx, (wl, amp) in enumerate(warp_layers):
-                xw += amp * value_noise(xx, zz, wl, world_seed, f"{CRUST_WARP_PURPOSE}-x-{idx}")
-                zw += amp * value_noise(xx, zz, wl, world_seed, f"{CRUST_WARP_PURPOSE}-z-{idx}")
+                xw += amp * value_noise(xx, zz, wl, world_seed, f"{warp_purpose}-x-{idx}")
+                zw += amp * value_noise(xx, zz, wl, world_seed, f"{warp_purpose}-z-{idx}")
         gx = (xw - first_xz_m[0]) / cell_m
         gz = (zw - first_xz_m[1]) / cell_m
         sampled = map_coordinates(src, (gz, gx), order=3, mode="nearest", prefilter=True)
@@ -570,7 +570,8 @@ def _summarize_group(records, key_fields):
     return out
 
 
-def build_region_broad(seed, origin, shape, dx, historical, *, basin_uplift_share=BASIN_UPLIFT_SHARE):
+def build_region_broad(seed, origin, shape, dx, historical, *, basin_uplift_share=BASIN_UPLIFT_SHARE,
+                       hotspot_outline_fractal=False):
     if not (0.10 <= basin_uplift_share <= 0.20):
         raise ValueError("Rule 9 requires intermontane basin uplift share in [0.10, 0.20]")
     end = tuple(o + (n - 1) * dx for o, n in zip(origin, shape[::-1]))
@@ -599,13 +600,17 @@ def build_region_broad(seed, origin, shape, dx, historical, *, basin_uplift_shar
         field.grid.mantle_uplift_m, field.first_xz_m, field.cell_m, origin, shape, dx, seed,
         warp_layers=None, clamp_min=0.0,
     ) * land
+    hotspot_warp = None
+    if hotspot_outline_fractal:
+        from .plateau_outline import HOTSPOT_WARP
+        hotspot_warp = HOTSPOT_WARP
     hotspot_m = _bicubic_sample_warped(
         field.grid.hotspot_uplift_m, field.first_xz_m, field.cell_m, origin, shape, dx, seed,
-        warp_layers=None, clamp_min=0.0,
+        warp_layers=hotspot_warp, warp_purpose="r34-hotspot-outline", clamp_min=0.0,
     ) * land
     hard_cap = _bicubic_sample_warped(
         field.grid.hard_cap, field.first_xz_m, field.cell_m, origin, shape, dx, seed,
-        warp_layers=None, clamp_min=0.0, clamp_max=1.0,
+        warp_layers=hotspot_warp, warp_purpose="r34-hotspot-outline", clamp_min=0.0, clamp_max=1.0,
     ) * land
 
     sinuosity = measure_boundary_sinuosity(thickness_km, land, dx)

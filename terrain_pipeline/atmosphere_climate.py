@@ -128,14 +128,19 @@ def _boundary(boundary, shape):
     return result, masks, boundary
 
 
-def daily_mean_insolation_w_m2(latitude_deg):
-    """Month-midpoint daily TOA insolation, declared Earth-style noleap year."""
-    centers = np.cumsum(MONTH_DAYS) - MONTH_DAYS / 2.0
-    declination = np.deg2rad(23.44) * np.sin(2.0 * np.pi * (centers - 80.0) / 365.0)
+def daily_mean_insolation_w_m2(latitude_deg, *, solar_constant_w_m2=1361.0, obliquity_deg=23.44, year_days=365.0):
+    """Month-midpoint daily TOA insolation; Earth-style noleap year unless the planet parameters say otherwise.
+
+    Game scenario (circular orbit, no eccentricity, not observed). ``year_days`` rescales the month table
+    (exactly the 365-day table at 365) and the equinox day 80 with it; the defaults reproduce the
+    historical values bit for bit."""
+    month_days = MONTH_DAYS if year_days == 365.0 else MONTH_DAYS * (year_days / 365.0)
+    centers = np.cumsum(month_days) - month_days / 2.0
+    declination = np.deg2rad(obliquity_deg) * np.sin(2.0 * np.pi * (centers - 80.0 * (year_days / 365.0)) / year_days)
     latitude = np.deg2rad(np.asarray(latitude_deg, dtype=np.float64))[None, ...]
     declination = declination.reshape((12,) + (1,) * (latitude.ndim - 1))
     hour_angle = np.arccos(np.clip(-np.tan(latitude) * np.tan(declination), -1.0, 1.0))
-    insolation = 1361.0 / np.pi * (hour_angle * np.sin(latitude) * np.sin(declination) + np.cos(latitude) * np.cos(declination) * np.sin(hour_angle))
+    insolation = solar_constant_w_m2 / np.pi * (hour_angle * np.sin(latitude) * np.sin(declination) + np.cos(latitude) * np.cos(declination) * np.sin(hour_angle))
     return np.maximum(insolation, 0.0)
 
 
@@ -672,6 +677,22 @@ MONTH_WORKER_BYTES_PER_CELL = 512
 MONTH_WORKER_BASE_BYTES = 200 * 2 ** 20
 
 
+def _exterior_edge_columns_by_month(columns, shape, open_sides):
+    """K4: per-month {side: edge-cell column} for the open sides of a [12,z,x] exterior field.
+
+    Returns (list of 12 mappings, (minimum, maximum) of the field). Each column must be finite
+    and nonnegative; the solver reads only the edge cells, so interior values are never used.
+    """
+    field = np.asarray(columns, dtype=np.float64)
+    if field.shape != (12,) + tuple(shape):
+        raise ValueError("exterior_water_kg_m2 array must have shape (12, z, x)")
+    if not np.isfinite(field).all() or np.any(field < 0.0):
+        raise ValueError("finite nonnegative exterior water column array required")
+    edges = dict(west=field[:, :, 0], east=field[:, :, -1], north=field[:, 0, :], south=field[:, -1, :])
+    months = [{side: edges[side][month] for side in sorted(open_sides)} for month in range(12)]
+    return months, (float(np.min(field)), float(np.max(field)))
+
+
 def _diagnostic_month(task):
     """One calendar month: steady budget, plus the optional land-recycling fixed point.
 
@@ -681,7 +702,7 @@ def _diagnostic_month(task):
     from terrain_pipeline.atmosphere_moisture_partition import (
         MONTH_FACTOR_CACHE_BYTES, _TileFactors, partitioned_steady_moisture_budget)
     month, ocean = task["month"], task["ocean"]
-    duration = float(MONTH_DAYS[month] * 86400.0)
+    duration = float(task["month_days"][month] * 86400.0)
     wind_x, wind_z = task["wind_x"], task["wind_z"]
     speed = np.hypot(wind_x, wind_z)
     evaporation_speed = speed if task["evaporation_speed"] is None else task["evaporation_speed"]
@@ -694,7 +715,16 @@ def _diagnostic_month(task):
     faces_x, faces_z = _faces(wind_x, wind_z, task["open_masks"])
     bed = task["bed"]
     lift_bed = np.maximum(bed, 0.0) if task["terrain_lift_enabled"] else np.zeros_like(bed)
-    factors = _TileFactors(MONTH_FACTOR_CACHE_BYTES) if task["partitioned"] else None
+    partition_options = dict(task["partition_options"])
+    solver_kind = partition_options.pop("solver", "tiles")
+    factors = sweep = None
+    if task["partitioned"] and solver_kind == "sweep":
+        # Whole-domain ordered Gauss-Seidel; one solver per month warm-starts the recycling solves.
+        from terrain_pipeline.atmosphere_moisture_sweep import SweepSolver, sweep_steady_moisture_budget
+        sweep = SweepSolver(*task["bed"].shape, partition_options.get("tolerance", 1e-10),
+                            partition_options.get("max_sweeps", 500))
+    elif task["partitioned"]:
+        factors = _TileFactors(MONTH_FACTOR_CACHE_BYTES)
 
     def solve(rate):
         if not task["partitioned"]:
@@ -702,11 +732,17 @@ def _diagnostic_month(task):
                                           rate, task["exterior_water"], task["rain_rate"],
                                           lift_scale_m=task["lift_scale"], open_faces=task["open_sides"],
                                           max_orographic_rate_s_inv=task["max_oro_rate"])
+        if sweep is not None:
+            return sweep_steady_moisture_budget(
+                lift_bed, faces_x, faces_z, task["spacing"], rate, task["exterior_water"], task["rain_rate"],
+                lift_scale_m=task["lift_scale"], open_faces=task["open_sides"], periodic_x=task["periodic_x"],
+                row_width_factor=task["row_width_factor"], face_width_factor=task["face_width_factor"],
+                max_orographic_rate_s_inv=task["max_oro_rate"], _solver=sweep, **partition_options)
         return partitioned_steady_moisture_budget(
             lift_bed, faces_x, faces_z, task["spacing"], rate, task["exterior_water"], task["rain_rate"],
             lift_scale_m=task["lift_scale"], open_faces=task["open_sides"], periodic_x=task["periodic_x"],
             row_width_factor=task["row_width_factor"], face_width_factor=task["face_width_factor"],
-            max_orographic_rate_s_inv=task["max_oro_rate"], _factors=factors, **task["partition_options"])
+            max_orographic_rate_s_inv=task["max_oro_rate"], _factors=factors, **partition_options)
 
     if task["partitioned"] and task["periodic_x"]:
         # One shared wrap face between the last and the first column.
@@ -752,7 +788,8 @@ def _run_diagnostic_months(tasks, shape):
     if cells >= PARALLEL_MIN_MONTH_CELLS:
         from terrain_pipeline.atmosphere_moisture_partition import MONTH_FACTOR_CACHE_BYTES
         from terrain_pipeline.parallel_workers import recommended_workers
-        factor_bytes = MONTH_FACTOR_CACHE_BYTES if tasks[0]["partitioned"] else 0
+        factor_bytes = (MONTH_FACTOR_CACHE_BYTES if tasks[0]["partitioned"]
+                        and tasks[0]["partition_options"].get("solver", "tiles") == "tiles" else 0)
         workers = recommended_workers(len(tasks),
             per_worker_bytes=MONTH_WORKER_BYTES_PER_CELL * cells + MONTH_WORKER_BASE_BYTES + factor_bytes)
     if workers <= 1:
@@ -774,7 +811,7 @@ def solve_diagnostic_monthly_rain(
         max_orographic_rate_s_inv=None, land_recycling_fraction=0.0,
         land_recycling_tolerance=DEFAULT_LAND_RECYCLING_TOLERANCE,
         max_land_recycling_iterations=DEFAULT_MAX_LAND_RECYCLING_ITERATIONS,
-        evaporation_gustiness_m_s=0.0, monthly_evaporation_wind_speed_m_s=None):
+        evaporation_gustiness_m_s=0.0, monthly_evaporation_wind_speed_m_s=None, month_days=None):
     """Twelve independent monthly steady moisture solves on one coarse grid.
 
     Each calendar month is one two-dimensional steady budget via the issue-01
@@ -799,7 +836,10 @@ def solve_diagnostic_monthly_rain(
       ``evaporation_provenance`` must state where those depths come from. These
       are scenario forcings: a land depth is **not** read from a finite
       soil-water inventory and is not claimed to be one.
-    - ``exterior_water_kg_m2`` (scalar): water column used on open boundary sides.
+    - ``exterior_water_kg_m2`` (scalar, or array [12,z,x]): water column used on open boundary
+      sides. The array form (K4 pressure-belt exterior) is read only on the edge cells of each open
+      side (west [:,0], east [:,-1], north [0,:], south [-1,:]) and kept per month; a scalar keeps the
+      historical single column.
     - ``open_faces``: subset of ``EDGES``; unlisted sides are no-flow.
     - ``background_rain_rate_s_inv``: strictly positive linear sink (1/s).
     - ``lift_scale_m``: effective condensation scale height (m) of the kernel.
@@ -828,6 +868,8 @@ def solve_diagnostic_monthly_rain(
       max(|u|, u_min). Default 0: results and metadata unchanged.
     - ``monthly_evaporation_wind_speed_m_s`` (optional): nonnegative speed
       for bulk evaporation and the land recycling cap, independent of transport.
+    - ``month_days`` (optional, game track planet year): twelve positive month lengths in days. Default
+      ``None`` is the 365-day table and keeps results and metadata exactly as before.
 
     Returns ``{"arrays": ..., "budgets": ..., "metadata": ...}``.
 
@@ -855,8 +897,12 @@ def solve_diagnostic_monthly_rain(
     if not np.isfinite(bed).all():
         raise ValueError("finite bed [z,x] required; nodata cells are not supported")
     shape = bed.shape
+    days_table = MONTH_DAYS if month_days is None else np.asarray(month_days, dtype=np.float64)
+    if days_table.shape != (12,) or not np.isfinite(days_table).all() or np.any(days_table <= 0.0):
+        raise ValueError("month_days must be twelve finite positive month lengths")
     spacing = float(spacing_m)
-    exterior_water = float(exterior_water_kg_m2)
+    exterior_is_columns = np.ndim(exterior_water_kg_m2) > 0
+    exterior_water = 0.0 if exterior_is_columns else float(exterior_water_kg_m2)
     rain_rate = float(background_rain_rate_s_inv)
     lift_scale = float(lift_scale_m)
     max_oro_rate = None if max_orographic_rate_s_inv is None else float(max_orographic_rate_s_inv)
@@ -866,7 +912,7 @@ def solve_diagnostic_monthly_rain(
         raise ValueError("finite spacing, exterior water, background rain rate and lift scale required")
     if spacing <= 0.0 or rain_rate <= 0.0 or lift_scale <= 0.0:
         raise ValueError("positive spacing, background rain rate and lift scale required")
-    if exterior_water < 0.0:
+    if not exterior_is_columns and exterior_water < 0.0:
         raise ValueError("nonnegative exterior water column required")
     recycling = float(land_recycling_fraction)
     gustiness = float(evaporation_gustiness_m_s)
@@ -886,6 +932,10 @@ def solve_diagnostic_monthly_rain(
     unknown = open_sides.difference(EDGES)
     if unknown:
         raise ValueError("unknown open boundary sides: " + str(sorted(unknown)))
+    exterior_months = None
+    exterior_range = None
+    if exterior_is_columns:
+        exterior_months, exterior_range = _exterior_edge_columns_by_month(exterior_water_kg_m2, shape, open_sides)
     if type(periodic_x) is not bool:
         raise ValueError("periodic_x must be an explicit boolean")
     if periodic_x and open_sides & {"west", "east"}:
@@ -894,8 +944,11 @@ def solve_diagnostic_monthly_rain(
                    or row_width_factor is not None or face_width_factor is not None)
     partition_options = {}
     if partition is not None:
-        if not isinstance(partition, Mapping) or set(partition) - {"max_tile_cells", "tolerance", "max_sweeps"}:
-            raise ValueError("partition accepts only max_tile_cells, tolerance and max_sweeps")
+        if (not isinstance(partition, Mapping)
+                or set(partition) - {"max_tile_cells", "tolerance", "max_sweeps", "solver"}):
+            raise ValueError("partition accepts only max_tile_cells, tolerance, max_sweeps and solver")
+        if partition.get("solver", "tiles") not in ("tiles", "sweep"):
+            raise ValueError("partition solver must be 'tiles' or 'sweep'")
         partition_options = dict(partition)
     partition_months = []
     temperature = _diagnostic_monthly_field(monthly_temperature_c, shape, "monthly_temperature_c")
@@ -965,22 +1018,25 @@ def solve_diagnostic_monthly_rain(
                   open_sides=tuple(sorted(open_sides)), max_oro_rate=max_oro_rate,
                   row_width_factor=row_width_factor, face_width_factor=face_width_factor,
                   partition_options=partition_options, recycling=recycling,
-                  recycling_tolerance=recycling_tolerance, recycling_limit=recycling_limit, gustiness=gustiness)
+                  recycling_tolerance=recycling_tolerance, recycling_limit=recycling_limit, gustiness=gustiness,
+                  month_days=days_table)
     tasks = [dict(shared, month=month, temperature=temperature[month], wind_x=wind_x[month],
                   wind_z=wind_z[month],
+                  **({} if exterior_months is None else dict(exterior_water=exterior_months[month])),
                   evaporation_speed=evaporation_speed[month] if evaporation_speed is not None else None,
                   supplied_evaporation_mm=evaporation_mm[month] if supplied_evaporation else None)
              for month in range(12)]
     for month, result in enumerate(_run_diagnostic_months(tasks, shape)):
         budget, month_evaporation_mm, faces_x, faces_z, speed, recycling_record = result
-        duration = float(MONTH_DAYS[month] * 86400.0)
+        duration = float(days_table[month] * 86400.0)
         if recycling_record is not None:
             recycling_months.append(recycling_record)
         if partitioned:
             record = budget["partition"]
             partition_months.append({key: record[key] for key in (
                 "tiles", "sweeps", "internal_exchange_in_kg_s", "internal_exchange_out_kg_s",
-                "internal_exchange_imbalance_kg_s")} | {"final_relative_change": record["relative_change_history"][-1]})
+                "internal_exchange_imbalance_kg_s")} | {"final_relative_change": record["relative_change_history"][-1]}
+                | ({"relative_residual": record["relative_residual"]} if "relative_residual" in record else {}))
         arrays["monthly_temperature_c"][month] = temperature[month]
         arrays["monthly_wind_x_m_s"][month] = wind_x[month]
         arrays["monthly_wind_z_m_s"][month] = wind_z[month]
@@ -1030,10 +1086,10 @@ def solve_diagnostic_monthly_rain(
         "algorithm": ("twelve independent two-dimensional steady moisture budgets, one per "
                       "calendar month; no time stepping and no joint convergence"),
         "kernel_identity": STEADY_BUDGET_VERSION,
-        "calendar": "noleap365",
+        "calendar": "noleap365" if month_days is None else "caller-supplied-month-days",
         "month_axis": list(range(1, 13)),
-        "month_days": [float(value) for value in MONTH_DAYS],
-        "month_seconds": [float(MONTH_DAYS[month] * 86400.0) for month in range(12)],
+        "month_days": [float(value) for value in days_table],
+        "month_seconds": [float(days_table[month] * 86400.0) for month in range(12)],
         "depth_to_mass": ("1 mm of water = 1 kg/m2; monthly depth = rate_kg_m2_s * "
                           "that month's seconds, never an annual-mean wind rescaled to a month"),
         "vector_convention": "X east / Z south, flow-to faces, m/s",
@@ -1087,6 +1143,13 @@ def solve_diagnostic_monthly_rain(
     }
     if max_oro_rate is not None:
         metadata["max_orographic_rate_s_inv"] = max_oro_rate
+    if exterior_months is not None:
+        metadata["exterior_water_kg_m2"] = "monthly edge-cell columns from a caller-supplied [12,z,x] array"
+        metadata["exterior_water_range_kg_m2"] = [exterior_range[0], exterior_range[1]]
+        metadata["limitations"] = [
+            "open sides take monthly edge-cell columns from the caller-supplied array; the scalar column is not used"
+            if text.startswith("closed domain by default; open sides use one scalar") else text
+            for text in metadata["limitations"]]
     if partitioned:
         metadata["partition"] = {
             "version": PARTITION_VERSION, "periodic_x": periodic_x,
@@ -1098,4 +1161,11 @@ def solve_diagnostic_monthly_rain(
                                    if not item.startswith("one rectangular domain per call")] + [
             "partitioned: tiles converge to the whole-domain solution within the stated tolerance; "
             "periodic x wraps one row of faces; the row metric scales east-west lengths by cos(latitude)"]
+        if partition_options.get("solver") == "sweep":
+            from terrain_pipeline.atmosphere_moisture_sweep import SWEEP_VERSION
+            metadata["partition"].update(
+                version=SWEEP_VERSION,
+                method=("whole-domain operator (periodic x and row metric included) solved by Gauss-Seidel "
+                        "cycles of four ordered sweeps until the largest relative column change is within "
+                        "tolerance; same unique steady state, no tiles"))
     return {"arrays": arrays, "budgets": budgets, "ledgers": ledgers, "metadata": metadata}

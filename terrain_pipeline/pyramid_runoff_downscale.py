@@ -1,4 +1,9 @@
-"""Conservative monthly runoff redistribution using Smith–Barstad precipitation."""
+"""Conservative monthly runoff redistribution using Smith–Barstad precipitation.
+
+K5: ``orographic_precipitation_correction`` is the single orographic correction of monthly precipitation
+(game scenario, not observationally calibrated). Every consumer that needs an orographically refined
+precipitation field (P5 runoff weights, the weather adapter's monthly P) calls it instead of carrying its own.
+"""
 from dataclasses import dataclass
 from math import isfinite, pi
 from operator import index
@@ -82,9 +87,65 @@ def orographic_anomaly_mm_h(height_m, spacing_m, *, wind_u_m_s, wind_v_m_s,
     return anomaly[halo:-halo, halo:-halo].copy() if halo else anomaly
 
 
+# The one precipitation parameter set (K5). Smith and Barstad (2004) leave these scenario constants to the
+# application; the values are the ones the 960 m regional replay already used (mid-latitude moist layer,
+# 240 s cloud-water conversion, 420 s hydrometeor fall-out), not fitted to observations.
+PRECIPITATION_PARAMETERS = SmithBarstadParameters(0.003, 2000.0, 0.006, 240.0, 420.0)
+PRECIPITATION_HALO_CELLS = 24
+PRECIPITATION_FLOOR_FRACTION = 0.01
+
+
+def parent_sample_groups(shape, spacing_m, origin_xz_m, parent_origin_xz_m, parent_spacing_m):
+    """Flat group index of the nearest parent sample for every cell of a (z, x) grid, plus the group count."""
+    z = np.floor((origin_xz_m[1] + np.arange(shape[0]) * spacing_m - parent_origin_xz_m[1]) / parent_spacing_m + 0.5).astype(int)
+    x = np.floor((origin_xz_m[0] + np.arange(shape[1]) * spacing_m - parent_origin_xz_m[0]) / parent_spacing_m + 0.5).astype(int)
+    groups = ((z - z.min())[:, None] * (x.max() - x.min() + 1) + (x - x.min())[None, :]).ravel()
+    return groups, int((z.max() - z.min() + 1) * (x.max() - x.min() + 1))
+
+
+def orographic_precipitation_correction(bed_m, precipitation_mm, land, spacing_m, groups, *, wind_u_m_s, wind_v_m_s,
+                                        month_hours, parameters=PRECIPITATION_PARAMETERS,
+                                        halo_cells=PRECIPITATION_HALO_CELLS, floor_fraction=PRECIPITATION_FLOOR_FRACTION):
+    """The single orographic correction of one month of precipitation [mm] on a fine grid.
+
+    Weight = max(P + SB anomaly x month hours, floor x P) on land (Smith and Barstad 2004, the anomaly from
+    ``orographic_anomaly_mm_h`` with a reflected halo), then rescaled inside every parent sample group so each
+    group keeps its own land precipitation sum. The background is the cell's own parent P, so the correction is
+    local: it moves water only within a parent group and never between distant ranges. Wind is the monthly
+    domain land mean, not a spatial wind field. Game scenario, not observationally calibrated.
+    ``groups`` is the flat group index per cell (see ``parent_sample_groups``); ocean cells return 0.
+    """
+    bed = np.asarray(bed_m, dtype=np.float64)
+    p = np.asarray(precipitation_mm, dtype=np.float64)
+    land = np.asarray(land)
+    if p.shape != bed.shape or land.shape != bed.shape or land.dtype.kind != "b" or np.any(p < 0.0) or not np.isfinite(p).all():
+        raise ValueError("Finite nonnegative precipitation and an explicit boolean land mask on the terrain grid are required")
+    groups = np.asarray(groups)
+    if groups.size != bed.size:
+        raise ValueError("One parent group index per cell is required")
+    if not isfinite(month_hours) or month_hours <= 0.0 or not isfinite(floor_fraction) or not 0.0 <= floor_fraction <= 1.0:
+        raise ValueError("Positive month length and a floor fraction in [0, 1] are required")
+    anomaly = orographic_anomaly_mm_h(bed, spacing_m, wind_u_m_s=float(wind_u_m_s), wind_v_m_s=float(wind_v_m_s),
+                                      parameters=parameters, boundary="reflect", halo_cells=halo_cells)
+    weight = np.maximum(p + anomaly * month_hours, p * floor_fraction)
+    weight[~land] = 0.0
+    wanted = np.bincount(groups, weights=np.where(land, p, 0).ravel())
+    support = np.bincount(groups, weights=weight.ravel(), minlength=wanted.size)
+    if np.any((wanted > 0) & (support <= 0)):
+        raise ValueError("Positive parent group precipitation lacks support")
+    scale = np.divide(wanted, support, out=np.zeros_like(wanted), where=support > 0)
+    result = weight * scale[groups].reshape(bed.shape)
+    after = np.bincount(groups, weights=result.ravel(), minlength=wanted.size)
+    return result, dict(wind_x_m_s=float(wind_u_m_s), wind_z_m_s=float(wind_v_m_s),
+                        maximum_group_residual_mm=float(np.max(abs(after - wanted))), total_precip_mm=float(wanted.sum()),
+                        method="SB FFT, nearest parent sample group conservation; clipped groups explicit",
+                        halo_cells=int(halo_cells), floor_fraction=float(floor_fraction))
+
+
 def downscale_month(parent_volume_m3, parent, height_m, child, land_mask, *,
                     wind_u_m_s, wind_v_m_s, background_mm_h, parameters,
-                    boundary="periodic", halo_cells=0, minimum_background_fraction=0.):
+                    boundary="periodic", halo_cells=0, minimum_background_fraction=0.,
+                    precipitation_weight_mm=None):
     """Return one fine-grid month in m³ per cell; parent inputs use the same units.
 
     Both windows must cover the same physical rectangle of complete cells.
@@ -97,6 +158,10 @@ def downscale_month(parent_volume_m3, parent, height_m, child, land_mask, *,
     runoff from storage even when the linear precipitation anomaly makes all
     of a cell's simulated month dry. This does not create water volume.
     Zero parent totals and fine water cells contribute no runoff.
+    ``precipitation_weight_mm`` (K5, default None): the child-grid precipitation from the single correction
+    ``orographic_precipitation_correction``; it replaces the anomaly-plus-background weight, so the runoff follows
+    the same precipitation field every other consumer reads, and the wind/background/parameter arguments are
+    then unused.
     """
     volume = np.asarray(parent_volume_m3, dtype=np.float64)
     height = np.asarray(height_m)
@@ -113,12 +178,17 @@ def downscale_month(parent_volume_m3, parent, height_m, child, land_mask, *,
     if not isfinite(minimum_background_fraction) or not 0. <= minimum_background_fraction <= 1.:
         raise ValueError("A background weight fraction must be in [0, 1]")
 
-    weight = orographic_anomaly_mm_h(
-        height, child.spacing_m, wind_u_m_s=wind_u_m_s, wind_v_m_s=wind_v_m_s,
-        parameters=parameters, boundary=boundary, halo_cells=halo_cells,
-    )
-    weight += background_mm_h
-    np.maximum(weight, background_mm_h * minimum_background_fraction, out=weight)
+    if precipitation_weight_mm is None:
+        weight = orographic_anomaly_mm_h(
+            height, child.spacing_m, wind_u_m_s=wind_u_m_s, wind_v_m_s=wind_v_m_s,
+            parameters=parameters, boundary=boundary, halo_cells=halo_cells,
+        )
+        weight += background_mm_h
+        np.maximum(weight, background_mm_h * minimum_background_fraction, out=weight)
+    else:
+        weight = np.array(precipitation_weight_mm, dtype=np.float64)
+        if weight.shape != child.shape or not np.isfinite(weight).all() or np.any(weight < 0.0):
+            raise ValueError("Precipitation weights must be finite, nonnegative and match the child window")
     weight[~land] = 0.0
     x = _axis_overlap(child.col_start, child.col_stop, child.spacing_m,
                       parent.col_start, parent.col_stop, parent.spacing_m)

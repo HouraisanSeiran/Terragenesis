@@ -32,9 +32,19 @@ PARTITION_DEFAULTS = dict(tolerance=1e-10, max_sweeps=500)   # max_tile_macro_ce
 GAME_LAND_RECYCLING_FRACTION = 0.75
 GAME_EVAPORATION_GUSTINESS_M_S = 8.
 GAME_BACKGROUND_RAIN_RATE_S_INV = 5.e-7
+# 2026-12-02 game track: the sweep moisture solver makes a planet year take ~1 min, so the
+# land-recycling fixed point and the linear solve are converged tightly instead of loosely.
+GAME_LAND_RECYCLING_TOLERANCE = 1.e-6
+GAME_SWEEP_TOLERANCE = 1.e-12
+# K4 exterior water of the open faces. 'constant' keeps the single exterior_water_kg_m2 column.
+# 'pressure-belts' uses RH * qsat(T_month, edge cell) * exterior_column_scale_kg_m2 per edge cell.
+# Scale 2760 kg/m2 = 1.2 kg/m3 (near-surface air density) x 2300 m (water-vapour scale height).
+EXTERIOR_WATER_MODES = ('constant', 'pressure-belts')
+EXTERIOR_COLUMN_SCALE_KG_M2 = 1.2 * 2300.
 DIAGNOSTIC_DEFAULTS = dict(exterior_water_kg_m2=0., open_faces=[],
     background_rain_rate_s_inv=1.e-5, lift_scale_m=800., temperature_offset_c=0.,
-    land_season_amplitude_c=8., lapse_rate_c_per_m=.0065, wind_season_amplitude_m_s=1.5)
+    land_season_amplitude_c=8., lapse_rate_c_per_m=.0065, wind_season_amplitude_m_s=1.5,
+    exterior_water_mode='constant', exterior_column_scale_kg_m2=EXTERIOR_COLUMN_SCALE_KG_M2)
 SCHEMA = 'terragenesis-regional-climate-v1'
 REFERENCE_FILE = Path(__file__).with_name('world_climate_reference.json')
 MONTH_DAYS = np.array([31,28,31,30,31,30,31,31,30,31,30,31])
@@ -89,6 +99,7 @@ def game_configuration(config=None):
                    max_orographic_rate_s_inv=4.e-6,
                    season_latitude_weighting='sine-latitude',
                    land_recycling_fraction=GAME_LAND_RECYCLING_FRACTION,
+                   land_recycling_tolerance=GAME_LAND_RECYCLING_TOLERANCE,
                    evaporation_gustiness_m_s=GAME_EVAPORATION_GUSTINESS_M_S))
     if (config or {}).get('geometry') == 'planet':
         cfg['diagnostic'].update(seasonal_wind_belt_shift_deg=8.,
@@ -103,12 +114,19 @@ def game_configuration(config=None):
     if cfg.get('geometry') == 'planet':
         cfg['diagnostic']['open_faces'] = [face for face in cfg['diagnostic']['open_faces']
                                           if face not in ('west', 'east')]
+    if 'geometry' in cfg or 'partition' in cfg:
+        # Partitioned game climates use the whole-domain sweep solver unless the caller names one.
+        partition = dict(cfg.get('partition') or {})
+        partition.setdefault('solver', 'sweep')
+        if partition['solver'] == 'sweep':
+            partition.setdefault('tolerance', GAME_SWEEP_TOLERANCE)
+        cfg['partition'] = partition
     return cfg
 
 
 def _config(config):
     cfg = deepcopy(DEFAULTS)
-    unknown = set(config or {}) - set(cfg) - {'atmosphere_backend', 'layered_atmosphere', 'diagnostic', 'snow_ice', 'ocean_spacing_m', 'atmosphere_spacing_m', 'geometry', 'partition'}
+    unknown = set(config or {}) - set(cfg) - {'atmosphere_backend', 'layered_atmosphere', 'diagnostic', 'snow_ice', 'ocean_spacing_m', 'atmosphere_spacing_m', 'geometry', 'partition', 'planet', 'latitude_field'}
     if unknown:
         raise ValueError('Unknown regional climate configuration: '+str(sorted(unknown)))
     cfg.update(deepcopy(config or {}))
@@ -129,11 +147,17 @@ def _config(config):
         if backend != 'game-diagnostic' or not isinstance(cfg['snow_ice'], dict):
             raise ValueError('snow_ice dict requires game-diagnostic backend')
         snow = dict(enabled=False, parameters={}, initial_snow_swe_mm=0., initial_ice_swe_mm=0.)
-        if set(cfg['snow_ice']) - set(snow):
+        if set(cfg['snow_ice']) - set(snow) - {'frozen_melt'}:
             raise ValueError('Unknown snow_ice configuration')
         snow.update(deepcopy(cfg['snow_ice']))
         if type(snow['enabled']) is not bool or not isinstance(snow['parameters'], dict):
             raise ValueError('snow_ice requires boolean enabled and parameter dict')
+        # K7: optional meltwater for frozen land; an all-off block is dropped so identities stay unchanged.
+        if 'frozen_melt' in snow:
+            from terrain_pipeline.climate_snow_melt import validated_options as frozen_melt_options
+            frozen_melt = frozen_melt_options(snow.pop('frozen_melt'))
+            if frozen_melt is not None:
+                snow['frozen_melt'] = frozen_melt
         for key in ('initial_snow_swe_mm','initial_ice_swe_mm'):
             if not np.isscalar(snow[key]) or not np.isfinite(snow[key]) or snow[key] < 0:
                 raise ValueError('Finite nonnegative scalar snow/ice initial stock required')
@@ -148,10 +172,29 @@ def _config(config):
             raise ValueError('game-diagnostic does not consume column/layered/ocean solver parameters')
         options = deepcopy(DIAGNOSTIC_DEFAULTS)
         if set(cfg.get('diagnostic', {})) - set(options) - {'season_latitude_weighting', 'max_orographic_rate_s_inv',
-                                                             'land_recycling_fraction', 'growing_season_biomes',
+                                                             'land_recycling_fraction', 'land_recycling_tolerance',
+                                                             'growing_season_biomes', 'pet_method', 'pet_parameters',
                                                              'orographic_smoothing_m'} - set(GAME_WIND_OPTIONS):
             raise ValueError('Unknown diagnostic configuration')
         options.update(cfg.get('diagnostic', {}))
+        # K4: both keys leave the options here and re-enter only in 'pressure-belts' mode, so the
+        # default 'constant' configuration (and its identity) is exactly the historical one.
+        exterior_mode = options.pop('exterior_water_mode')
+        exterior_scale = options.pop('exterior_column_scale_kg_m2')
+        if exterior_mode not in EXTERIOR_WATER_MODES:
+            raise ValueError('exterior_water_mode must be one of '+str(EXTERIOR_WATER_MODES))
+        if not np.isscalar(exterior_scale) or not np.isfinite(exterior_scale) or float(exterior_scale) <= 0.:
+            raise ValueError('exterior_column_scale_kg_m2 must be a finite positive scalar')
+        # K6: one evaporation scheme. Absent or 'thornthwaite' keeps the historical config and identity.
+        from terrain_pipeline.climate_evaporation import METHODS as PET_METHODS, METHOD_THORNTHWAITE, parameters as pet_parameters
+        pet_method = options.pop('pet_method', METHOD_THORNTHWAITE)
+        pet_overrides = options.pop('pet_parameters', None)
+        if pet_method not in PET_METHODS:
+            raise ValueError('pet_method must be one of '+str(PET_METHODS))
+        if pet_overrides is not None and pet_method == METHOD_THORNTHWAITE:
+            raise ValueError('pet_parameters require a non-default pet_method')
+        if pet_overrides is not None:
+            pet_parameters(pet_overrides)
         season_weighting = options.pop('season_latitude_weighting', 'legacy-sign')
         if season_weighting not in ('legacy-sign', 'sine-latitude'):
             raise ValueError('season_latitude_weighting must be legacy-sign or sine-latitude')
@@ -160,6 +203,11 @@ def _config(config):
         if type(growing_season) is not bool:
             raise ValueError('growing_season_biomes must be a boolean')
         recycling = options.pop('land_recycling_fraction', None)
+        recycling_tolerance = options.pop('land_recycling_tolerance', None)
+        if recycling_tolerance is not None:
+            if not np.isscalar(recycling_tolerance) or not np.isfinite(recycling_tolerance) or float(recycling_tolerance) <= 0.:
+                raise ValueError('land_recycling_tolerance must be a finite positive scalar')
+            options['land_recycling_tolerance'] = float(recycling_tolerance)
         if recycling is not None:
             from terrain_pipeline.atmosphere_climate import MAX_LAND_RECYCLING_FRACTION
             if not np.isscalar(recycling) or not np.isfinite(recycling) or not 0. <= float(recycling) < MAX_LAND_RECYCLING_FRACTION:
@@ -192,8 +240,15 @@ def _config(config):
             raise ValueError('Invalid diagnostic water/lift/lapse parameters')
         if not isinstance(options['open_faces'], (list, tuple)) or set(options['open_faces']) - {'west','east','north','south'}:
             raise ValueError('Invalid diagnostic open faces')
+        if exterior_mode == 'pressure-belts':
+            options['exterior_water_mode'] = exterior_mode
+            options['exterior_column_scale_kg_m2'] = float(exterior_scale)
         if growing_season:
             options['growing_season_biomes'] = True
+        if pet_method != METHOD_THORNTHWAITE:
+            options['pet_method'] = pet_method
+            if pet_overrides:
+                options['pet_parameters'] = dict(sorted(deepcopy(pet_overrides).items()))
         cfg['diagnostic'] = options
     elif backend == 'column':
         if cfg.get('layered_atmosphere'):
@@ -221,8 +276,33 @@ def _config(config):
         raise ValueError('Relative humidity must be 0..1')
     if len(cfg['center_xz_m']) != 2 or not np.isfinite(cfg['center_xz_m']).all():
         raise ValueError('Finite regional metric centre required')
+    _planet_config(cfg, set(config or {}))
     _partition_config(cfg)
+    _latitude_field_config(cfg)
     return cfg
+
+
+def _planet_config(cfg, given_keys):
+    """Resolve the optional ``planet`` key in place (K2); absent keeps every historical identity.
+
+    One place for solar constant, obliquity, year length, rotation period and radius. ``radius_m`` and
+    ``rotation_rad_s`` stay the values every consumer reads; a planet value replaces them."""
+    if 'planet' not in cfg:
+        return
+    from terrain_pipeline.climate_latitude import resolve_planet
+    planet, rotation, radius = resolve_planet(cfg['planet'], rotation_rad_s=cfg['rotation_rad_s'],
+                                              radius_m=cfg['radius_m'], explicit=given_keys)
+    cfg['planet'], cfg['rotation_rad_s'], cfg['radius_m'] = planet, rotation, radius
+
+
+def _latitude_field_config(cfg):
+    """Validate the optional ``latitude_field`` key in place (K1); it needs the flat-plane game scenario."""
+    if 'latitude_field' not in cfg:
+        return
+    if cfg.get('atmosphere_backend') != 'game-diagnostic' or cfg.get('geometry') != 'flat-plane':
+        raise ValueError("latitude_field requires the game-diagnostic backend and geometry='flat-plane'")
+    from terrain_pipeline.climate_latitude import normalize_latitude_field
+    cfg['latitude_field'] = normalize_latitude_field(cfg['latitude_field'], cfg['radius_m'])
 
 
 def _partition_config(cfg):
@@ -241,12 +321,12 @@ def _partition_config(cfg):
         raise ValueError('geometry/partition require the game-diagnostic backend')
     if 'geometry' in cfg and cfg['geometry'] not in GEOMETRIES:
         raise ValueError('geometry must be flat-plane or planet')
-    if cfg.get('geometry') == 'planet' and cfg.get('snow_ice', {}).get('enabled'):
-        raise ValueError('planet geometry has no area-weighted snow/ice ledger yet')
     options = dict(PARTITION_DEFAULTS, max_tile_macro_cells=cfg['max_macro_cells'])
     given = cfg.get('partition') or {}
-    if not isinstance(given, dict) or set(given) - set(options):
-        raise ValueError('partition accepts max_tile_macro_cells, tolerance and max_sweeps')
+    if not isinstance(given, dict) or set(given) - set(options) - {'solver'}:
+        raise ValueError('partition accepts max_tile_macro_cells, tolerance, max_sweeps and solver')
+    if given.get('solver', 'tiles') not in ('tiles', 'sweep'):
+        raise ValueError("partition solver must be 'tiles' (default) or 'sweep'")
     options.update(given)
     for key in ('max_tile_macro_cells', 'max_sweeps'):
         if type(options[key]) is not int or options[key] < 1:
@@ -290,6 +370,12 @@ def spatial_fields(shape, first_xz_m, spacing_m, config=None):
                       first_xz_m[1]+np.arange(shape[0])*spacing_m)
     latitude = cfg['reference_latitude_deg']-np.rad2deg((z-cfg['center_xz_m'][1])/cfg['radius_m'])
     geometry = cfg.get('geometry')
+    if 'latitude_field' in cfg:
+        # K1: climate latitude from the seeded field (world coordinates, window independent); never stops at a pole.
+        from terrain_pipeline.climate_latitude import latitude_field
+        latitude = latitude_field(cfg['latitude_field'], cfg['radius_m']).latitude_deg(x, z)
+        longitude = cfg['reference_longitude_deg']+np.rad2deg((x-cfg['center_xz_m'][0])/cfg['radius_m'])
+        return latitude,longitude
     if geometry is not None:
         if np.any(abs(latitude) >= 90.):
             raise ValueError('Cell centres must lie strictly between the poles')
@@ -326,6 +412,21 @@ def cell_area_m2(shape, first_xz_m, spacing_m, config=None):
     metric = row_metric(shape, first_xz_m, spacing_m, config)
     area = float(spacing_m)**2
     return area if metric is None else area * metric[0][:, None]
+
+
+def _volume_m3(depth_mm, cell_area):
+    """Sum of per-cell depths [mm] as m3. Scalar areas keep the historical expression exactly; a planet's
+    per-row area column [z, 1] weights every cell (K7: area-weighted snow/ice/soil ledgers)."""
+    if np.ndim(cell_area) == 0:
+        return float(depth_mm.sum()*cell_area/1000.)
+    return float((depth_mm*cell_area).sum()/1000.)
+
+
+def _scaled_sum(depth_mm, scale):
+    """Like _volume_m3 for a prepared ``cell_area/1000`` factor (scalar: value.sum()*scale, unchanged)."""
+    if np.ndim(scale) == 0:
+        return float(depth_mm.sum()*scale)
+    return float((depth_mm*scale).sum())
 
 
 def _reference(references):
@@ -450,7 +551,7 @@ def plan_climate(source, config=None, references=None, *, file_backed_diagnostic
         layered_air_plan=air_plan,partition_plan=partition_plan,
         maximum_outer_cycles=0 if cfg.get('atmosphere_backend') == 'game-diagnostic' else cfg['max_outer_cycles'],
         steady_monthly_solves=12 if cfg.get('atmosphere_backend') == 'game-diagnostic' else None,requires_network=False,
-        boundary=('declared diagnostic moisture faces '+str(cfg['diagnostic']['open_faces'])+'; all other faces no-flow; exterior column kg/m2 '+str(cfg['diagnostic']['exterior_water_kg_m2'])
+        boundary=('declared diagnostic moisture faces '+str(cfg['diagnostic']['open_faces'])+'; all other faces no-flow; '+_exterior_water_description(cfg['diagnostic'])
             if cfg.get('atmosphere_backend') == 'game-diagnostic' else 'explicit author-prepared pressure-open ocean and monthly atmospheric external scenario'),
         ocean_cells=int(ocean.sum()),config=cfg)
 
@@ -501,11 +602,14 @@ def prepare_context(source, config=None, references=None):
     first = [float(v+(factor-1)*source['spacing_m']/2) for v in source['first_xz_m']]
     spacing = float(source['spacing_m']*factor)
     latitude,longitude = spatial_fields(macro.shape,first,spacing,cfg)
-    sst = np.stack([np.interp(latitude,np.asarray(reference['latitude_deg']),month)
+    temperature_latitude, wind_latitude, solar_offset = _planet_zone_latitudes(latitude, cfg)
+    sst = np.stack([np.interp(temperature_latitude,np.asarray(reference['latitude_deg']),month)
                     for month in reference['monthly_zonal_sst_c']])
+    if solar_offset:
+        sst = sst+solar_offset            # K2: overall warmth from the declared solar constant
     # Three-cell zonal circulation is a declared external scenario. Its values
     # are not labelled observed ERA5 or inferred from plate velocity.
-    background_x = -cfg['background_wind_m_s']*np.cos(3*np.deg2rad(latitude))
+    background_x = -cfg['background_wind_m_s']*np.cos(3*np.deg2rad(wind_latitude))
     atmosphere = dict(kind='reference-forced-regional',
         provenance='WOA23 zonal surface temperature '+reference_identity+
             '; idealized three-cell zonal background wind, fixed relative humidity; no atmospheric observational calibration',
@@ -539,7 +643,25 @@ def prepare_context(source, config=None, references=None):
         latitude_deg=latitude,longitude_deg=longitude,monthly_reference_sst_c=sst,
         ocean_boundary=ocean_boundary,atmosphere_boundary=atmosphere,
         first_xz_m=first,spacing_m=spacing,factor=factor,
-        unresolved_split_ocean_blocks=split,reference=reference,reference_identity=reference_identity)
+        unresolved_split_ocean_blocks=split,reference=reference,reference_identity=reference_identity,
+        **({} if wind_latitude is latitude else dict(wind_latitude_deg=wind_latitude)))
+
+
+def _planet_zone_latitudes(latitude, cfg):
+    """(temperature-table latitude, wind-belt latitude, solar offset in K) of a climate latitude (K2).
+
+    Without ``planet`` or with Earth-equivalent parameters the inputs come back unchanged (same object,
+    zero offset), so the historical arrays stay byte-identical. See ``climate_latitude`` for the maps."""
+    planet = cfg.get('planet')
+    if planet is None:
+        return latitude, latitude, 0.
+    from terrain_pipeline import climate_latitude as cl
+    offset = cl.solar_temperature_offset_c(planet['solar_constant_w_m2'])
+    if cl.mapping_is_identity(planet, cfg['rotation_rad_s'], cfg['radius_m']):
+        return latitude, latitude, offset
+    return (cl.equivalent_latitude_for_temperature(latitude, planet['obliquity_deg']),
+            cl.equivalent_latitude_for_wind(latitude, cl.hadley_edge_deg(cfg['rotation_rad_s'], cfg['radius_m'])),
+            offset)
 
 
 def _resample(value, shape, factor, *, order=1):
@@ -717,7 +839,7 @@ def compute_climate(source, config=None, references=None, *, initial_state=None,
             axes='X east/Z south, arrays[z,x]',north_south_wrap=False,inherit_plate_periodicity=False,
             latitude_range_deg=[float(latitude.min()),float(latitude.max())],
             reference_latitude_deg=cfg['reference_latitude_deg'],reference_longitude_deg=cfg['reference_longitude_deg'],
-            radius_m=cfg['radius_m'],rotation_rad_s=cfg['rotation_rad_s'],axial_tilt_deg=23.44),
+            radius_m=cfg['radius_m'],rotation_rad_s=cfg['rotation_rad_s'],axial_tilt_deg=cfg['planet']['obliquity_deg'] if 'planet' in cfg else 23.44),
         semantics='idealized_monthly_climatology',calendar='noleap365',month_days=MONTH_DAYS.tolist(),
         new_sst_replaces_legacy_prior_feedback=True,climate_state_role='forcing-scenario-not-native-stock-owner',
         downscaling='monthly macro fields remapped to world cells; lapse correction once; nearest wet-current remap; output spacing does not imply finer ocean resolution',
@@ -1065,6 +1187,30 @@ def _seasonal_zonal_wind(latitude_deg, phase, speed, shift_deg):
     return -speed * np.cos(3 * np.deg2rad(shifted_latitude)) * (1. + .2 * phase)
 
 
+def rotate_local_wind(east_m_s, south_m_s, north_unit, east_unit):
+    """Local (east, south) wind components -> map (x east, z south) components.
+
+    ``north_unit`` / ``east_unit`` are (x, z) component pairs of the local north and east directions
+    (``climate_latitude.north_east_unit``). The local meridional wind is ``-south`` (north positive).
+    For the legacy latitude (north = -z, east = +x) the result is exactly ``(east, south)``."""
+    north_wind = -south_m_s
+    return (east_m_s*east_unit[0]+north_wind*north_unit[0],
+            east_m_s*east_unit[1]+north_wind*north_unit[1])
+
+
+def _climate_frame_wind(east_m_s, south_m_s, context, cfg):
+    """Rotate the zonal/meridional game wind into the map frame with the local climate-latitude gradient."""
+    from terrain_pipeline.climate_latitude import latitude_field, north_east_unit
+    shape = context['bed_m'].shape
+    x, z = np.meshgrid(context['first_xz_m'][0]+np.arange(shape[1])*context['spacing_m'],
+                       context['first_xz_m'][1]+np.arange(shape[0])*context['spacing_m'])
+    field = latitude_field(cfg['latitude_field'], cfg['radius_m'])
+    north, east = north_east_unit(field, x, z)
+    east_m_s, south_m_s = np.broadcast_arrays(east_m_s, south_m_s)
+    wx, wz = rotate_local_wind(east_m_s, south_m_s, (north[0][None], north[1][None]), (east[0][None], east[1][None]))
+    return np.ascontiguousarray(wx), np.ascontiguousarray(wz)
+
+
 def _orographic_bed(bed, ocean, spacing, smoothing_m, *, periodic_x):
     """Remove grid-scale rises from the lift operator, without moving the coastline."""
     if smoothing_m <= 0.:
@@ -1074,6 +1220,26 @@ def _orographic_bed(bed, ocean, spacing, smoothing_m, *, periodic_x):
     # Include sea level in the filter so the coast rises gradually to the interior.
     smooth = gaussian_filter(height, smoothing_m / spacing, mode=mode)
     return np.where(ocean, 0., smooth)
+
+
+def _exterior_water_description(options):
+    """Boundary text naming the exterior mode actually used (K4)."""
+    if options.get('exterior_water_mode') == 'pressure-belts':
+        return ('exterior column pressure-belts: RH*qsat(T_month,edge cell)*'
+                +str(options['exterior_column_scale_kg_m2'])+' kg/m2 per edge cell and month')
+    return 'exterior column kg/m2 '+str(options['exterior_water_kg_m2'])
+
+
+def _exterior_water_columns(context, cfg):
+    """K4 pressure-belt exterior column [12,z,x] in kg/m2; only the open edge cells are read by the solver.
+
+    RH * qsat(T, 101325 Pa) * scale, with T the per-cell monthly reference temperature (climate latitude
+    and month only, no lapse), so the value does not depend on the window the cell sits in.
+    """
+    from terrain_pipeline.atmosphere_climate import saturation_specific_humidity
+    temperature = context['atmosphere_boundary']['monthly_temperature_c']
+    saturation = saturation_specific_humidity(temperature, 101325.0)
+    return cfg['background_relative_humidity']*saturation*cfg['diagnostic']['exterior_column_scale_kg_m2']
 
 
 def _compute_diagnostic(source, cfg, references, *, diagnostic_directory=None):
@@ -1096,6 +1262,16 @@ def _compute_diagnostic(source, cfg, references, *, diagnostic_directory=None):
     drainage_area = accumulate_graph(receiver, order, np.broadcast_to(cell_area, bed.shape).copy())
     context = prepare_context(source, cfg, references)
     options = cfg['diagnostic']
+    # K2/K3: climate latitude and planet scenario. Without ``planet`` every factor below is exactly 1 / MONTH_DAYS.
+    wind_latitude = context.get('wind_latitude_deg', context['latitude_deg'])
+    planet_cfg = cfg.get('planet')
+    year_days = 365. if planet_cfg is None else planet_cfg['year_days']
+    month_days = MONTH_DAYS
+    season_factor = 1.
+    if planet_cfg is not None:
+        from terrain_pipeline.climate_latitude import month_days_for_year, season_scale
+        month_days = month_days_for_year(year_days) if year_days != 365. else MONTH_DAYS
+        season_factor = season_scale(planet_cfg['obliquity_deg'])
     phase = np.cos(2*np.pi*(np.arange(12)-6)/12)[:,None,None]
     hemisphere = np.where(context['latitude_deg'] >= 0, 1., -1.)
     if options.get('season_latitude_weighting') == 'sine-latitude':
@@ -1105,10 +1281,12 @@ def _compute_diagnostic(source, cfg, references, *, diagnostic_directory=None):
     temperature = (context['monthly_reference_sst_c']+cfg['reference_air_offset_c']
         + options['temperature_offset_c']
         - options['lapse_rate_c_per_m']*np.maximum(context['bed_m'],0.)[None]
-        + options['land_season_amplitude_c']*phase*hemisphere[None]*(~context['ocean_mask'])[None])
+        + options['land_season_amplitude_c']*season_factor*phase*hemisphere[None]*(~context['ocean_mask'])[None])
     background_x = context['atmosphere_boundary']['monthly_wind_x_m_s']
     shift = options.get('seasonal_wind_belt_shift_deg', 0.)
-    wind_x = (_seasonal_zonal_wind(context['latitude_deg'], phase, cfg['background_wind_m_s'], shift)
+    if shift and season_factor != 1.:
+        shift = min(shift*season_factor, 15.)       # belt migration scales with the tilt (engineering assumption)
+    wind_x = (_seasonal_zonal_wind(wind_latitude, phase, cfg['background_wind_m_s'], shift)
               if shift else background_x * (1. + .2 * phase))
     wind_z = np.broadcast_to(options['wind_season_amplitude_m_s']*phase*hemisphere[None], temperature.shape).copy()
     if cfg.get('geometry') == 'planet':
@@ -1120,7 +1298,12 @@ def _compute_diagnostic(source, cfg, references, *, diagnostic_directory=None):
         # Game track: surface branch of the three-cell circulation. +z points south (latitude falls with z), so
         # +A*sin(6*lat) blows equatorward in the trades (0-30), poleward in the westerlies (30-60) and
         # equatorward again in the polar easterlies; zero at the equator, at 30/60 degrees and at the poles.
-        wind_z += meridional*np.sin(6.*np.deg2rad(context['latitude_deg']))[None]
+        wind_z += meridional*np.sin(6.*np.deg2rad(wind_latitude))[None]
+    if 'latitude_field' in cfg:
+        # K3: the zonal (east) and meridional (south) components above are local-frame values; turn them
+        # into map x/z components with north = grad(phi). Done before the coastal transport, which is
+        # already expressed on the map axes.
+        wind_x, wind_z = _climate_frame_wind(wind_x, wind_z, context, cfg)
     transport_max = options.get('seasonal_coastal_transport_max_m_s', 0.)
     transport_options = {}
     coastal_transport = {}
@@ -1144,19 +1327,25 @@ def _compute_diagnostic(source, cfg, references, *, diagnostic_directory=None):
         macro_metric = row_metric(context['bed_m'].shape, context['first_xz_m'], context['spacing_m'], cfg)
         partition_arguments = dict(periodic_x=cfg.get('geometry') == 'planet',
             partition=dict(max_tile_cells=cfg['partition']['max_tile_macro_cells'],
-                           tolerance=cfg['partition']['tolerance'], max_sweeps=cfg['partition']['max_sweeps']))
+                           tolerance=cfg['partition']['tolerance'], max_sweeps=cfg['partition']['max_sweeps'],
+                           **({'solver': cfg['partition']['solver']} if 'solver' in cfg['partition'] else {})))
         if macro_metric is not None:
             partition_arguments.update(row_width_factor=macro_metric[0], face_width_factor=macro_metric[1])
     smoothing = options.get('orographic_smoothing_m', 0.)
     lift_bed = _orographic_bed(context['bed_m'], context['ocean_mask'], context['spacing_m'], smoothing,
                                periodic_x=cfg.get('geometry') == 'planet')
+    exterior_water = (_exterior_water_columns(context, cfg) if options.get('exterior_water_mode') == 'pressure-belts'
+                      else options['exterior_water_kg_m2'])
     rain = solve_diagnostic_monthly_rain(lift_bed, context['ocean_mask'], temperature, wind_x, wind_z,
-        spacing_m=context['spacing_m'], exterior_water_kg_m2=options['exterior_water_kg_m2'],
+        spacing_m=context['spacing_m'], exterior_water_kg_m2=exterior_water,
         open_faces=options['open_faces'], background_rain_rate_s_inv=options['background_rain_rate_s_inv'],
         lift_scale_m=options['lift_scale_m'],
         max_orographic_rate_s_inv=options.get('max_orographic_rate_s_inv'),
         land_recycling_fraction=options.get('land_recycling_fraction', 0.),
-        evaporation_gustiness_m_s=options.get('evaporation_gustiness_m_s', 0.), **transport_options, **partition_arguments)
+        **({'land_recycling_tolerance': options['land_recycling_tolerance']}
+           if 'land_recycling_tolerance' in options else {}),
+        evaporation_gustiness_m_s=options.get('evaporation_gustiness_m_s', 0.), **transport_options, **partition_arguments,
+        **({} if month_days is MONTH_DAYS else dict(month_days=month_days)))
     rain['metadata'].update(coastal_transport)
     if smoothing:
         rain['metadata']['orographic_height'] = dict(
@@ -1173,8 +1362,18 @@ def _compute_diagnostic(source, cfg, references, *, diagnostic_directory=None):
     latitude, longitude = spatial_fields(bed.shape,source['first_xz_m'],source['spacing_m'],cfg)
     arrays.update(latitude_deg=latitude.astype(np.float32), longitude_deg=longitude.astype(np.float32),
         ocean_mask=ocean, valid_mask=np.ones(bed.shape,bool))
-    pet = (_thornthwaite_pet(arrays['monthly_temperature_c'].astype(float),latitude)
-           if options.get('growing_season_biomes') else None)
+    evaporation = None
+    if options.get('pet_method'):
+        # K6: FAO-56 Penman-Monteith land PET and Penman open-water evaporation from one set of inputs.
+        from terrain_pipeline.climate_evaporation import monthly_evaporation
+        evaporation = monthly_evaporation(arrays['monthly_temperature_c'],arrays['monthly_precipitation_mm'],
+            arrays['monthly_wind_x_m_s'],arrays['monthly_wind_z_m_s'],bed,latitude,
+            parameters_override=options.get('pet_parameters'),
+            **({} if planet_cfg is None else dict(month_days=month_days,planet=planet_cfg)))
+        pet = evaporation['potential_et_mm'] if options.get('growing_season_biomes') else None
+    else:
+        pet = (_thornthwaite_pet(arrays['monthly_temperature_c'].astype(float),latitude)
+               if options.get('growing_season_biomes') else None)
     biome = biome_from_climate_and_terrain(arrays['monthly_temperature_c'],arrays['monthly_precipitation_mm'],
         bed,source['spacing_m'],ocean_mask=ocean,
         growing_season_pet_mm=pet)
@@ -1189,13 +1388,18 @@ def _compute_diagnostic(source, cfg, references, *, diagnostic_directory=None):
     del biome
     land = ~ocean
     if pet is None:
-        pet = _thornthwaite_pet(arrays['monthly_temperature_c'].astype(float),latitude)
+        pet = (evaporation['potential_et_mm'] if evaporation is not None
+               else _thornthwaite_pet(arrays['monthly_temperature_c'].astype(float),latitude))
     pet[:,ocean] = 0.
+    if evaporation is not None:
+        # Open-water evaporation of lakes and river surfaces (land cells); the sea belongs to the atmosphere.
+        evaporation['open_water_evaporation_mm'][:,ocean] = 0.
+        arrays['monthly_open_water_evaporation_mm'] = evaporation['open_water_evaporation_mm']
     snow = None
     liquid = arrays['monthly_precipitation_mm']
     if cfg.get('snow_ice', {}).get('enabled'):
         snow = _diagnostic_snow_year(arrays['monthly_temperature_c'],arrays['monthly_precipitation_mm'],
-            ocean,cfg['snow_ice'],diagnostic_directory)
+            ocean,cfg['snow_ice'],diagnostic_directory,month_days=None if month_days is MONTH_DAYS else month_days)
         arrays.update(snow['arrays'])
         # The sole handoff: replace P, never add rain or melt a second time.
         liquid = arrays['monthly_liquid_water_input_to_bucket_mm']
@@ -1212,11 +1416,11 @@ def _compute_diagnostic(source, cfg, references, *, diagnostic_directory=None):
         monthly_input.append(float(local.sum()))
         monthly_outlet.append(float(routed.ravel()[outlet].sum()))
         monthly_marine_outlet.append(float(routed.ravel()[outlet & ocean.ravel()].sum()))
-    seconds = MONTH_DAYS[:,None,None]*86400.
+    seconds = month_days[:,None,None]*86400.
     arrays['monthly_discharge_m3_s'] = arrays['monthly_routed_volume_m3']/seconds
     arrays.update(receiver=receiver.reshape(bed.shape),drainage_area_m2=drainage_area,
         precipitation_mm_yr=arrays['monthly_precipitation_mm'].astype(float).sum(axis=0),
-        temperature_c=np.sum(arrays['monthly_temperature_c']*MONTH_DAYS[:,None,None],axis=0)/365.)
+        temperature_c=np.sum(arrays['monthly_temperature_c']*month_days[:,None,None],axis=0)/year_days)
     # These ledgers are recomputed from actual published native depths, separately
     # from the coarse atmosphere's water budget (different stock ownership).
     if snow is None:
@@ -1237,9 +1441,9 @@ def _compute_diagnostic(source, cfg, references, *, diagnostic_directory=None):
         liquid_totals, soil_changes, water_residual = [], [], []
         for month in range(12):
             stock = bucket['monthly_soil_water_mm'][month]
-            liquid_totals.append(float(liquid[month].sum()*cell_area/1000.))
-            soil_changes.append(float((stock-previous_soil).sum()*cell_area/1000.))
-            water_residual.append(float((liquid[month]-bucket['monthly_actual_et_mm'][month]-bucket['monthly_runoff_mm'][month]-(stock-previous_soil)).sum()*cell_area/1000.))
+            liquid_totals.append(_volume_m3(liquid[month],cell_area))
+            soil_changes.append(_volume_m3(stock-previous_soil,cell_area))
+            water_residual.append(_volume_m3(liquid[month]-bucket['monthly_actual_et_mm'][month]-bucket['monthly_runoff_mm'][month]-(stock-previous_soil),cell_area))
             previous_soil = stock
     budgets = dict(atmosphere=rain['budgets'], atmosphere_ledgers=rain['ledgers'],
         land=dict(monthly_precipitation_m3=liquid_totals,
@@ -1260,7 +1464,9 @@ def _compute_diagnostic(source, cfg, references, *, diagnostic_directory=None):
         source_process_identity=source.get('source_process_identity'),source_product_path=source.get('source_product_path'),
         terrain_sha256=array_sha256(bed),first_xz_m=list(source['first_xz_m']),spacing_m=float(source['spacing_m']),shape_zx=list(bed.shape),
         macro_grid=dict(first_xz_m=context['first_xz_m'],spacing_m=context['spacing_m'],shape_zx=list(context['bed_m'].shape)),
-        config=cfg,reference_identity=context['reference_identity'],calendar='noleap365',month_days=MONTH_DAYS.tolist(),
+        config=cfg,reference_identity=context['reference_identity'],
+        calendar='noleap365' if month_days is MONTH_DAYS else 'noleap-scaled-%g-day-year' % year_days,
+        month_days=month_days.tolist(),
         method='twelve independent 2-D steady moisture solves; biome rules; one initially dry finite land bucket year; saved receiver accumulation',
         convergence=dict(converged=False,joint_iteration=False,history=[],not_applicable=True),
         completion_semantics='complete diagnostic algorithm, not jointly converged ocean-atmosphere physics',
@@ -1302,7 +1508,25 @@ def _compute_diagnostic(source, cfg, references, *, diagnostic_directory=None):
             'reference SST and zonal-wind modulation unchanged; uncalibrated engineering scenario')
     if shift:
         metadata['forcing']['wind'] += '; zonal belt centres migrate with month and latitude'
+    if planet_cfg is not None:
+        from terrain_pipeline.climate_latitude import zone_summary
+        metadata['planet'] = dict(parameters=planet_cfg, zones=zone_summary(planet_cfg, cfg['rotation_rad_s'], cfg['radius_m']),
+            season_amplitude_factor=season_factor, seasonal_wind_belt_shift_deg_effective=shift,
+            rule='climate latitude -> equivalent Earth latitude: tropics/polar circles from obliquity, three-cell boundaries from '
+                 'rotation*radius (Held & Hou 1980 scaling, Earth-calibrated), warmth from the solar constant (grey body); '
+                 'game scenario, not observed')
+    if 'latitude_field' in cfg:
+        from terrain_pipeline.climate_latitude import latitude_field
+        metadata['climate_latitude'] = latitude_field(cfg['latitude_field'], cfg['radius_m']).metadata()
+        metadata['geometry']['latitude'] = ('climate latitude field phi(x, z) from latitude_field (seeded, window independent); '
+                                            'winds: zonal/meridional components rotated to the map with north = grad(phi)')
+        metadata['forcing']['wind'] += '; local north = grad(phi), east = north rotated clockwise'
     state = dict(binding=binding,convergence_history=[])
+    if evaporation is not None:
+        metadata['land_water']['pet'] = ('FAO-56 Penman-Monteith reference PET from temperature, precipitation-derived cloud/humidity proxy, wind, '
+            'elevation and latitude insolation; game scenario, not energy GCM or observational calibration')
+        metadata['evaporation'] = evaporation['metadata']
+        metadata['method'] += '; one FAO-56 / Penman evaporation scheme for land PET and open-water evaporation'
     if snow is not None:
         budgets['snow_ice'] = snow['annual_budget']
         budgets['land']['input_semantics'] = 'monthly_precipitation_m3 is liquid handoff only, not climate P; combined_land is the full water account'
@@ -1323,7 +1547,7 @@ def _compute_diagnostic(source, cfg, references, *, diagnostic_directory=None):
         diagnostics=dict(atmosphere=rain['arrays'],context=dict(bed_m=context['bed_m'],ocean_mask=context['ocean_mask'],ocean_fraction=context['ocean_fraction'])),budgets=budgets)
 
 
-def _diagnostic_snow_year(temperature, precipitation, ocean, config, directory):
+def _diagnostic_snow_year(temperature, precipitation, ocean, config, directory, month_days=None):
     """Run the existing finite snow interface in 12 consecutive single months.
 
     File-backed preparation never retains the upstream nineteen-field full-year
@@ -1334,6 +1558,20 @@ def _diagnostic_snow_year(temperature, precipitation, ocean, config, directory):
         'monthly_snow_cover_fraction','monthly_ice_cover_fraction','monthly_snow_depth_m','monthly_ice_thickness_m',
         'monthly_meltwater_mm','monthly_snow_melt_mm','monthly_ice_melt_mm','monthly_sublimation_mm',
         'monthly_snow_to_ice_mm','monthly_snowfall_mm','monthly_rainfall_mm')
+    frozen = config.get('frozen_melt')
+    step, step_options = diagnostic_snow_ice, {}
+    if frozen or month_days is not None:
+        # K7: opt-in meltwater for frozen land (sub-monthly temperature spread, steady-state glacier flux). A planet
+        # year of another length also takes this path: it equals the kernel above exactly, plus the month lengths.
+        from terrain_pipeline.climate_snow_melt import annual_discharge_plan, diagnostic_snow_ice_frozen_melt
+        step = diagnostic_snow_ice_frozen_melt
+        step_options = dict(temperature_sigma_c=frozen['temperature_sigma_c'] if frozen else 0.)
+        if month_days is not None:
+            step_options['month_days'] = month_days
+    if frozen:
+        names = names+('monthly_glacier_discharge_mm',)
+        if frozen['glacier_discharge_fraction'] > 0.:
+            step_options.update(annual_discharge_plan(temperature,precipitation,ocean,config,frozen,month_days=month_days))
     outputs = {}
     paths = {}
     for name in names:
@@ -1349,12 +1587,13 @@ def _diagnostic_snow_year(temperature, precipitation, ocean, config, directory):
     initial_ice = np.where(ocean,0.,config['initial_ice_swe_mm'])
     state = dict(snow_swe_mm=initial_snow,ice_swe_mm=initial_ice,next_month=1)
     sums = {name:np.zeros(ocean.shape) for name in
-        ('precipitation_mm','liquid_water_input_to_bucket_mm','sublimation_mm','snow_to_ice_mm')}
+        ('precipitation_mm','liquid_water_input_to_bucket_mm','sublimation_mm','snow_to_ice_mm')
+        +(('glacier_discharge_mm',) if frozen else ())}
     metadata = None
     for month in range(12):
-        result = diagnostic_snow_ice(temperature[month:month+1],precipitation[month:month+1],ocean_mask=ocean,
+        result = step(temperature[month:month+1],precipitation[month:month+1],ocean_mask=ocean,
             initial_snow_swe_mm=state['snow_swe_mm'],initial_ice_swe_mm=state['ice_swe_mm'],
-            start_month=state['next_month'],parameters=config['parameters'])
+            start_month=state['next_month'],parameters=config['parameters'],**step_options)
         for name in names:
             if directory is None:
                 outputs[name][month] = result['arrays'][name][0]
@@ -1407,7 +1646,7 @@ def _combined_snow_land_budget(arrays, snow_budget, land, cell_area):
         residual = p-et-runoff-sub-ds-dn-di
         max_residual = max(max_residual,float(np.max(abs(residual))))
         for name,value in zip(names,(p,et,runoff,sub,ds,dn,di,residual)):
-            records[name].append(float(value.sum()*scale))
+            records[name].append(_scaled_sum(value,scale))
         previous_soil,previous_snow,previous_ice = soil,snow,ice
     annual_residual = (snow_budget['precipitation_mm']+snow_budget['initial_snow_swe_mm']+snow_budget['initial_ice_swe_mm']
         -arrays['monthly_actual_et_mm'].sum(axis=0)-arrays['monthly_runoff_mm'].sum(axis=0)
@@ -1416,14 +1655,14 @@ def _combined_snow_land_budget(arrays, snow_budget, land, cell_area):
     return dict(formula='P + initial_snow + initial_ice = ET + runoff + final_soil + final_snow + final_ice + sublimation; initial soil = 0',
         units='m3',monthly={name:np.asarray(value) for name,value in records.items()},
         annual={name:float(sum(value)) for name,value in records.items()},
-        initial_snow_m3=float(snow_budget['initial_snow_swe_mm'].sum()*scale),
-        initial_ice_m3=float(snow_budget['initial_ice_swe_mm'].sum()*scale),
-        final_soil_m3=float(arrays['monthly_soil_water_mm'][-1].sum()*scale),
-        final_snow_m3=float(snow_budget['final_snow_swe_mm'].sum()*scale),
-        final_ice_m3=float(snow_budget['final_ice_swe_mm'].sum()*scale),
+        initial_snow_m3=_scaled_sum(snow_budget['initial_snow_swe_mm'],scale),
+        initial_ice_m3=_scaled_sum(snow_budget['initial_ice_swe_mm'],scale),
+        final_soil_m3=_scaled_sum(arrays['monthly_soil_water_mm'][-1],scale),
+        final_snow_m3=_scaled_sum(snow_budget['final_snow_swe_mm'],scale),
+        final_ice_m3=_scaled_sum(snow_budget['final_ice_swe_mm'],scale),
         maximum_monthly_cell_residual_mm=max_residual,
         maximum_annual_cell_residual_mm=float(np.max(abs(annual_residual))),
-        annual_residual_m3=float(annual_residual.sum()*scale))
+        annual_residual_m3=_scaled_sum(annual_residual,scale))
 
 
 def _diagnostic_stream_identity(arrays, metadata):

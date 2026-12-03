@@ -20,6 +20,7 @@ from scipy import ndimage as nd
 
 from .world_config import derive_subseed
 from . import world_graph_hydrology as gh
+from .stream_power import incise_toward
 
 SCHEMA = 'terragenesis-fast-relief-v1'
 ALGORITHM = 'dream-fast-relief-4-mountain-group'
@@ -433,8 +434,8 @@ def build_terrain(sk, params=None, log=None):
 def _incise_in_receiver_order(height, fixed, receiver, order, factor):
     for node in order:
         target = receiver[node]
-        if target >= 0 and not fixed[node] and height[node] > height[target]:
-            height[node] = (height[node] + factor[node] * height[target]) / (1.0 + factor[node])
+        if target >= 0 and not fixed[node]:
+            height[node] = incise_toward(height[node], height[target], factor[node])
 
 
 def erode(elevation, ocean, mesh, outlets, p, log=None):

@@ -38,10 +38,15 @@ class ErosionConfig:
     parent_anchor_m: float = 0.0
 
     def __post_init__(self):
-        values = (self.slope_scale, self.area_exponent, self.hillslope_coefficient,
-                  self.hack_exponent, self.max_slope)
-        if not np.isfinite(values).all() or min(values) <= 0 or self.max_slope > 0.75:
-            raise ValueError("Slope coefficients must be finite and positive; max_slope <= 0.75")
+        values = (self.slope_scale, self.area_exponent, self.hack_exponent)
+        if not np.isfinite(values).all() or min(values) <= 0:
+            raise ValueError("Slope coefficients must be finite and positive")
+        # The planning layer uses the plain 960 m stream-power formula: no
+        # hillslope term (coefficient 0) and no slope cap (max_slope inf).
+        if not np.isfinite(self.hillslope_coefficient) or self.hillslope_coefficient < 0:
+            raise ValueError("Hillslope coefficient must be finite and nonnegative")
+        if not (0 < self.max_slope <= 0.75 or self.max_slope == np.inf):
+            raise ValueError("max_slope must be in (0, 0.75] or infinite (no cap)")
         if not isinstance(self.iterations, (int, np.integer)) or self.iterations not in (5, 6):
             raise ValueError("The candidate requires five or six iterations")
         if not np.isfinite(self.hillslope_diffusion_m) or self.hillslope_diffusion_m < 0:
@@ -158,9 +163,12 @@ class _LevelRouting:
         self.heap_level = np.empty(count)
         self.heap_node = np.empty(count, dtype=np.int32)
 
-    def route(self, bed):
+    def route(self, bed, *, retain_surface=False):
         if self.forced is None:
             graph = route_graph(bed, self.fixed, self.mesh)
+            if retain_surface:
+                self.filled = graph.filled.ravel()
+                self.rank = graph.rank
             return graph.receiver, graph.order
         fixed = self.fixed.ravel()
         order = np.empty(fixed.size, dtype=np.int32)
@@ -253,7 +261,10 @@ def solve_erosion_level(
     finish=None, log=None, parent_cell_mean_m=None, parent_ratio=2, metric_parent_anchor=None,
     transient_age=None, plateau_mask=None, outlet_travel_time=None, plateau_initial_bed_m=None,
     retain_mesh=False, mesh_workers=1, profile=None, glacial_relief=None, glacial_protected=None,
-    routing_iterations=None, continental_base_m=None,
+    routing_iterations=None, continental_base_m=None, hillslope_coupling=None,
+    coupling_observer=None, coupling_resume=None, coupling_raw_observer=None,
+    multiflow=None, multiflow_resume=None,
+    time_steady=None, time_steady_land=None, time_steady_observer=None, time_steady_resume=None,
 ):
     """Solve one finite level; input arrays use [z, x] and metres or m².
 
@@ -281,12 +292,89 @@ def solve_erosion_level(
     all routed on the returned bed rather than the last iteration's input.
     Optional ``glacial_relief`` uses the same receiver graph for coarse ice
     incision and applies transverse cuts and talus after the ordinary finish.
+    ``hillslope_coupling`` optionally couples adjacent longitudinal targets
+    before mixing. It is disabled by default; its own iteration limit and
+    convergence rule replace the ordinary fixed count only when enabled.
+    ``coupling_observer(iteration, target, mixed_height, entry)`` can save
+    complete experiment checkpoints after each mix without changing them.
+    ``coupling_resume`` restores completed iteration and convergence-repeat
+    counts when initial_bed_m is a saved coupled mixed bed.
+    ``coupling_raw_observer(iteration, target)`` observes the physical target
+    after restoring its foundation and before transverse coupling.
+    ``multiflow`` optionally averages the longitudinal target over Freeman
+    downstream weights. Its optional split areas also feed the P2 finish and
+    returned area; the receiver/order graph remains ordinary single flow.
+    ``multiflow_resume`` restores a completed-iteration count from a saved
+    mixed bed; no finish has yet been applied to that checkpoint.
+    ``time_steady`` opts into the separate backward-Euler P2 candidate. It
+    requires ``time_steady_land`` and supports a pre-finish step observer and
+    saved float64 state. It is disabled by default and is incompatible with
+    front restoration, ice, parent anchors, receiver constraints and coupling.
     """
+    if time_steady is not None:
+        from .pyramid_time_steady import solve_time_steady
+
+        incompatible = (constrain_receivers, parent_cell_mean_m, metric_parent_anchor,
+                        transient_age, plateau_mask, outlet_travel_time, plateau_initial_bed_m,
+                        glacial_relief, glacial_protected, routing_iterations, hillslope_coupling,
+                        coupling_observer, coupling_resume, coupling_raw_observer,
+                        multiflow, multiflow_resume)
+        if any(value is not None for value in incompatible):
+            raise ValueError("Time-steady P2 is a separate candidate; receiver constraints, front/parent, ice, coupling and MFD options are unsupported")
+        if time_steady_land is None:
+            raise ValueError("Time-steady P2 requires an explicit land mask")
+        return solve_time_steady(
+            initial_bed_m, uplift, erodibility, fixed_mask, outlet_base_m, spacing_m, first_xz_m,
+            world_seed=world_seed, config=config, time_config=time_steady, land_mask=time_steady_land,
+            external_area_m2=external_area_m2, floor_m=floor_m, continental_base_m=continental_base_m,
+            finish=finish, observer=time_steady_observer, resume=time_steady_resume,
+            retain_mesh=retain_mesh, mesh_workers=mesh_workers, log=log, profile=profile)
+    if time_steady_land is not None or time_steady_observer is not None or time_steady_resume is not None:
+        raise ValueError("Time-steady data requires the enabled time-steady candidate")
     # An explicit experiment can allow drainage divides more routing updates.
     # The omitted path preserves the historical five/six-iteration behavior.
     count = config.iterations if routing_iterations is None else routing_iterations
     if not isinstance(count, (int, np.integer)) or not 1 <= count <= 64:
         raise ValueError("routing_iterations must be an integer between 1 and 64")
+    iteration_start = 0
+    if multiflow is not None:
+        from .pyramid_multiflow import (
+            ALGORITHM_ID as MULTIFLOW_ID,
+            MultiflowConfig,
+            accumulate_multiflow,
+            freeman_weights,
+            integrate_multiflow,
+        )
+
+        if not isinstance(multiflow, MultiflowConfig):
+            raise ValueError("multiflow must be a MultiflowConfig")
+        if hillslope_coupling is not None:
+            raise ValueError("Multiflow and transverse coupling are separate experiments")
+    if multiflow_resume is not None:
+        if multiflow is None or not isinstance(multiflow_resume, (int, np.integer)) \
+                or not 0 <= multiflow_resume <= count:
+            raise ValueError("Multiflow resume requires enabled flow and a valid completed count")
+        iteration_start = multiflow_resume
+    if coupling_resume is not None and hillslope_coupling is None:
+        raise ValueError("Coupling resume counts require enabled hillslope coupling")
+    if hillslope_coupling is not None:
+        from .pyramid_hillslope_coupling import HillslopeCouplingConfig, couple_target
+
+        if not isinstance(hillslope_coupling, HillslopeCouplingConfig):
+            raise ValueError("hillslope_coupling must be a HillslopeCouplingConfig")
+        if routing_iterations is not None:
+            raise ValueError("Coupling owns its iteration limit; omit routing_iterations")
+        count = hillslope_coupling.max_iterations
+        convergence_repeats = 0
+        if coupling_resume is not None:
+            iteration_start = coupling_resume["completed_iterations"]
+            convergence_repeats = coupling_resume["convergence_repeats"]
+            if (not isinstance(iteration_start, (int, np.integer)) or not 0 <= iteration_start <= count
+                    or not isinstance(convergence_repeats, (int, np.integer))
+                    or not 0 <= convergence_repeats <= hillslope_coupling.convergence_repeats):
+                raise ValueError("Invalid completed coupling iteration or convergence counts")
+            if convergence_repeats >= hillslope_coupling.convergence_repeats:
+                count = iteration_start
     height = np.array(initial_bed_m, dtype=np.float64, order="C", copy=True)
     if height.ndim != 2 or min(height.shape) < 1 or not np.isfinite(height).all():
         raise ValueError("initial_bed_m must be a finite, nonempty 2D grid")
@@ -395,10 +483,24 @@ def solve_erosion_level(
         profile["receiver_constraints"] = perf_counter() - profile_start
     history = []
 
-    def route_level():
+    def route_level(*, target_step=False):
         started = perf_counter()
-        receiver, order = routing.route(height)
+        use_weights = multiflow is not None and (target_step or multiflow.split_area)
+        if use_weights:
+            receiver, order = routing.route(height, retain_surface=True)
+        else:
+            receiver, order = routing.route(height)
         area = accumulate_flow(receiver, order, local)
+        if use_weights:
+            forced = routing.forced if routing.forced is not None else np.empty(0, dtype=np.int32)
+            if hasattr(routing, "multiflow_weights"):
+                del routing.multiflow_weights
+            routing.multiflow_weights = freeman_weights(
+                mesh.indptr, mesh.indices, mesh.edge_length_m, routing.filled,
+                routing.rank, receiver, forced, multiflow.exponent)
+            if multiflow.split_area:
+                area = accumulate_multiflow(order, mesh.indptr, mesh.indices,
+                                           routing.multiflow_weights, local)
         if transient_age is not None:
             _front_travel_time(order, receiver, mesh.node_x_m, mesh.node_z_m, k.ravel(), area,
                                config.area_exponent, outlet_time, travel_time)
@@ -419,22 +521,39 @@ def solve_erosion_level(
         continental_base = _grid("continental_base_m", continental_base_m, shape).ravel()
         relief_outlets = (outlets.ravel() - continental_base).reshape(shape)
 
-    for iteration in range(count):
-        receiver, order, area = route_level()
+    if coupling_resume is not None or multiflow_resume is not None:
+        target = receiver = order = area = None
+    for iteration in range(iteration_start, count):
+        receiver, order, area = route_level(target_step=True)
+        if multiflow is not None:
+            weights = routing.multiflow_weights
         if transient_age is not None:
             restore_unreached(height)
         if glacial_relief is not None:
             surviving, _ = glacial_area(receiver, order)
             ice_arguments = (surviving, ice_source, *ice_parameters)
-        target, capped = _integrate(
-            order, receiver, mesh.node_x_m, mesh.node_z_m, u.ravel(), k.ravel(), area,
-            floor, relief_outlets.ravel(), config.slope_scale, config.area_exponent,
-            config.hillslope_coefficient, config.hack_exponent, config.max_slope, *ice_arguments,
-        )
+        if multiflow is None:
+            target, capped = _integrate(
+                order, receiver, mesh.node_x_m, mesh.node_z_m, u.ravel(), k.ravel(), area,
+                floor, relief_outlets.ravel(), config.slope_scale, config.area_exponent,
+                config.hillslope_coefficient, config.hack_exponent, config.max_slope, *ice_arguments,
+            )
+        else:
+            target, capped = integrate_multiflow(
+                order, receiver, mesh.indptr, mesh.indices, mesh.edge_length_m, weights,
+                u.ravel(), k.ravel(), area, floor, relief_outlets.ravel(), config.slope_scale,
+                config.area_exponent, config.hillslope_coefficient, config.hack_exponent,
+                config.max_slope, *ice_arguments,
+            )
         if continental_base is not None:
             target += continental_base
         if transient_age is not None:
             restore_unreached(target)
+        if coupling_raw_observer is not None:
+            coupling_raw_observer(iteration, target.reshape(shape))
+        if hillslope_coupling is not None:
+            coupling_report = couple_target(target.reshape(shape), fixed, mesh.node_x_m,
+                                            mesh.node_z_m, spacing_m, hillslope_coupling)
         if config.hillslope_diffusion_m:
             if not has_parent:
                 gaussian_filter(target.reshape(shape), config.hillslope_diffusion_m / spacing_m,
@@ -454,6 +573,10 @@ def solve_erosion_level(
             anchor(target)
             if floor.size:
                 np.maximum(target, floor, out=target)
+        if hillslope_coupling is not None or multiflow is not None:
+            previous_height = height.copy()
+        if coupling_observer is not None:
+            observed_target = target.reshape(shape).copy()
         np.multiply(height, 0.5, out=height)
         target *= 0.5
         height += target.reshape(shape)
@@ -462,9 +585,26 @@ def solve_erosion_level(
         height[fixed] = outlets[fixed]
         entry = dict(iteration=iteration, slope_scale=config.slope_scale,
                      capped_fraction=capped / height.size)
+        if multiflow is not None:
+            entry.update(multiflow=asdict(multiflow),
+                         max_mixed_change_m=float(np.max(np.abs(height[~fixed] - previous_height[~fixed]), initial=0.)))
+            del previous_height, weights
+        if hillslope_coupling is not None:
+            delta = np.abs(height[~fixed] - previous_height[~fixed])
+            maximum_change = float(np.max(delta, initial=0.0))
+            convergence_repeats = convergence_repeats + 1 if maximum_change < hillslope_coupling.convergence_m else 0
+            entry.update(hillslope_coupling=coupling_report, max_mixed_change_m=maximum_change,
+                         convergence_repeats=convergence_repeats,
+                         converged=convergence_repeats >= hillslope_coupling.convergence_repeats)
+            del previous_height, delta
         history.append(entry)
         if log is not None:
             log(entry)
+        if coupling_observer is not None:
+            coupling_observer(iteration, observed_target, height, entry)
+            del observed_target
+        if hillslope_coupling is not None and entry["converged"]:
+            break
 
     del target, receiver, order, area
     if has_parent:
@@ -515,6 +655,8 @@ def solve_erosion_level(
                 receiver, order, area = route_level()
     info = dict(algorithm=ALGORITHM_ID, params=asdict(config), iterations=history,
                 receiver=receiver, order=order, area_m2=area.reshape(shape))
+    if multiflow is not None:
+        info["multiflow"] = dict(algorithm=MULTIFLOW_ID, **asdict(multiflow))
     if retain_mesh:
         info["mesh"] = mesh
     if glacial_report is not None:

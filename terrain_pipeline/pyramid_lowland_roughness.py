@@ -1,10 +1,11 @@
-"""Initial lowland relief adopted as base b2 from the R25/R26 t6a experiments.
+"""Initial lowland relief: R25/R26 b2 and R28 t8 (adopted as base b3).
 
 The registered R25 field has a power spectrum proportional to k**-2 between
 2 and 50 km and sigma 12.527742668766516 m. R26 applied it before transient
 integration, tapering from zero at 150 km to full strength at 300 km from
-mountains, and to zero within 10 km of the coast. Mountains and fixed cells
-are unchanged. The caller supplies the reference mountain mask; distances
+mountains. The R28 t8 mode instead uses a smoothstep from zero to full
+strength within 0–10 km of mountains. Both modes taper to zero within 10 km
+of the coast. Mountains and fixed cells are unchanged. The caller supplies the reference mountain mask; distances
 are computed here, with no dependency on experiment files.
 
 This is a finite-window FFT realization: shape is part of its identity, so
@@ -41,12 +42,14 @@ def generate_roughness(shape, spacing_m, world_seed=20260903):
     return raw
 
 
-def roughness_weight(land, mountain_mask, fixed, spacing_m):
-    """Return R26 weights, including its float32 mountain-distance rounding.
+def roughness_weight(land, mountain_mask, fixed, spacing_m, mode="b2"):
+    """Return R26 b2 or R28 t8 weights with float32 distance rounding.
 
     Mountain-free windows use full inland weight: outside-window mountains
     are absent. Coast distance retains R26's EDT convention at grid edges.
     """
+    if mode not in ("b2", "t8"):
+        raise ValueError("Roughness mode must be b2 or t8")
     land = np.asarray(land, dtype=bool)
     mountain = np.asarray(mountain_mask, dtype=bool)
     fixed = np.asarray(fixed, dtype=bool)
@@ -57,7 +60,11 @@ def roughness_weight(land, mountain_mask, fixed, spacing_m):
     mountain = mountain & land
     if mountain.any():
         distance = (distance_transform_edt(~mountain) * spacing_m).astype('f4')
-        inland = np.clip((distance - 150000.) / 150000., 0, 1)
+        if mode == "b2":
+            inland = np.clip((distance - 150000.) / 150000., 0, 1)
+        else:
+            t = np.clip(distance / 10000., 0, 1)
+            inland = t * t * (3 - 2 * t)
     else:
         inland = np.ones(land.shape, dtype='f4')
     coast = np.clip(distance_transform_edt(land) * spacing_m / 10000., 0, 1)
@@ -66,8 +73,8 @@ def roughness_weight(land, mountain_mask, fixed, spacing_m):
     return weight
 
 
-def initial_roughness_m(land, mountain_mask, fixed, spacing_m=960., world_seed=20260903):
+def initial_roughness_m(land, mountain_mask, fixed, spacing_m=960., world_seed=20260903, mode="b2"):
     """Return sigma times the weighted R field, in the registered order."""
-    weight = roughness_weight(land, mountain_mask, fixed, spacing_m)
+    weight = roughness_weight(land, mountain_mask, fixed, spacing_m, mode)
     effective = generate_roughness(weight.shape, spacing_m, world_seed) * weight
     return SIGMA_M * effective

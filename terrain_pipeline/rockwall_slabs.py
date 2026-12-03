@@ -1,10 +1,12 @@
 """Faceted rock shape presets for a local bedding plane."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter
 from scipy.spatial import HalfspaceIntersection, Voronoi
+from scipy.spatial.transform import Rotation
 
 ALGORITHM_VERSION = "rockwall-bedded-slabs-1"
 FACETED_VERSION = "rockwall-angular-slabs-1"
@@ -12,6 +14,56 @@ MIXED_VERSION = "rockwall-mixed-fragments-1"
 CREST_BLEND_VERSION = "rockwall-crest-blend-1"
 MIXED_SPAN_RANGE_XZH_M = ((2.4, 1.25, .75), (5.6, 5.8, 4.2))
 MIXED_CUT_COUNT_RANGE = (25, 36)
+CRYSTAL_FACET_VERSION = "rockwall-crystal-facets-1"
+CRYSTAL_FAMILIES = ("triclinic", "monoclinic", "orthorhombic", "tetragonal", "hexagonal", "cubic")
+
+
+def _crystal_directions(family):
+    """Representative form normals in XYZ, with Y as the principal axis."""
+    if family == "triclinic":
+        axes = [[1., .19, .23], [.26, 1., .31], [-.14, .41, 1.]]
+    elif family == "monoclinic":
+        axes = [[1., 0., .42], [0., 1., 0.], [.10, 0., 1.]]
+    elif family == "orthorhombic":
+        axes = [[1., 0., 0.], [.31, .95, 0.], [.31, -.95, 0.], [0., .57, .82], [0., -.57, .82]]
+    elif family == "tetragonal":
+        angle = np.arange(4) * np.pi / 2.
+        axes = np.column_stack((np.cos(angle), np.full(4, .69), np.sin(angle)))
+    elif family == "hexagonal":
+        # The six-family convention includes the trigonal system here. Use a
+        # trigonal rhombohedral form, not a six-sided column, in this trial.
+        angle = np.deg2rad([0., 120., 240.])
+        axes = np.column_stack((np.cos(angle), np.full(3, .87), np.sin(angle)))
+    elif family == "cubic":
+        axes = [[1., 1., 1.], [1., 1., -1.], [1., -1., 1.], [1., -1., -1.]]
+    else:
+        raise ValueError(f"unknown crystal family: {family}")
+    axes = np.asarray(axes)
+    unit = axes / np.linalg.norm(axes, axis=1)[:, None]
+    return np.vstack((unit, -unit))
+
+
+def _clip_crystal_faces(local, centre, cell, directions, seed):
+    # A separate random stream preserves the original blocks and their cuts.
+    rng = np.random.default_rng(np.random.SeedSequence([seed, 1891, int(cell)]))
+    if rng.random() >= .66:
+        return local
+    # Nearby blocks share a broad orientation; a small site rotation avoids a
+    # single template across the whole wall. All six options use the same draw.
+    section = int(np.floor(centre[2] / 6.))
+    patch_rng = np.random.default_rng(np.random.SeedSequence([seed, 3217, section & 0xffffffff]))
+    angles = patch_rng.uniform([-18., -42., -17.], [18., 42., 17.])
+    angles += rng.uniform(-6., 6., 3)
+    normals = Rotation.from_euler("xyz", angles, degrees=True).apply(directions)
+    choices = np.flatnonzero(normals[:, 0] < -.20)
+    if not len(choices):
+        choices = np.array([np.argmin(normals[:, 0])])
+    for index in rng.permutation(choices)[:2]:
+        normal = normals[index]
+        support = float(np.max(_intersections(local) @ normal))
+        depth = min(support * rng.uniform(.24, .38), rng.uniform(.33, .62))
+        local = np.vstack((local, np.r_[normal, depth - support]))
+    return local
 
 
 def blend_rockwall_crest(field, spacing_m, crest_xy_by_z_m, *, frame_m, protected_xz,
@@ -224,15 +276,24 @@ def slab_faces(slab):
 
 
 def mixed_slabs(sites_zh_m, selected, centres_xyz_m, *, bedding_gradient_xz, seed,
-                horizontal_stretch=1.65, joint_gap_m=.16, broad_cut_count=None):
+                horizontal_stretch=1.65, joint_gap_m=.16, broad_cut_count=None, crystal_family=None):
     """Fill irregular wall-plane cells with individual tapered and chipped rocks.
 
     Z is horizontal along the cliff, H is elevation after removing bedding dip.
     Each XYZ centre must project back to its site (up to a common H offset).
     The projected Voronoi boundaries remain hard limits, so adjoining rocks can
     differ in all three dimensions without entering one another's interiors.
-    The optional broad cut count is for controlled comparisons of facet styles.
+    The optional crystal family adds bounded cuts to some blocks after ordinary
+    chipping. A mapping assigns families by stable site index; omitted sites
+    receive no family. Both forms preserve the centres and joint envelope.
     """
+    if isinstance(crystal_family, Mapping):
+        directions_by_family = {family: _crystal_directions(family) for family in set(crystal_family.values())}
+        directions_by_cell = {cell: directions_by_family[family] for cell, family in crystal_family.items()}
+        uniform_directions = None
+    else:
+        directions_by_cell = {}
+        uniform_directions = None if crystal_family is None else _crystal_directions(crystal_family)
     sites = np.asarray(sites_zh_m) / (horizontal_stretch, 1.)
     graph = Voronoi(sites)
     adjacent = [[] for _ in sites]
@@ -291,6 +352,9 @@ def mixed_slabs(sites_zh_m, selected, centres_xyz_m, *, bedding_gradient_xz, see
             else:
                 depth = min(support * rng.uniform(.09, .23), rng.uniform(.13, .38))
             local = np.vstack((local, np.r_[direction, depth - support]))
+        directions = directions_by_cell.get(cell, uniform_directions)
+        if directions is not None:
+            local = _clip_crystal_faces(local, centre, cell, directions, seed)
         vertices = _intersections(local) + centre
         world = local.copy()
         world[:, 3] -= world[:, :3] @ centre

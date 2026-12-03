@@ -225,6 +225,20 @@ def _pointwise(function, x, z, *args):
     return function(x, z, *args)
 
 
+def _strip_evaluator(rows):
+    if rows is None:
+        return _pointwise
+
+    def evaluate(function, x, z, *args):
+        result = np.empty(x.shape, dtype=np.float64)
+        for row in range(0, x.shape[0], rows):
+            strip = slice(row, row + rows)
+            result[strip] = function(x[strip], z[strip], *args)
+        return result
+
+    return evaluate
+
+
 def _basins(uplift, erodibility, land, X, Z, spacing_m, world_seed, p, *, evaluate=_pointwise):
     """Enclosed low-uplift land (not touching sea or window edge) becomes a plain or a hill basin.
 
@@ -304,6 +318,31 @@ def _fractal(X, Z, world_seed, purpose, p):
     return total / norm
 
 
+def _historical_plateau_mask(evaluate, x, z, world_seed, p, eligible):
+    from terrain_pipeline.analytic_uplift_relief import fbm
+
+    potential = (evaluate(fbm, x, z, p['plateau_layers'], world_seed, 'plateau')
+                 + p['fractal_amp'] * evaluate(_fractal, x, z, world_seed, 'plateau-fractal', p))
+    return (potential > p['plateau_threshold']) & eligible
+
+
+def historical_plateau_reference(world_seed, net, origin, shape, spacing_m, threshold):
+    """Historical P1 raw plateau and support masks, before the component minimum."""
+    p = {**WINDOW_DEFAULTS, **FRACTAL_DEFAULTS}
+    evaluate = _strip_evaluator(64)
+    raster = orogen_raster(net, origin, shape, spacing_m, world_seed,
+                           dict(floor_edge=p['floor_edge'], belt_warp_km=p['belt_warp_km']))
+    x, z = np.meshgrid(origin[0] + np.arange(shape[1])*spacing_m,
+                       origin[1] + np.arange(shape[0])*spacing_m)
+    land = coast_land(world_seed, evaluate(lambda a, b: landform(world_seed, a, b), x, z),
+                      origin, shape, spacing_m, p)
+    potential, _ = allocation_potential(world_seed, raster, x, z, spacing_m, p, evaluate=evaluate)
+    w = p['edge_width']
+    t = np.clip((potential - (threshold - w)) / (2*w), 0., 1.)
+    eligible = land & (t*t*(3 - 2*t) < .5)
+    return _historical_plateau_mask(evaluate, x, z, world_seed, p, eligible), eligible, land
+
+
 def mountain_share_target(world_seed, p=None):
     """World-wide mountain share drawn once per world seed inside ``share_range``."""
     from terrain_pipeline.analytic_uplift_relief import value_noise
@@ -346,19 +385,13 @@ def calibrate_threshold(world_seed, net, extent_m, cell_m=24000.0, params=None):
 
 
 def window_inputs_fractal(world_seed, net, first_xz_m, shape, spacing_m, threshold, params=None, *,
-                          tectonic_field=None, pointwise_rows=None):
+                          tectonic_field=None, pointwise_rows=None, plateau_outline_fractal=False,
+                          plateau_atlas=None, atlas_native_coast=False):
     """Compose a window; an explicit kinematic field supplies physical plateaus."""
     from scipy.ndimage import distance_transform_edt, gaussian_filter
     from diffusion.geographic_noise import field
     from terrain_pipeline.analytic_uplift_relief import fbm
-    evaluate = _pointwise
-    if pointwise_rows is not None:
-        def evaluate(function, x, z, *args):
-            result = np.empty(x.shape, dtype=np.float64)
-            for row in range(0, x.shape[0], pointwise_rows):
-                strip = slice(row, row + pointwise_rows)
-                result[strip] = function(x[strip], z[strip], *args)
-            return result
+    evaluate = _strip_evaluator(pointwise_rows)
 
     p = {**WINDOW_DEFAULTS, **FRACTAL_DEFAULTS, **(params or {})}
     raster = orogen_raster(net, first_xz_m, shape, spacing_m, world_seed,
@@ -366,7 +399,14 @@ def window_inputs_fractal(world_seed, net, first_xz_m, shape, spacing_m, thresho
     nz, nx = shape
     X, Z = np.meshgrid(first_xz_m[0] + np.arange(nx) * spacing_m, first_xz_m[1] + np.arange(nz) * spacing_m)
     lf = evaluate(lambda x, z: landform(world_seed, x, z), X, Z)
-    land = coast_land(world_seed, lf, first_xz_m, shape, spacing_m, p)
+    if plateau_atlas is None:
+        land = coast_land(world_seed, lf, first_xz_m, shape, spacing_m, p)
+    else:
+        if tectonic_field is not None or plateau_outline_fractal:
+            raise ValueError('A plateau atlas is for the historical P1 elevation outline only')
+        atlas_labels, inside_m, land = plateau_atlas.sample(world_seed, first_xz_m, shape, spacing_m)
+        if atlas_native_coast:
+            land = coast_land(world_seed, lf, first_xz_m, shape, spacing_m, p)
     swell = evaluate(field, X, Z, int(world_seed), 491, ((620_000., 1.), (185_000., .35), (46_000., .09)))
     lf_land = np.maximum(lf, 0.0)
     shore = np.clip(lf_land * 12., 0., 1.)
@@ -416,15 +456,45 @@ def window_inputs_fractal(world_seed, net, first_xz_m, shape, spacing_m, thresho
     # Round 7: the plateau region is crisp (fractal outline from the field), and the rise happens in a
     # narrow rim measured by distance inside the region, so there is no wide smooth ring around it.
     from scipy.ndimage import label
-    pp = evaluate(fbm, X, Z, p['plateau_layers'], world_seed, 'plateau') + p['fractal_amp'] * evaluate(_fractal, X, Z, world_seed, 'plateau-fractal', p)
-    core = (pp > p['plateau_threshold']) & land & (region < 0.5)
-    lab, n = label(core)
-    if n:
-        sizes = np.bincount(lab.ravel()) * (spacing_m * spacing_m / 1e6)
-        core &= ~((sizes < p['plateau_min_km2'])[lab] & (lab > 0))
+    if plateau_atlas is not None:
+        core = (atlas_labels > 0) & land
+    elif plateau_outline_fractal:
+        from .plateau_outline import potential as plateau_potential, screen
+
+        # Evaluate an extra 96 km before screening; a cut component is not a circle test.
+        halo = int(np.ceil(96_000. / spacing_m))
+        extended_shape = (nz + 2 * halo, nx + 2 * halo)
+        extended_origin = tuple(c - halo * spacing_m for c in first_xz_m)
+        xx, zz = np.meshgrid(first_xz_m[0] + np.arange(-halo, nx + halo) * spacing_m,
+                             first_xz_m[1] + np.arange(-halo, nz + halo) * spacing_m)
+        extended_raster = orogen_raster(
+            net, extended_origin, extended_shape, spacing_m, world_seed,
+            dict(floor_edge=p['floor_edge'], belt_warp_km=p['belt_warp_km']))
+        extended_land = coast_land(
+            world_seed, evaluate(lambda x, z: landform(world_seed, x, z), xx, zz),
+            extended_origin, extended_shape, spacing_m, p)
+        extended_mountains, _ = allocation_potential(
+            world_seed, extended_raster, xx, zz, spacing_m, p, evaluate=evaluate)
+        del extended_raster
+        active = evaluate(lambda x, z: plateau_potential(
+            x, z, world_seed, p['plateau_layers'],
+            lambda xw, zw: p['fractal_amp'] * _fractal(xw, zw, world_seed, 'plateau-fractal', p),
+            spacing_m), xx, zz) > p['plateau_threshold']
+        active &= extended_land & (extended_mountains < threshold)
+        inner = (slice(halo, -halo), slice(halo, -halo))
+        active[inner] &= land & (region < .5)
+        core = screen(active, spacing_m, p['plateau_min_km2'])[inner].copy()
+        del xx, zz, extended_land, extended_mountains, active
+    else:
+        core = _historical_plateau_mask(evaluate, X, Z, world_seed, p, land & (region < 0.5))
+        lab, n = label(core)
+        if n:
+            sizes = np.bincount(lab.ravel()) * (spacing_m * spacing_m / 1e6)
+            core &= ~((sizes < p['plateau_min_km2'])[lab] & (lab > 0))
     # Pad by edge replication so a plateau cut by the window border gets no false rim there.
-    pad = int(np.ceil(1.5 * p['escarpment_width_m'] / spacing_m)) + 1
-    inside_m = distance_transform_edt(np.pad(core, pad, mode='edge'), sampling=spacing_m)[pad:-pad, pad:-pad]
+    if plateau_atlas is None:
+        pad = int(np.ceil(1.5 * p['escarpment_width_m'] / spacing_m)) + 1
+        inside_m = distance_transform_edt(np.pad(core, pad, mode='edge'), sampling=spacing_m)[pad:-pad, pad:-pad]
     # Round 8 (user chose option A): the plateau is made by the stream-power solution, not by raising the
     # base. A hard-rock rim band gets strong uplift; the interior gets little. Interior heights are set by
     # the outlets through the rim, so the top stays fairly level; big rivers cut gorges through the rim and
@@ -435,18 +505,30 @@ def window_inputs_fractal(world_seed, net, first_xz_m, shape, spacing_m, thresho
     plateau = tr * tr * (3 - 2 * tr) * core
     h_zone = 0.5 * (1.0 + evaluate(fbm, X, Z, ((500_000., 1.),), world_seed, 'plateau-height'))
     rim_gain = p['plateau_rim_uplift'] * (0.6 + 0.8 * h_zone)
+    rim_weight = None if plateau_atlas is None else plateau_atlas.rim_weight(
+        world_seed, first_xz_m, shape, spacing_m)
+    if rim_weight is not None:
+        rim_gain *= rim_weight
     uplift = uplift + core * p['plateau_uplift'] + rim_band * rim_gain * np.clip(tr * 3.0, 0.0, 1.0)
     rim = rim_band
     escarpment = rim.astype(float) * p['escarpment_gully']
 
     erodibility = np.exp(evaluate(fbm, X, Z, p['erodibility_noise'], world_seed, 'erodibility'))
-    erodibility = erodibility * np.where(rim_band, p['plateau_rim_erodibility'], 1.0)
+    rim_rock = p['plateau_rim_erodibility'] if rim_weight is None else (
+        1.0 - (1.0 - p['plateau_rim_erodibility']) * rim_weight)
+    erodibility = erodibility * np.where(rim_band, rim_rock, 1.0)
     uplift, erodibility, basins = _basins(uplift, erodibility, land, X, Z, spacing_m, world_seed, p, evaluate=evaluate)
     flat = np.clip(1.0 - uplift / 0.15, 0.0, 1.0) * land
     swells = p['plains_relief_m'] * evaluate(fbm, X, Z, p['plains_relief_layers'], world_seed, 'plains-swells')
     base = np.where(land, np.maximum(1.0, base + swells * flat * np.clip(base / 60.0, 0.0, 1.0)), base)
     gully_fade = np.maximum(np.clip(uplift / 0.15, 0.0, 1.0), escarpment) * land
+    if plateau_atlas is None:
+        rim_with_neighbours = rim | np.roll(rim, 1, 0) | np.roll(rim, -1, 0) | np.roll(rim, 1, 1) | np.roll(rim, -1, 1)
+    else:
+        rim_with_neighbours = plateau_atlas.escarpment(world_seed, first_xz_m, shape, spacing_m, rim_w)
+        if atlas_native_coast:
+            rim_with_neighbours &= land
     return dict(base=base, uplift=uplift, erodibility=erodibility, land=land, X=X, Z=Z, zones=zones,
                 raster=raster, basins=basins, region=region, plateau=plateau, gully_fade=gully_fade,
-                escarpment=rim | np.roll(rim, 1, 0) | np.roll(rim, -1, 0) | np.roll(rim, 1, 1) | np.roll(rim, -1, 1),
+                escarpment=rim_with_neighbours,
                 threshold=threshold, params=p)

@@ -3,7 +3,7 @@ import numpy as np
 from numba import njit
 from .drainage import _mix64
 
-VERSION = 'global-cell-hash-flood-ties-1'
+VERSION = 'global-cell-hash-flood-ties-2'  # 2: keys from native lattice indices; domain mask; locked channels
 
 @njit(cache=True)
 def _key_lt(a, b, keys):
@@ -15,15 +15,16 @@ def _key_le(a, b, keys):
 
 @njit(cache=True)
 def _hash_flood_order(bed, outlets, valid, indptr, indices, filled, order, rank, discovered, heap_level, heap_node,
-                keys):
+                keys, locked):
     n = bed.size
     size = 0
     for node in range(n):
         filled[node] = bed[node]
-        discovered[node] = outlets[node] or not valid[node]
+        discovered[node] = outlets[node] or locked[node] or not valid[node]
         rank[node] = -1
         order[node] = -1
-        if outlets[node]:
+        # A locked channel cell is a seed at its own (pinned) height, like an outlet.
+        if outlets[node] or locked[node]:
             pos = size
             size += 1
             while pos:
@@ -85,7 +86,8 @@ def _hash_flood_order(bed, outlets, valid, indptr, indices, filled, order, rank,
 
 # --- terrain_pipeline/drainage_kernels.py:114 ---
 @njit(cache=True)
-def _hash_select_receivers(outlets, valid, x, z, indptr, indices, filled, order, rank, receiver, keys):
+def _hash_select_receivers(outlets, valid, x, z, indptr, indices, filled, order, rank, receiver, keys,
+                           locked_receiver):
     n = valid.size
     receiver[:] = -1
     for k in range(n):
@@ -93,6 +95,11 @@ def _hash_select_receivers(outlets, valid, x, z, indptr, indices, filled, order,
         if current < 0:
             continue
         if outlets[current]:
+            continue
+        if locked_receiver[current] >= 0:
+            if rank[locked_receiver[current]] >= rank[current]:
+                raise ValueError('A locked channel must descend strictly toward its terminal')
+            receiver[current] = locked_receiver[current]
             continue
         best_slope = -1.0
         best_node = -1
@@ -110,15 +117,71 @@ def _hash_select_receivers(outlets, valid, x, z, indptr, indices, filled, order,
             raise ValueError('Non-outlet node has no downstream neighbor')
 
 
+def _native_indices(mesh, n):
+    """Native lattice index of every node.
+
+    A lattice mesh (``shape`` and ``origin_native_xz``) gives them exactly. Any
+    other node set (e.g. a renumbered copy) must sit on an aligned frame, where
+    rounding the position recovers the index; otherwise this raises.
+    """
+    if hasattr(mesh, 'shape') and hasattr(mesh, 'origin_native_xz'):
+        rows, cols = mesh.shape
+        if rows * cols != n:
+            raise ValueError('Mesh shape does not match the outlets')
+        x = np.tile(np.arange(cols, dtype='i8'), rows) + int(mesh.origin_native_xz[0])
+        z = np.repeat(np.arange(rows, dtype='i8'), cols) + int(mesh.origin_native_xz[1])
+        return x, z
+    fx = np.asarray(mesh.node_x_m) / mesh.spacing_m
+    fz = np.asarray(mesh.node_z_m) / mesh.spacing_m
+    if max(np.max(np.abs(fx - np.rint(fx)), initial=0.), np.max(np.abs(fz - np.rint(fz)), initial=0.)) > .4:
+        raise ValueError('Nodes off an aligned lattice need a mesh with origin_native_xz')
+    return np.rint(fx).astype('i8'), np.rint(fz).astype('i8')
+
+
 class HashTieRouting:
-    """Reusable working arrays, keyed by absolute native grid coordinates."""
-    def __init__(self, mesh, outlets, world_seed):
+    """Reusable working arrays, keyed by absolute native grid coordinates.
+
+    Tie keys come from each node's native lattice index (``mesh.origin_native_xz``
+    plus its row/column), so every window on the same lattice shares them even
+    when its metric origin is not a multiple of the spacing.
+
+    ``valid`` (optional) restricts routing to an irregular domain: invalid cells
+    get no receiver, never enter ``order``, and no water crosses into them.
+    ``route`` then returns an ``order`` holding only the valid cells.
+
+    ``locked_receiver`` (optional, -1 = free) fixes a channel: a locked cell
+    always drains to its locked receiver, which must be a mesh neighbour and
+    either an outlet or another locked cell, so the channel carries its water
+    to an outlet. Locked cells are flood seeds at their own height; their
+    heights must descend strictly along the channel. Callers pin their heights.
+    """
+    def __init__(self, mesh, outlets, world_seed, *, valid=None, locked_receiver=None):
         self.mesh = mesh
         self.outlets = np.asarray(outlets, bool).ravel()
         n = self.outlets.size
-        self.valid = np.ones(n, bool)
-        x = np.rint(np.asarray(mesh.node_x_m) / mesh.spacing_m).astype('i8')
-        z = np.rint(np.asarray(mesh.node_z_m) / mesh.spacing_m).astype('i8')
+        self.valid = np.ones(n, bool) if valid is None else np.array(valid, bool).ravel()
+        if self.valid.size != n:
+            raise ValueError('Domain mask must match the mesh')
+        if np.any(self.outlets & ~self.valid):
+            raise ValueError('Outlets must lie inside the routing domain')
+        self.locked_receiver = np.full(n, -1, dtype='i8')
+        if locked_receiver is not None:
+            locked = np.array(locked_receiver, dtype='i8').ravel()
+            if locked.size != n or np.any(locked < -1) or np.any(locked >= n):
+                raise ValueError('Locked receivers must be -1 or node indices of the mesh')
+            cells = np.flatnonzero(locked >= 0)
+            targets = locked[cells]
+            if np.any(self.outlets[cells]) or not (self.valid[cells].all() and self.valid[targets].all()):
+                raise ValueError('Locked channel cells must be valid non-outlet cells with valid receivers')
+            if not np.all(self.outlets[targets] | (locked[targets] >= 0)):
+                raise ValueError('A locked channel must end at an outlet')
+            for cell, target in zip(cells, targets):
+                if target not in mesh.indices[mesh.indptr[cell]:mesh.indptr[cell + 1]]:
+                    raise ValueError('A locked receiver must be a mesh neighbour')
+            self.locked_receiver = locked
+        self.locked = self.locked_receiver >= 0
+        self.count = int(np.count_nonzero(self.valid))
+        x, z = _native_indices(mesh, n)
         self.keys = _mix64(x.view('u8') ^ _mix64(z.view('u8')) ^ np.uint64(world_seed))
         self.filled = np.empty(n)
         self.order = np.empty(n, dtype='i8')
@@ -132,8 +195,9 @@ class HashTieRouting:
         m = self.mesh
         _hash_flood_order(np.asarray(bed).ravel(), self.outlets, self.valid,
                          m.indptr, m.indices, self.filled, self.order, self.rank,
-                         self.discovered, self.heap_level, self.heap_node, self.keys)
+                         self.discovered, self.heap_level, self.heap_node, self.keys, self.locked)
         _hash_select_receivers(self.outlets, self.valid, m.node_x_m, m.node_z_m,
                                m.indptr, m.indices, self.filled, self.order, self.rank,
-                               self.receiver, self.keys)
-        return self.receiver, self.order
+                               self.receiver, self.keys, self.locked_receiver)
+        # Only valid cells are ordered; with no domain mask this is the whole array.
+        return self.receiver, self.order[:self.count]

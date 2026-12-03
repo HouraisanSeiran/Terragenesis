@@ -7,7 +7,7 @@ from numba import njit
 
 from terrain_pipeline.drainage import flood_route_arrays, pool_labels
 
-VERSION = "pyramid-closed-basins-fu2-v1"
+VERSION = "pyramid-closed-basins-fu2-v2"  # 2: upstream spill cascades; optional runoff field
 NO_WATER = 0
 FRESH_TAIL_LAKE = 1
 SALINE_LAKE = 2
@@ -33,6 +33,10 @@ class BasinRecord:
     lake_stage_m: float | None
     water_class: int
     endorheic: bool
+    upstream_inflow_m3_year: float = 0.
+    outflow_m3_year: float = 0.
+    downstream_basin_id: int = -1
+    marine: bool = False
 
 
 @dataclass(frozen=True)
@@ -42,6 +46,27 @@ class ClosedBasinsResult:
     water_class: np.ndarray
     inland_anchor_mask: np.ndarray
     inland_base_m: np.ndarray
+    network: "DepressionNetwork"
+
+
+@dataclass(frozen=True)
+class DepressionNetwork:
+    filled: np.ndarray
+    order: np.ndarray
+    receiver: np.ndarray
+    labels: np.ndarray
+    owner: np.ndarray
+    spill_cells: np.ndarray
+    downstream: np.ndarray
+    cascade: np.ndarray
+
+
+@dataclass(frozen=True)
+class ClosedBasinForcing:
+    cell_area_m2: np.ndarray | None = None
+    outlet_mask: np.ndarray | None = None
+    monthly_runoff_mm: np.ndarray | None = None
+    exclude_marine: bool = False
 
 
 @njit(cache=True)
@@ -80,6 +105,34 @@ def _fu_runoff_mm(precip, pet):
     return precip * fraction
 
 
+def _downstream_basins(owner, spill_cells, count):
+    """Receiving depression of each group's spill (-1 when it reaches an outlet).
+
+    Returns the receivers and an upstream-first processing order. Flow on the
+    filled surface only descends, so the spill graph is a forest; a cycle
+    means the labelling is inconsistent and is an error.
+    """
+    downstream = np.full(count, -1, np.int64)
+    has_spill = spill_cells >= 0
+    downstream[has_spill] = owner[spill_cells[has_spill]]
+    if np.any(downstream == np.arange(count)):
+        raise ValueError("A depression spills into itself")
+    pending = np.bincount(downstream[downstream >= 0], minlength=count)
+    ready = list(np.flatnonzero(pending == 0)[::-1])
+    order = []
+    while ready:
+        label = ready.pop()
+        order.append(label)
+        target = downstream[label]
+        if target >= 0:
+            pending[target] -= 1
+            if pending[target] == 0:
+                ready.append(target)
+    if len(order) != count:
+        raise ValueError("Depression spill graph contains a cycle")
+    return downstream, np.asarray(order, np.int64)
+
+
 def _equilibrium_stage(bed, area, equilibrium_area, spill):
     """Invert the sampled area curve, smoothing its steps for base elevation."""
     levels, group = np.unique(bed, return_inverse=True)
@@ -88,7 +141,7 @@ def _equilibrium_stage(bed, area, equilibrium_area, spill):
 
 
 def solve_closed_basins(bed_m, land_mask, mesh, monthly_precip_mm, monthly_pet_mm, *,
-                        cell_area_m2=None, outlet_mask=None):
+                        cell_area_m2=None, outlet_mask=None, monthly_runoff_mm=None):
     """Classify equal-spill depression groups using (month, row, col) climate.
 
     Nonland cells and open grid edges are flood outlets by default. Supply
@@ -99,7 +152,22 @@ def solve_closed_basins(bed_m, land_mask, mesh, monthly_precip_mm, monthly_pet_m
     Lake forcing is averaged over the potential lake footprint at spill.
     Water classes and stages only describe endorheic depressions. A salt
     flat records its bed as the base level, with no positive water depth.
+
+    A depression that overflows passes its surplus (inflow minus net lake
+    evaporation at spill) to the depression its spill reaches, so a basin's
+    water balance uses its own runoff plus every upstream overflow.
+    ``monthly_runoff_mm`` replaces the annual Fu-Budyko land yield with the
+    caller's runoff field, so classification and routed flow share one runoff.
     """
+    forcing = ClosedBasinForcing(cell_area_m2, outlet_mask, monthly_runoff_mm)
+    return classify_closed_basins(bed_m, land_mask, mesh, monthly_precip_mm, monthly_pet_mm, forcing)
+
+
+def classify_closed_basins(bed_m, land_mask, mesh, monthly_precip_mm, monthly_pet_mm, forcing):
+    """Use the same water balance with the planning layer's marine boundary."""
+    cell_area_m2 = forcing.cell_area_m2
+    outlet_mask = forcing.outlet_mask
+    monthly_runoff_mm = forcing.monthly_runoff_mm
     bed = np.ascontiguousarray(bed_m, dtype=np.float64)
     land = np.asarray(land_mask, dtype=bool)
     shape = bed.shape
@@ -118,6 +186,8 @@ def solve_closed_basins(bed_m, land_mask, mesh, monthly_precip_mm, monthly_pet_m
         raise ValueError("cell_area_m2 must be finite and positive")
     precip = _annual_depth(monthly_precip_mm, shape, "monthly_precip_mm")
     pet = _annual_depth(monthly_pet_mm, shape, "monthly_pet_mm")
+    yield_mm = (None if monthly_runoff_mm is None
+                else _annual_depth(monthly_runoff_mm, shape, "monthly_runoff_mm"))
     outlets = ~land
     if outlet_mask is None:
         outlets[[0, -1], :] = True
@@ -141,7 +211,9 @@ def solve_closed_basins(bed_m, land_mask, mesh, monthly_precip_mm, monthly_pet_m
     catchment_area = donor_totals(donor_area)
     catchment_precip = donor_totals(precip[donors] * donor_area)
     catchment_pet = donor_totals(pet[donors] * donor_area)
-    runoff_m3 = donor_totals(_fu_runoff_mm(precip[donors], pet[donors]) * donor_area) * 0.001
+    donor_yield = _fu_runoff_mm(precip[donors], pet[donors]) if yield_mm is None else yield_mm[donors]
+    runoff_m3 = donor_totals(donor_yield * donor_area) * 0.001
+    downstream, cascade = _downstream_basins(owner, spill_cells, count)
 
     pool_cells = np.flatnonzero(labels >= 0)
     pool_cells = pool_cells[np.argsort(labels[pool_cells], kind="stable")]
@@ -149,12 +221,14 @@ def solve_closed_basins(bed_m, land_mask, mesh, monthly_precip_mm, monthly_pet_m
     lake_stage = np.full(bed.size, np.nan)
     inland_base = np.full(bed.size, np.nan)
     water_class = np.full(bed.size, NO_WATER, dtype=np.uint8)
-    records = []
 
     def rc(cell):
         return divmod(int(cell), shape[1])
 
-    for label in range(count):
+    inflow = np.zeros(count)
+    outflow = np.zeros(count)
+    by_label = {}
+    for label in cascade:
         cells = pool_cells[offsets[label]:offsets[label + 1]]
         pool_area = area[cells]
         pool_bed = bed[cells]
@@ -164,12 +238,18 @@ def solve_closed_basins(bed_m, land_mask, mesh, monthly_precip_mm, monthly_pet_m
         lake_precip = float(np.dot(precip[cells], pool_area) / spill_area)
         lake_pet = float(np.dot(pet[cells], pool_area) / spill_area)
         deficit = lake_pet - lake_precip
+        supply_m3 = runoff_m3[label] + inflow[label]
         equilibrium_area = None
         if deficit > 0.:
-            equilibrium_area = float(runoff_m3[label] * 1000. / deficit)
-        elif runoff_m3[label] == 0. and lake_precip == 0.:
+            equilibrium_area = float(supply_m3 * 1000. / deficit)
+        elif supply_m3 == 0. and lake_precip == 0.:
             equilibrium_area = 0.
-        endorheic = equilibrium_area is not None and equilibrium_area < spill_area
+        spill_cell = spill_cells[label]
+        marine = False
+        if forcing.exclude_marine and spill <= 0. and spill_cell >= 0:
+            neighbors = mesh.indices[mesh.indptr[spill_cell]:mesh.indptr[spill_cell + 1]]
+            marine = not land.ravel()[spill_cell] or np.any(~land.ravel()[neighbors] & (bed[neighbors] <= 0.))
+        endorheic = not marine and equilibrium_area is not None and equilibrium_area < spill_area
         stage = None
         kind = NO_WATER
         if endorheic:
@@ -187,11 +267,19 @@ def solve_closed_basins(bed_m, land_mask, mesh, monthly_precip_mm, monthly_pet_m
             lake_stage[floor_cell] = stage
             water_class[floor_cell] = kind
             inland_base[floor_cell] = stage
-        records.append(BasinRecord(
-            label, rc(floor_cell), rc(spill_cells[label]), spill, float(catchment_area[label]), spill_area,
+        else:
+            # Surplus over the spill-level lake's net evaporation leaves at the spill.
+            outflow[label] = float(supply_m3) if marine else max(float(supply_m3 - deficit * spill_area * 0.001), 0.)
+            if not marine and downstream[label] >= 0:
+                inflow[downstream[label]] += outflow[label]
+        by_label[int(label)] = BasinRecord(
+            int(label), rc(floor_cell), rc(spill_cells[label]), spill, float(catchment_area[label]), spill_area,
             float(catchment_precip[label] / catchment_area[label]),
             float(catchment_pet[label] / catchment_area[label]),
-            lake_precip, lake_pet, float(runoff_m3[label]), equilibrium_area, stage, kind, endorheic))
+            lake_precip, lake_pet, float(runoff_m3[label]), equilibrium_area, stage, kind, endorheic,
+            float(inflow[label]), float(outflow[label]), int(downstream[label]), marine)
+    records = [by_label[label] for label in range(count)]
 
+    network = DepressionNetwork(filled, order, receiver, labels, owner, spill_cells, downstream, cascade)
     return ClosedBasinsResult(tuple(records), lake_stage.reshape(shape), water_class.reshape(shape),
-                              np.isfinite(inland_base).reshape(shape), inland_base.reshape(shape))
+                              np.isfinite(inland_base).reshape(shape), inland_base.reshape(shape), network)

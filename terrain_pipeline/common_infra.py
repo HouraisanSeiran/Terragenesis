@@ -1550,8 +1550,12 @@ class RainfallForcing:
         )
 
 
-def receiver_first_order(receiver, *, cycle_message):
-    """Stable receiver-first order for a flat, normalized graph with -1 terminals."""
+def receiver_first_order(receiver, *, cycle_message, allow_partial=False):
+    """Stable receiver-first order for a flat, normalized graph with -1 terminals.
+
+    Diagnostic callers can request the maximal acyclic portion; production
+    callers reject cycles and retain the original ordering.
+    """
     donors = np.bincount(receiver[receiver >= 0], minlength=receiver.size)
     queue = deque(np.flatnonzero(donors == 0).tolist())
     forward = np.empty(receiver.size, np.int64)
@@ -1565,9 +1569,9 @@ def receiver_first_order(receiver, *, cycle_message):
             donors[downstream] -= 1
             if donors[downstream] == 0:
                 queue.append(downstream)
-    if count != receiver.size:
+    if count != receiver.size and not allow_partial:
         raise ValueError(cycle_message)
-    return forward[::-1].copy()
+    return forward[:count][::-1].copy()
 
 
 @dataclass(frozen=True)

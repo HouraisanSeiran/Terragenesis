@@ -1,5 +1,21 @@
 # Terragenesis 核心算法
 
+<p align="center">
+  <img src="docs/images/region-600km-summer.jpg" width="640" alt="A 600 km mountain region generated from one seed">
+</p>
+<p align="center"><sub>600 km 山脉区域（夏），由一个种子生成；风格化渲染 · A 600 km mountain region in summer, generated from one seed (stylized rendering)</sub></p>
+
+<table>
+  <tr>
+    <td width="44%"><img src="docs/images/continent-rivers-lakes.jpg" alt="Continent-scale rivers and lakes"></td>
+    <td width="56%"><img src="docs/images/detail-summer-autumn.jpg" alt="The same mountains in summer and autumn"></td>
+  </tr>
+  <tr>
+    <td><sub>约 1 万 km 宽的大陆：12 km 规划层上的主要河流和湖泊 · A continent about 10,000 km across: main rivers and lakes from the 12 km planning layer</sub></td>
+    <td><sub>同一片山区的夏（左）与秋（右） · The same mountains in summer (left) and autumn (right)</sub></td>
+  </tr>
+</table>
+
 面向世界地形生成的 Python 算法源码。包含板块构造、山系和岛链、气候与陆面水文、河湖与三角洲、水沙过程，以及局部三维地貌与几何表示。各模块有独立的适用边界；完整无限世界生成尚未通过端到端验收。
 
 **English summary.** Terragenesis is a physically based terrain generator in Python. From a single world seed it builds plate-driven mountain belts, runs river incision with isostatic rebound, solves a latitude-belt climate, and settles lakes, wetlands and sediment fill, all on CPU and without saved input data. A 600 km × 600 km region at 960 m resolution takes about 2 minutes and under 1 GB of memory. Statistics are checked against Earth data: Hack's law, basin-size distribution (HydroRIVERS) and the share of endorheic land. Infinite-world generation is still in development. Licensed under Apache-2.0.

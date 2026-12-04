@@ -794,9 +794,8 @@ def _run_diagnostic_months(tasks, shape):
             per_worker_bytes=MONTH_WORKER_BYTES_PER_CELL * cells + MONTH_WORKER_BASE_BYTES + factor_bytes)
     if workers <= 1:
         return [_diagnostic_month(task) for task in tasks]
-    from concurrent.futures import ProcessPoolExecutor
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        return list(pool.map(_diagnostic_month, tasks))
+    from terrain_pipeline.parallel_workers import pool_map
+    return pool_map(_diagnostic_month, tasks, workers)
 
 
 def solve_diagnostic_monthly_rain(

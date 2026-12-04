@@ -5,7 +5,7 @@
 `procedural_mountain_processes`。同组重名的 `ALGORITHM` / `ALGORITHM_ID` / `FAMILIES` /
 `sample_stages` / `rasterize` / `_coordinates` 按算法线起命名变体。
 `ProductMountainConfig`、`_fields`、`ProductMountainConfig` 相关名字**保持原样**——
-织梦闭包 `skeleton_mountains` 直接引用它们。
+游戏端的 `skeleton_mountains` 直接引用它们。
 """
 
 

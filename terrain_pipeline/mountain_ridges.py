@@ -617,7 +617,7 @@ def _envelope_strip(task):
 
 def _segment_envelope_parallel(net, shape, first_xz_m, S, wx, wz, wamp, pe, width_scale, periodic_z=True):
     """(env, level) from row strips in worker processes, or None when serial is the better choice."""
-    from concurrent.futures import ProcessPoolExecutor
+    from .parallel_workers import pool_map
     nz, nx = shape
     segs, levs, k0, rows, cols = _segment_table(net, shape, first_xz_m, S, wamp, width_scale)
     if not segs.size:
@@ -644,10 +644,9 @@ def _segment_envelope_parallel(net, shape, first_xz_m, S, wx, wz, wamp, pe, widt
                       np.ascontiguousarray(wx[r0:r1]), np.ascontiguousarray(wz[r0:r1]), float(wamp), float(pe), r0, r1, periodic_z))
     env = np.zeros(shape, np.float32)
     level = np.zeros(shape, np.int8)
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        for r0, r1, strip_env, strip_level in pool.map(_envelope_strip, tasks):
-            env[r0:r1] = strip_env
-            level[r0:r1] = strip_level
+    for r0, r1, strip_env, strip_level in pool_map(_envelope_strip, tasks, workers):
+        env[r0:r1] = strip_env
+        level[r0:r1] = strip_level
     return env, level
 
 
@@ -872,8 +871,7 @@ def _noise_grid(spec, shape, first, S):
     TG_WORKERS override). Every value is computed in the same block as the serial loop, so results are identical."""
     nz, nx = shape
     if nz * nx >= NOISE_PARALLEL_MIN_CELLS:
-        from concurrent.futures import ProcessPoolExecutor
-        from .parallel_workers import recommended_workers
+        from .parallel_workers import pool_map, recommended_workers
         blocks = -(-nz // NOISE_BLOCK_ROWS)
         workers = recommended_workers(blocks, per_worker_bytes=NOISE_BYTES_PER_CELL * NOISE_BLOCK_ROWS * nx)
         if workers > 1:
@@ -881,9 +879,8 @@ def _noise_grid(spec, shape, first, S):
             tasks = [(spec, nx, tuple(first), float(S), int(g[0]) * NOISE_BLOCK_ROWS,
                       min(nz, (int(g[-1]) + 1) * NOISE_BLOCK_ROWS)) for g in groups if len(g)]
             out = np.empty(shape, np.float32)
-            with ProcessPoolExecutor(max_workers=workers) as pool:
-                for r0, r1, rows in pool.map(_noise_rows, tasks):
-                    out[r0:r1] = rows
+            for r0, r1, rows in pool_map(_noise_rows, tasks, workers):
+                out[r0:r1] = rows
             return out
     return _fr().blocked_grid(shape, first, S, lambda x, z: _noise_value(spec, x, z))
 
@@ -948,7 +945,7 @@ def _belt_fields(belts, shape, first, S, wx, wz, wamp, floor_edge, *, periodic_z
     equals the serial loop exactly."""
     nz, nx = shape
     if nz * nx >= NOISE_PARALLEL_MIN_CELLS:
-        from concurrent.futures import ProcessPoolExecutor
+        from .parallel_workers import pool_map
         workers, strips = _strip_plan(nz, nx)
         if workers > 1:
             bounds = np.linspace(0, nz, strips + 1).astype(int)
@@ -958,9 +955,8 @@ def _belt_fields(belts, shape, first, S, wx, wz, wamp, floor_edge, *, periodic_z
             q = np.zeros(shape, np.float32)
             fl = np.zeros(shape, np.float32)
             bid = np.full(shape, -1, np.int16)
-            with ProcessPoolExecutor(max_workers=workers) as pool:
-                for r0, r1, sq, sf, sb in pool.map(_belt_rows, tasks):
-                    q[r0:r1], fl[r0:r1], bid[r0:r1] = sq, sf, sb
+            for r0, r1, sq, sf, sb in pool_map(_belt_rows, tasks, workers):
+                q[r0:r1], fl[r0:r1], bid[r0:r1] = sq, sf, sb
             return q, fl, bid
     _, _, q, fl, bid = _belt_rows((belts, shape, first, S, wx, wz, wamp, floor_edge, 0, nz, periodic_z))
     return q, fl, bid

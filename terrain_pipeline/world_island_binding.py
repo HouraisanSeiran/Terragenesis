@@ -415,7 +415,7 @@ def compose_world(binding, elevation_m, first_xz_m, spacing_m, period_x_m=None):
                   first_xz_m[0]+(shape[1]-.5)*spacing_m,first_xz_m[1]+(shape[0]-.5)*spacing_m)
         # The caller already holds this exact grid (elevation_m), so the raster is no larger than it:
         # rasterize's 1e6 default output guard must not cap the world size here. Memory is the caller's
-        # explicit budget (world_terrain memory_guard / 织梦 job estimate), not a fixed cell count.
+        # explicit budget (world_terrain memory_guard / the game's job estimate), not a fixed cell count.
         fractions = consumers.rasterize(product,bounds,spacing_m,2,
                                         max_cells=max(1000000,(shape[0]+1)*(shape[1]+1)))
     finally:

@@ -13,7 +13,7 @@ round-off. No LU factor is built, the work per sweep is O(cells), and
 successive solves of one month (land recycling) start from the previous
 columns.
 
-2026-12-02 (Claude): on the 500 x 1000 planet grid of terrain round 33 one
+Benchmark (2026-12-02): on the 500 x 1000 planet grid of terrain round 33 one
 month's solve took 35.6 s with 8 tiles x 32 sweeps of tile LU factors, and
 1.2 s here (0.4 s warm); largest column difference 3.8e-11 of the maximum.
 Opt-in through ``partition={'solver': 'sweep', ...}``; the tile solver stays

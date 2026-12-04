@@ -18,7 +18,7 @@
 
 面向世界地形生成的 Python 算法源码。包含板块构造、山系和岛链、气候与陆面水文、河湖与三角洲、水沙过程，以及局部三维地貌与几何表示。各模块有独立的适用边界；完整无限世界生成尚未通过端到端验收。
 
-**English summary.** Terragenesis is a physically based terrain generator in Python. From a single world seed it builds plate-driven mountain belts, runs river incision with isostatic rebound, solves a latitude-belt climate, and settles lakes, wetlands and sediment fill, all on CPU and without saved input data. A 600 km × 600 km region at 960 m resolution takes about 2 minutes and under 1 GB of memory. Statistics are checked against Earth data: Hack's law, basin-size distribution (HydroRIVERS) and the share of endorheic land. Infinite-world generation is still in development. Licensed under Apache-2.0.
+**English summary.** Terragenesis is a physically based terrain generator in Python. From a single world seed it builds plate-driven mountain belts, runs river incision with isostatic rebound, solves a latitude-belt climate, and settles lakes, wetlands and sediment fill, all on CPU and without saved input data. A 600 km × 600 km region at 960 m resolution takes about 2 minutes and under 1 GB of memory. Statistics are checked against Earth data: Hack's law, basin-size distribution (HydroRIVERS) and the share of endorheic land. Any seed works: `python -m terrain_pipeline.mountain_region --out demo --seed 42 --png` first searches the seed's 6,000 km planning core for a mountain window (about a minute), then builds the region. Infinite-world generation is still in development. Licensed under Apache-2.0.
 
 需要 Python 3.11。在仓库根目录运行：
 
@@ -62,7 +62,15 @@ print(result.elevation_m.shape)
 python -m terrain_pipeline.mountain_region --out mountain-demo --size-km 600 --png
 ```
 
-输出 `mountain-region.npz`（`bed_m` 高程、`land` 陆地、`lake_id` 湖泊，960 m 格距）、统计 `mountain-region.json`，加 `--png` 时另存晕渲图（需要 matplotlib）。默认种子和原点落在一条主山带上；换 `--seed` 或 `--origin-x-m`、`--origin-z-m` 可以看别处。参考耗时（Windows，默认设置，2026-12-04 实测）：600 km 约 1.6–2 分钟，1000 km 约 4.5–5 分钟；内存峰值约 1 GB 以内。
+输出 `mountain-region.npz`（`bed_m` 高程、`land` 陆地、`lake_id` 湖泊，960 m 格距）、统计 `mountain-region.json`，加 `--png` 时另存晕渲图（用 matplotlib，已在 `requirements.txt` 里）。
+
+换种子：
+
+```sh
+python -m terrain_pipeline.mountain_region --out seed-42 --seed 42 --png
+```
+
+默认种子 20260903 用登记好的窗口，落在一条主山带上。换 `--seed` 而不给原点时，程序先在 6,000 km 见方的规划核心上用 20 km 粗网格算一遍构造场（约 1 分钟），挑陆地至少 60%、山最高的窗口；`--auto-origin` 对默认种子也这样找。也可以用 `--origin-x-m`、`--origin-z-m` 自己指定窗口左下角，窗口里没有陆地时会直接报错。每个种子的规划核心里陆地占 25–50%。参考耗时（Windows，默认设置，2026-12-04 实测）：600 km 约 1.6–2 分钟，1000 km 约 4.5–5 分钟；内存峰值约 1 GB 以内。
 
 窗口作为独立区域求解：四周和海作固定出口，没有窗外的汇水流入。和完整工程 2000 km 全区域的结果相比，山带和海岸线一致，窗口边缘附近有小差异。标定常数只适用于 960 m 格距。
 

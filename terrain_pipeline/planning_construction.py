@@ -145,6 +145,10 @@ def build_construction(seed, origin, shape, dx, *, domain=PlanningDomain(), cach
             historical["land"] = changed["land"]
         del changed
     del hist, net
+    if not historical["land"].any():
+        raise ValueError(
+            f"no land in this window (seed {seed}, origin {origin[0]:.0f}, {origin[1]:.0f} m): pick another origin, "
+            "or omit the origin to let mountain_region search for a mountain window")
     if progress:
         progress("P1 forcing")
     fields, report = build_region_broad(seed, origin, shape, dx, historical,

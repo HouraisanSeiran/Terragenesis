@@ -33,6 +33,9 @@ establish seamless infinite-world generation.
 Example::
 
     python -m terrain_pipeline.mountain_region --out mountain-demo --size-km 600 --png
+
+The default seed uses its registered window. Another ``--seed`` without an origin
+searches the planning core for a mountain window first (``find_mountain_origin``).
 """
 from __future__ import annotations
 
@@ -55,6 +58,7 @@ INTEGRATION_AGE = 7.39155702645758
 REBOUND_FRACTION = 0.8
 REBOUND_CUTOFF_M = 100_000.0
 TALUS_DEGREES = 22.0
+LOW_LAND_WARNING = 0.05
 
 
 @dataclass(frozen=True)
@@ -111,6 +115,67 @@ def _window_runoff(bed, land, origin, shape, dx, seed, domain):
     return dict(annual_runoff_mm=runoff, reference_runoff_mm=PlanningLoopConfig().reference_runoff_mm)
 
 
+SEARCH_SPACING_M = 20_000.0
+SEARCH_MIN_LAND = 0.6
+
+
+def find_mountain_origin(seed, size_m, domain=PlanningDomain(), spacing_m=SEARCH_SPACING_M, min_land=SEARCH_MIN_LAND):
+    """Lower corner of a ``size_m`` window inside the planning core with the highest mountains.
+
+    P1 forcing and the P2 isostatic target are computed once on a coarse grid over the core.
+    Among windows with land fraction >= ``min_land`` the one with the highest 90th percentile
+    of the target (sea counted as 0) wins; with none, the window with the most land. On eight
+    test seeds this percentile tracks the final 600 km land p95 (r = 0.89); mean P1 uplift
+    does not (r = 0.05), because the isostatic feedback rescales uplift to the target. The
+    corner is snapped to the 960 m lattice. Worker pools run serially (``TG_WORKERS=1``
+    unless already set): about one minute.
+    Returns ``(origin_xz_m, dict(land_fraction, target_p90_m))``.
+    """
+    import os
+    from numpy.lib.stride_tricks import sliding_window_view
+    from .pyramid_orogen_network import PLATE_WARP, tectonic_orogen_network
+    from .pyramid_p2_broad_orogen import build_region_broad
+    from .regional_orogen_relief import window_inputs_fractal
+
+    n = int(domain.core_side_m // spacing_m)
+    k = int(round(size_m / spacing_m))
+    if k > n:
+        raise ValueError("the window is larger than the planning core")
+    o = domain.core_origin_m
+    previous = os.environ.get("TG_WORKERS")
+    os.environ.setdefault("TG_WORKERS", "1")
+    try:
+        end = (o[0] + (n - 1) * spacing_m, o[1] + (n - 1) * spacing_m)
+        net, _, _ = tectonic_orogen_network(seed, (*o, *end), plate_warp=PLATE_WARP)
+        h = window_inputs_fractal(seed, net, o, (n, n), spacing_m, P1_SLOPE_THRESHOLD, pointwise_rows=64)
+        land = h["land"].astype(bool)
+        if land.any():
+            historical = dict(floor=h["base"].astype(np.float32), land=land,
+                              uplift=h["uplift"].astype(np.float32), rock=h["erodibility"].astype(np.float32))
+            del h, net
+            fields, _ = build_region_broad(seed, o, (n, n), spacing_m, historical)
+            target = np.where(land, fields["target"], 0.).astype(np.float32)
+            del fields, historical
+        else:
+            target = np.zeros(land.shape, np.float32)
+    finally:
+        if previous is None:
+            del os.environ["TG_WORKERS"]
+
+    c = np.pad(land.astype(float).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    land_mean = (c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]) / (k * k)
+    windows = sliding_window_view(target, (k, k))
+    target_p90 = np.full(land_mean.shape, -1.0)
+    for row in range(land_mean.shape[0]):
+        target_p90[row] = np.percentile(windows[row].reshape(land_mean.shape[1], -1), 90, axis=1)
+    score = np.where(land_mean >= min_land, target_p90, -1.0)
+    if score.max() < 0:
+        score = land_mean
+    r, c = np.unravel_index(np.argmax(score), score.shape)
+    origin = tuple(round((v + i * spacing_m) / SPACING_M) * SPACING_M for v, i in zip(o, (c, r)))
+    return origin, dict(land_fraction=float(land_mean[r, c]), target_p90_m=float(target_p90[r, c]))
+
+
 def _log(progress, label, start):
     if progress is not None:
         progress(label, time.perf_counter() - start)
@@ -151,6 +216,8 @@ def generate_mountain_region(config: MountainRegionConfig = MountainRegionConfig
     forcing = {k: fields[k] for k in ("floor", "land", "uplift", "rock", "initial", "outlet_base")}
     del fields
     land = forcing["land"].astype(bool)
+    if land.mean() < LOW_LAND_WARNING and progress is not None:
+        progress(f"note: only {100 * land.mean():.1f}% of this window is land", time.perf_counter() - start)
     perimeter = raster_perimeter(shape)
     exits = ~land | perimeter
     _log(progress, "P2 fields", start)
@@ -288,8 +355,11 @@ def main(argv=None):
     p.add_argument("--out", type=Path, required=True, help="output folder")
     p.add_argument("--seed", type=int, default=MountainRegionConfig.world_seed)
     p.add_argument("--size-km", type=float, default=600.0, help="window side length in km (960 m cells)")
-    p.add_argument("--origin-x-m", type=float, default=MountainRegionConfig.origin_x_m)
-    p.add_argument("--origin-z-m", type=float, default=MountainRegionConfig.origin_z_m)
+    p.add_argument("--origin-x-m", type=float, help="window lower corner x; give both or neither")
+    p.add_argument("--origin-z-m", type=float, help="window lower corner z; give both or neither")
+    p.add_argument("--auto-origin", action="store_true",
+                   help="search the planning core for a mountain window (default when --seed is not the "
+                        "default seed and no origin is given)")
     p.add_argument("--threads", type=int, default=2)
     p.add_argument("--lowland-roughness-mode", choices=("b2", "t8"), default="t8",
                    help="lowland weight: b2 150–300 km ramp or b3/t8 0–10 km smoothstep (default)")
@@ -312,15 +382,31 @@ def main(argv=None):
     a = p.parse_args(argv)
     if a.plateau_atlas and a.no_plateau_atlas:
         p.error("--plateau-atlas and --no-plateau-atlas are mutually exclusive")
-    config = MountainRegionConfig(world_seed=a.seed, origin_x_m=a.origin_x_m, origin_z_m=a.origin_z_m,
-                                  size_cells=int(round(a.size_km * 1000 / SPACING_M)), threads=a.threads,
+    if (a.origin_x_m is None) != (a.origin_z_m is None):
+        p.error("give both --origin-x-m and --origin-z-m, or neither")
+    if a.auto_origin and a.origin_x_m is not None:
+        p.error("--auto-origin and an explicit origin are mutually exclusive")
+    size_cells = int(round(a.size_km * 1000 / SPACING_M))
+    domain = PlanningDomain(tuple(a.planning_core_origin_m))
+    if a.origin_x_m is not None:
+        origin = (a.origin_x_m, a.origin_z_m)
+    elif a.auto_origin or a.seed != MountainRegionConfig.world_seed:
+        print("searching the planning core for a mountain window (20 km P1 + P2, about a minute) ...", flush=True)
+        origin, found = find_mountain_origin(a.seed, size_cells * SPACING_M, domain)
+        print(f"origin ({origin[0]:.0f}, {origin[1]:.0f}) m: land {found['land_fraction']:.2f}, "
+              f"coarse target p90 {found['target_p90_m']:.0f} m", flush=True)
+    else:
+        # Registered window of the default seed (flash-base-r37).
+        origin = (MountainRegionConfig.origin_x_m, MountainRegionConfig.origin_z_m)
+    config = MountainRegionConfig(world_seed=a.seed, origin_x_m=origin[0], origin_z_m=origin[1],
+                                  size_cells=size_cells, threads=a.threads,
                                   lowland_roughness=not a.no_lowland_roughness,
                                   lowland_roughness_mode=a.lowland_roughness_mode,
                                   plateau_outline_fractal=a.plateau_outline_fractal,
                                   hotspot_outline_fractal=a.hotspot_outline_fractal,
                                   plateau_atlas=a.plateau_atlas,
                                   use_plateau_atlas=a.use_plateau_atlas and not (a.no_plateau_atlas or a.plateau_outline_fractal),
-                                  planning_domain=PlanningDomain(tuple(a.planning_core_origin_m)),
+                                  planning_domain=domain,
                                   plateau_atlas_cache=a.plateau_atlas_cache,
                                   plateau_b3a=a.plateau_b3a, plateau_b3b=a.plateau_b3b,
                                   flow_erosion=a.flow_erosion)

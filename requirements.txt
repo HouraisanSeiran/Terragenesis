@@ -1,5 +1,6 @@
 affine>=2.4,<4
 manifold3d==3.5.4
+matplotlib>=3.7,<4
 networkx>=3,<4
 numba>=0.57,<1
 numpy>=1.24,<3

@@ -329,6 +329,44 @@ def _calibrated_threshold(preset, seed, layout_id, region_side, water, frame, ca
     return float(np.quantile(values, 1.0 - target))
 
 
+#: Default planning core (x0, z0, side) in metres; equals ``planning_construction.PlanningDomain()``.
+PLANNING_CORE_FRAME_M = (-2_999_040.0, -5_999_040.0, 6_000_000.0)
+#: Allowed land fraction inside the planning core (user decision 2026-12-04).
+PLANNING_CORE_LAND_BAND = (0.25, 0.50)
+
+
+@lru_cache(maxsize=32)
+def _core_band_threshold(preset, seed, layout_id, region_side, threshold, core_frame, land_band):
+    """Keep ``threshold`` when the core's land fraction lies in ``land_band``; else move it to the nearest edge."""
+    ox, oz, side = core_frame
+    axis = (np.arange(512, dtype=np.float64) + .5) * side / 512
+    x, z = np.meshgrid(ox + axis, oz + axis)
+    values = _field_values(preset, seed, layout_id, region_side, x, z, None)
+    land = float(np.mean(values > threshold))
+    low, high = land_band
+    if low <= land <= high:
+        return threshold
+    return float(np.quantile(values, 1.0 - (low if land < low else high)))
+
+
+def core_banded_field(spec, x_m, z_m, core_frame=PLANNING_CORE_FRAME_M, land_band=PLANNING_CORE_LAND_BAND):
+    """``layout_field`` for an infinite ocean preset, with the core land fraction held in ``land_band``.
+
+    The threshold is still one number per seed, so the field stays coordinate-pure. A seed whose
+    core already lies inside the band gets exactly ``layout_field``. Outside the core the land
+    fraction is free to drift, as before.
+    """
+    if spec.mode != MODE_INFINITE or spec.preset == "lakes":
+        raise LayoutError("core_banded_field() needs an infinite ocean preset")
+    x, z = np.broadcast_arrays(np.asarray(x_m, dtype=np.float64),
+                               np.asarray(z_m, dtype=np.float64))
+    threshold = _core_band_threshold(spec.preset, spec.world_seed, spec.layout_id, spec.region_side_m,
+                                     _threshold(spec), tuple(map(float, core_frame)),
+                                     tuple(map(float, land_band)))
+    return _field_values(spec.preset, spec.world_seed, spec.layout_id, spec.region_side_m,
+                         x, z, None) - threshold
+
+
 def _threshold(spec):
     frame = ((*spec.frame_origin_m, spec.frame_side_m) if spec.mode == MODE_FINITE else None)
     calibration = frame if frame is not None else (0.0, 0.0, 12_288_000.0)

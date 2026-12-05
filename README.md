@@ -26,7 +26,7 @@ It runs on the CPU and reads no stored maps or training data. The same seed give
 
 ## Quick start
 
-Python 3.11 or 3.12. From the repository root:
+Python 3.11 (the tested version). From the repository root:
 
 ```sh
 python -m pip install -r requirements.txt
@@ -93,6 +93,7 @@ The land is too flat because only orogens are uplifted. Hills and low plateaus a
 **Other known limits:**
 - Ranges are often one-sided: steep on one side, with a broad plain on the other.
 - Lowland plains have too many parallel channels; see the continent image.
+- In the planning layer, some sediment-filled basins become dead-flat plates: inland basin floors (about 0.8 million km² on the 10,000 km test continent) and sea-level delta surfaces.
 - Some plains show radial, star-shaped hills. The cause is not yet diagnosed.
 - Each window is solved as its own region, with the sea and the window edge as fixed outlets. Neighbouring windows do not join seamlessly. Infinite-world generation is in development.
 - The calibrated constants hold only at 960 m spacing.
@@ -165,7 +166,7 @@ python -m terrain_pipeline.mountain_region --out seed-42 --seed 42 --png
 
 并行进程数：默认用逻辑核数减一，并按可用内存封顶；Windows 上还按剩余的提交内存封顶（每个工作进程载入 numpy、scipy 后约占 1 GB 提交内存）。进程池仍然内存不足时自动减半重试，最后退回单进程。可以用 `TG_WORKERS=4`（或 `TG_WORKERS=1` 单进程）自己指定；进程数不改变结果。
 
-窗口作为独立区域求解：四周和海作固定出口，没有窗外的汇水流入。和完整工程 2000 km 全区域的结果相比，山带和海岸线一致，窗口边缘附近有小差异。标定常数只适用于 960 m 格距。
+窗口作为独立区域求解：四周和海作固定出口，没有窗外的汇水流入。相邻窗口不能无缝拼接：板块和地壳厚度与窗口无关，但山脊线和抬升还依赖窗口范围，同一地点在不同窗口里可能差几十 km（正在修）。无限世界生成还在开发。标定常数只适用于 960 m 格距。
 
 ### 规划层：气候、河网与湖泊（2026-12 更新）
 
@@ -177,7 +178,7 @@ python -m terrain_pipeline.mountain_region --out seed-42 --seed 42 --png
 - 低地起伏：`world_lowland_roughness`，只依赖世界坐标的带限分形场（波长 24–500 km），可选；
 - 产品读写与调度：`planning_product`、`planning_flow`、`planning_scheduler`、`planning_construction`。
 
-当前结果对照地球数据（在作者自己的规划层运行上测得，测量脚本和 HydroRIVERS 对照数据不在本仓库）：内流区约占陆地 18–19%（地球约 20%），Hack 指数 0.52–0.55（HydroRIVERS 南美、非洲 0.51），外流湖约占陆地 0.9%（无冰川历史的地球参照 0.3–1%）。还不像地球的地方：陆地整体偏平（陆地高程中位数 134–270 m，地球 376 m；500–1,000 m 只占 5–9%，地球 19%），山脉常常一侧陡、一侧是大平原，低地的平行河道偏多，部分平原有放射状的星形小丘（原因还没查清）。`plateau_*`、`pyramid_hillslope_coupling`、`pyramid_multiflow`、`pyramid_time_steady` 和名称带 `candidate` 的模块是默认关闭的试验选项。
+当前结果对照地球数据（在作者自己的规划层运行上测得，测量脚本和 HydroRIVERS 对照数据不在本仓库）：内流区约占陆地 18–19%（地球约 20%），Hack 指数 0.52–0.55（HydroRIVERS 南美、非洲 0.51），外流湖约占陆地 0.9%（无冰川历史的地球参照 0.3–1%）。还不像地球的地方：陆地整体偏平（陆地高程中位数 134–270 m，地球 376 m；500–1,000 m 只占 5–9%，地球 19%），山脉常常一侧陡、一侧是大平原，低地的平行河道偏多，部分被泥沙填满的盆地成了完全水平的平板（内流盆地底约 80 万 km²，另有海平面三角洲面），部分平原有放射状的星形小丘（原因还没查清）。`plateau_*`、`pyramid_hillslope_coupling`、`pyramid_multiflow`、`pyramid_time_steady` 和名称带 `candidate` 的模块是默认关闭的试验选项。
 
 ## License · 许可证
 

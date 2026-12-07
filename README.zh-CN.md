@@ -38,7 +38,13 @@ python -m terrain_pipeline.mountain_region --out mountain-demo --png
 python -m terrain_pipeline.mountain_region --out seed-42 --seed 42 --png
 ```
 
-- **默认种子。** 第一条命令生成 600 km × 600 km、960 m 格距的区域，16 线程的机器上约 2 分钟。`mountain-demo/mountain-region.npz` 的 SHA-256 应为 `c2f9d68ba75f7c00…`。
+- **默认种子。** 第一条命令生成 600 km × 600 km、960 m 格距的区域，16 线程的机器上约 2 分钟。高程数组的哈希应为 `be420977c645c68c`：
+
+  ```sh
+  python -c "import numpy as np, hashlib; print(hashlib.sha256(np.load('mountain-demo/mountain-region.npz')['bed_m'].tobytes()).hexdigest()[:16])"
+  ```
+
+  请核对数组，不要核对 `.npz` 文件本身：文件字节还和 Python 补丁版本自带的 zip 写入有关（3.11.0 和 3.11.11 对同样的数组写出的 zip 文件头不同）。
 - **换种子。** 用其他种子时，程序先在这个种子 6,000 km 见方的规划核心里找一块山区窗口（约 1.5 分钟），再生成区域，合计约 3 分钟。
 - **世界地图。** `python -m terrain_pipeline.world_map --out world --level full --png` 画出 10,000 km 见方的海陆和山脉粗高度（约 3 分钟；`--level quick` 只算海陆，不到 1 分钟）。
 - **输出。**

@@ -38,7 +38,13 @@ python -m terrain_pipeline.mountain_region --out mountain-demo --png
 python -m terrain_pipeline.mountain_region --out seed-42 --seed 42 --png
 ```
 
-- **Default seed.** The first run builds a 600 km × 600 km region at 960 m spacing. It takes about 2 minutes on a 16-thread machine. `mountain-demo/mountain-region.npz` should have SHA-256 `c2f9d68ba75f7c00…`.
+- **Default seed.** The first run builds a 600 km × 600 km region at 960 m spacing. It takes about 2 minutes on a 16-thread machine. The elevation array should hash to `be420977c645c68c`:
+
+  ```sh
+  python -c "import numpy as np, hashlib; print(hashlib.sha256(np.load('mountain-demo/mountain-region.npz')['bed_m'].tobytes()).hexdigest()[:16])"
+  ```
+
+  Check the array, not the `.npz` file: the file bytes also depend on the zip writer of your Python patch version (3.11.0 and 3.11.11 write different zip headers around identical arrays).
 - **Other seeds.** With any other seed, the program first searches the seed's 6,000 km planning core for a mountain window (about 1.5 minutes), then builds the region. That makes about 3 minutes in total.
 - **World map.** `python -m terrain_pipeline.world_map --out world --level full --png` draws land, sea and coarse mountain heights over a 10,000 km square (about 3 minutes; `--level quick` gives land and sea in under a minute).
 - **Outputs.**

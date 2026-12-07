@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import os
 from functools import lru_cache
 
 import numpy as np
@@ -365,6 +366,52 @@ def core_banded_field(spec, x_m, z_m, core_frame=PLANNING_CORE_FRAME_M, land_ban
                                      tuple(map(float, land_band)))
     return _field_values(spec.preset, spec.world_seed, spec.layout_id, spec.region_side_m,
                          x, z, None) - threshold
+
+
+#: The 10,000 km world map: the planning support (core plus its 2,000 km apron).
+WORLD_MAP_FRAME_M = (-4_999_040.0, -7_999_040.0, 10_000_000.0)
+#: Default land band of the world map page (user decision 2026-12-05).
+WORLD_MAP_LAND_BAND = (0.30, 0.40)
+#: ``"x0,z0,side,low,high"``: frame and band ``landform_field`` holds instead of the planning core
+#: and 25-50%. An environment variable, so worker processes started later inherit it.
+LAND_POLICY_ENV = "TG_LAND_POLICY"
+
+
+def land_policy():
+    """``(frame, band)`` the land fraction is held to: the planning core and 25-50% by default."""
+    raw = os.environ.get(LAND_POLICY_ENV, "").strip()
+    if not raw:
+        return PLANNING_CORE_FRAME_M, PLANNING_CORE_LAND_BAND
+    try:
+        values = tuple(float(v) for v in raw.split(","))
+    except ValueError:
+        values = ()
+    if len(values) != 5:
+        raise LayoutError(f"{LAND_POLICY_ENV} must be x0,z0,side,low,high, got {raw!r}")
+    frame, band = values[:3], values[3:]
+    if not (math.isfinite(sum(values)) and frame[2] > 0 and 0.0 < band[0] <= band[1] < 1.0):
+        raise LayoutError(f"{LAND_POLICY_ENV} needs a frame side > 0 and 0 < low <= high < 1, got {raw!r}")
+    return frame, band
+
+
+def set_land_policy(frame=None, band=None):
+    """Hold the land fraction of ``frame`` in ``band`` in this process and the workers it starts.
+
+    ``None`` for both restores the default (planning core, 25-50%); a lone ``band`` uses the world map frame.
+    """
+    if frame is None and band is None:
+        os.environ.pop(LAND_POLICY_ENV, None)
+        return
+    frame = tuple(map(float, frame if frame is not None else WORLD_MAP_FRAME_M))
+    band = tuple(map(float, band if band is not None else WORLD_MAP_LAND_BAND))
+    os.environ[LAND_POLICY_ENV] = ",".join(repr(v) for v in (*frame, *band))
+    land_policy()  # validate now, not in a worker
+
+
+def landform_field(world_seed, x_m, z_m):
+    """The land-form field every P1 window reads: > 0 is land; the land fraction follows ``land_policy``."""
+    frame, band = land_policy()
+    return core_banded_field(LayoutSpec("earth", .65, world_seed=int(world_seed)), x_m, z_m, frame, band)
 
 
 def _threshold(spec):

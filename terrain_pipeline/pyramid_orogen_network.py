@@ -25,9 +25,10 @@ NETWORK_PARAMS = dict(gap_mean_km=1.0e9)
 
 
 def landform(world_seed, x_m, z_m):
-    from terrain_pipeline.world_water_layout import LayoutSpec, core_banded_field
-    # 35% land on the 12,288 km reference square, held to 25-50% inside the planning core.
-    return core_banded_field(LayoutSpec('earth', .65, world_seed=int(world_seed)), x_m, z_m)
+    from terrain_pipeline.world_water_layout import landform_field
+    # 35% land on the 12,288 km reference square, held to 25-50% inside the planning core
+    # unless a land policy is set (world map page: its own frame and band).
+    return landform_field(world_seed, x_m, z_m)
 
 
 def macro_plates(world_seed, first_xz_m, shape, cell_m, plate_warp=None):

@@ -1,0 +1,272 @@
+{
+ "_note": "Tunable parameters of the showcase. Defaults equal the current constants of the generator: with every parameter at its default the output is byte for byte the plain command output. flash_runner.py applies the targets inside the generator process; \"scale\" multiplies the default.",
+ "groups": [
+  {
+   "id": "world",
+   "label": "World and plates",
+   "note": "Changes where the mountain belts are, on the world map and in windows (pick the \"full\" world map to see mountains).",
+   "label_zh": "世界与板块",
+   "note_zh": "改这一组会改变世界地图和局部地图的山脉分布（世界地图要选「完整」才看得到山）。"
+  },
+  {
+   "id": "erosion",
+   "label": "Erosion and landforms",
+   "note": "Windows only (960 m cells).",
+   "label_zh": "侵蚀与地貌",
+   "note_zh": "只影响局部地图（960 m 格）。"
+  },
+  {
+   "id": "render",
+   "label": "Display",
+   "note": "Changes only the picture, not the terrain.",
+   "label_zh": "显示",
+   "note_zh": "只改出图，不重算地形。"
+  }
+ ],
+ "params": [
+  {
+   "id": "plate_span_km",
+   "group": "world",
+   "label": "Plate size",
+   "unit": "km",
+   "help": "Mean distance between neighbouring plate centres. Smaller: more plates, more plate boundaries and mountain belts. Larger: more intact continent interiors.",
+   "default": 2400,
+   "min": 1200,
+   "max": 4000,
+   "step": 100,
+   "applies": [
+    "world",
+    "region"
+   ],
+   "targets": [
+    {
+     "attr": "terrain_pipeline.pyramid_orogen_network:SPAN_M",
+     "mode": "km"
+    },
+    {
+     "attr": "terrain_pipeline.regional_orogen_relief:SPAN_M",
+     "mode": "km"
+    }
+   ],
+   "label_zh": "板块大小",
+   "unit_zh": "km",
+   "help_zh": "相邻板块中心的平均间距。调小板块变多、板块边界和山带变多；调大大陆内部更完整。"
+  },
+  {
+   "id": "plate_warp",
+   "group": "world",
+   "label": "Plate boundary warp",
+   "unit": "x",
+   "help": "How much plate boundaries bend. 0 gives straight polygon edges; larger values give curving belts.",
+   "default": 1.0,
+   "min": 0.0,
+   "max": 2.0,
+   "step": 0.1,
+   "applies": [
+    "world",
+    "region"
+   ],
+   "targets": [
+    {
+     "attr": "terrain_pipeline.pyramid_orogen_network:PLATE_WARP",
+     "mode": "warp_scale"
+    },
+    {
+     "attr": "terrain_pipeline.regional_orogen_relief:PLATE_WARP",
+     "mode": "warp_scale"
+    }
+   ],
+   "label_zh": "板块边界弯曲",
+   "unit_zh": "倍",
+   "help_zh": "板块边界的扭曲幅度。0 是直的多边形边界，越大山带越弯。"
+  },
+  {
+   "id": "uplift_scale",
+   "group": "erosion",
+   "label": "Tectonic uplift",
+   "unit": "x",
+   "help": "Multiplier on the uplift rate of mountain belts. Higher peaks (x1.4 raises the highest point of a 300 km sample from 6,474 m to 7,334 m); the broad height stays bound by isostasy.",
+   "default": 1.0,
+   "min": 0.5,
+   "max": 1.6,
+   "step": 0.05,
+   "applies": [
+    "region"
+   ],
+   "targets": [
+    {
+     "attr": "terrain_pipeline.mountain_region:BASE_SLOPE_SCALE",
+     "mode": "scale"
+    }
+   ],
+   "label_zh": "构造抬升强度",
+   "unit_zh": "倍",
+   "help_zh": "山带抬升速率的倍数。越大高峰越高（1.4 倍时 300 km 样例最高点 6,474 → 7,334 m），大尺度高度仍受地壳均衡约束。"
+  },
+  {
+   "id": "erosion_age",
+   "group": "erosion",
+   "label": "Erosion time",
+   "unit": "x",
+   "help": "Total time of the river-incision run. Longer: deeper, wider valleys and more lowland while peaks keep rising. Shorter: closer to freshly raised ground.",
+   "default": 1.0,
+   "min": 0.4,
+   "max": 2.0,
+   "step": 0.05,
+   "applies": [
+    "region"
+   ],
+   "targets": [
+    {
+     "attr": "terrain_pipeline.mountain_region:INTEGRATION_AGE",
+     "mode": "scale"
+    }
+   ],
+   "label_zh": "侵蚀时长",
+   "unit_zh": "倍",
+   "help_zh": "河流下切模拟的总时长。越长河谷切得越深越宽、低地越多，高峰也继续抬升；越短越接近刚抬起来时的样子。"
+  },
+  {
+   "id": "talus_degrees",
+   "group": "erosion",
+   "label": "Angle of repose",
+   "unit": "deg",
+   "help": "Steepest slope that hillslopes hold before they fail. Higher: steeper mountains, sharper peaks.",
+   "default": 22,
+   "min": 15,
+   "max": 35,
+   "step": 1,
+   "applies": [
+    "region"
+   ],
+   "targets": [
+    {
+     "attr": "terrain_pipeline.mountain_region:TALUS_DEGREES",
+     "mode": "value"
+    }
+   ],
+   "label_zh": "坡面休止角",
+   "unit_zh": "°",
+   "help_zh": "坡面能保持的最大坡度，超过就崩塌下滑。调大山更陡峭、峰更尖。"
+  },
+  {
+   "id": "rebound",
+   "group": "erosion",
+   "label": "Erosional rebound",
+   "unit": "",
+   "help": "Share of eroded rock that isostatic rebound gives back (only at scales above 100 km).",
+   "default": 0.8,
+   "min": 0.0,
+   "max": 1.0,
+   "step": 0.05,
+   "applies": [
+    "region"
+   ],
+   "targets": [
+    {
+     "attr": "terrain_pipeline.mountain_region:REBOUND_FRACTION",
+     "mode": "value"
+    }
+   ],
+   "label_zh": "侵蚀回弹",
+   "unit_zh": "",
+   "help_zh": "被侵蚀掉的岩石有多少比例由地壳均衡回弹补回来（只算 100 km 以上的大尺度）。"
+  },
+  {
+   "id": "lowland_sigma_m",
+   "group": "erosion",
+   "label": "Lowland roughness",
+   "unit": "m",
+   "help": "Initial relief of the plains at 2-50 km. 0 gives smooth plains; larger values give more winding rivers and more low hills.",
+   "default": 12.527742668766516,
+   "min": 0,
+   "max": 40,
+   "step": 0.5,
+   "applies": [
+    "region"
+   ],
+   "targets": [
+    {
+     "attr": "terrain_pipeline.pyramid_lowland_roughness:SIGMA_M",
+     "mode": "value"
+    }
+   ],
+   "label_zh": "低地起伏",
+   "unit_zh": "m",
+   "help_zh": "平原上 2–50 km 尺度的初始起伏幅度。0 是光滑平原，越大河网越弯、丘岗越多。"
+  },
+  {
+   "id": "integration_steps",
+   "group": "erosion",
+   "label": "Simulation steps",
+   "unit": "steps",
+   "help": "Number of steps for the same erosion time. Fewer is faster but coarser.",
+   "default": 60,
+   "min": 20,
+   "max": 120,
+   "step": 10,
+   "applies": [
+    "region"
+   ],
+   "targets": [
+    {
+     "attr": "config:integration_steps",
+     "mode": "int"
+    }
+   ],
+   "label_zh": "模拟步数",
+   "unit_zh": "步",
+   "help_zh": "同一侵蚀时长分成多少步。步数少更快但更粗糙。"
+  },
+  {
+   "id": "flow_erosion",
+   "group": "erosion",
+   "label": "Rain-driven erosion",
+   "kind": "bool",
+   "help": "On: rivers in wetter places cut deeper (runoff from the planning-layer climate). Off: the same incision everywhere.",
+   "default": true,
+   "applies": [
+    "region"
+   ],
+   "flag_off": "--no-flow-erosion",
+   "label_zh": "按降水侵蚀",
+   "unit_zh": "",
+   "help_zh": "开：湿润区河流切得更深（按规划层气候的径流）。关：处处同样的下切。"
+  },
+  {
+   "id": "season",
+   "group": "render",
+   "label": "Season",
+   "kind": "choice",
+   "choices": [
+    [
+     "spring",
+     "Spring",
+     "春"
+    ],
+    [
+     "summer",
+     "Summer",
+     "夏"
+    ],
+    [
+     "autumn",
+     "Autumn",
+     "秋"
+    ],
+    [
+     "winter",
+     "Winter",
+     "冬"
+    ]
+   ],
+   "default": "summer",
+   "applies": [
+    "region"
+   ],
+   "render": true,
+   "label_zh": "季节",
+   "unit_zh": ""
+  }
+ ]
+}

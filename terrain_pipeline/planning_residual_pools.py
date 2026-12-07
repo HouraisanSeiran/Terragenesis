@@ -4,7 +4,14 @@ import numpy as np
 from numba import njit
 
 from .drainage import flood_route_arrays, pool_labels
-from .planning_basin_sediment import _group_cells, process_basins, start_sediment
+from .planning_basin_sediment import (
+    ROCK_TO_SEDIMENT,
+    FanForcing,
+    _group_cells,
+    process_basins,
+    start_sediment,
+)
+from .planning_residual_breach import breach_residual
 
 MAX_RESIDUAL_PASSES = 3
 
@@ -57,7 +64,30 @@ def settle_planning_pools(terrain, original, mesh, closed, classify, params, log
         added_sinks, ledger, available = process_basins(work, terrain.erodibility, added, params, available, slope)
         sinks |= added_sinks
         passes.append(ledger)
-    return work, sinks, gap, _ledger(passes, history)
+    ledger = _ledger(passes, history)
+    if isinstance(params, FanForcing):
+        cut_before = work.cut.copy()
+        channels = breach_residual(work, terminal, water_surface)
+        gap, after = _residual(work, water_surface(work), terminal, cause)
+        ledger["residual_before_breach"] = history[-1]
+        ledger["residual_after_breach"] = after
+        ledger["breach_channels"] = channels
+        _account_breaches(ledger["summary"], channels)
+        work.breach = work.cut - cut_before
+        if log:
+            log({"event": "residual_after_breach", "channels": len(channels), **after})
+    return work, sinks, gap, ledger
+
+
+def _account_breaches(summary, channels):
+    summary["breach_rock_m3"] = sum(row["rock_m3"] for row in channels)
+    summary["breach_m3"] = summary["breach_rock_m3"] * ROCK_TO_SEDIMENT
+    for row in channels:
+        row["sediment_m3"] = row["rock_m3"] * ROCK_TO_SEDIMENT
+        terminal = row["export"]
+        summary["stored_m3" if terminal == "inland" else f"{terminal}_m3"] += row["sediment_m3"]
+    summary["residual_m3"] = sum(summary[name] for name in ("local_m3", "opening_m3", "breach_m3")) - sum(
+        summary[name] for name in ("deposited_m3", "stored_m3", "marine_m3", "frame_m3"))
 
 
 def _ledger(passes, history):

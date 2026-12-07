@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terragenesis showcase</title>
+  <link rel="stylesheet" href="showcase.css?v=4">
+</head>
+<body>
+<aside class="side">
+  <header class="brand">
+    <div class="brand-row"><h1 data-t="title">Terrain showcase</h1><button id="lang" type="button" class="ghost small">中文</button></div>
+    <p data-t="intro"></p>
+  </header>
+
+  <section class="panel">
+    <h2 data-t="world">World</h2>
+    <div class="row">
+      <label class="grow"><span data-t="seed">Seed</span><input id="seed" type="number" min="0" step="1"></label>
+      <button id="dice" type="button" data-tt="randomSeed">🎲</button>
+    </div>
+    <div class="row">
+      <label class="grow"><span data-t="landLow">Land fraction min %</span><input id="land-low" type="number" min="1" max="99" step="1"></label>
+      <label class="grow"><span data-t="landHigh">max %</span><input id="land-high" type="number" min="1" max="99" step="1"></label>
+    </div>
+    <label><span data-t="level">World map detail</span><select id="level"></select></label>
+  </section>
+
+  <div id="param-groups"></div>
+
+  <div class="actions">
+    <button id="reset" type="button" class="ghost" data-t="reset">Reset parameters</button>
+    <button id="go-world" type="button" class="primary" data-t="goWorld">Generate world map</button>
+  </div>
+
+  <section class="panel">
+    <h2 data-t="window">Window</h2>
+    <p class="muted" id="pick-note"></p>
+    <label><span data-t="size">Size</span><select id="size"></select></label>
+    <button id="go-region" type="button" class="primary wide" disabled data-t="goRegion">Generate window</button>
+  </section>
+
+  <section class="panel">
+    <h2 data-t="recent">Recent</h2>
+    <div id="history" class="history"></div>
+  </section>
+</aside>
+
+<main class="stage">
+  <div id="job" class="job" hidden>
+    <div class="job-head"><span id="job-line"></span><button id="cancel" type="button" class="ghost small" data-t="cancel">Cancel</button></div>
+    <div class="bar"><div id="job-bar"></div></div>
+    <pre id="job-log"></pre>
+  </div>
+  <div id="problems" class="problems" hidden></div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2 id="world-title" data-t="worldMap">World map</h2>
+      <div class="tabs" id="world-tabs">
+        <button data-view="soft" class="active" data-t="styled">Styled</button><button data-view="plain" data-t="plain">Plain</button><button data-view="3d">3D</button>
+      </div>
+    </div>
+    <p id="world-stats" class="muted"></p>
+    <div id="world-box" class="map-box">
+      <img id="world-img" alt="" hidden>
+      <div id="world-window" class="pick" hidden></div>
+      <div id="world-hover" class="hover" hidden></div>
+      <canvas id="world-3d" class="view3d" hidden></canvas>
+    </div>
+  </section>
+
+  <section class="card" id="region-card" hidden>
+    <div class="card-head">
+      <h2 id="region-title" data-t="window">Window</h2>
+      <div class="tabs" id="region-tabs">
+        <button data-view="soft" class="active" data-t="styled">Styled</button><button data-view="plain" data-t="plain">Plain</button><button data-view="3d">3D</button>
+      </div>
+    </div>
+    <p id="region-stats" class="muted"></p>
+    <div class="map-box region-box">
+      <img id="region-img" alt="">
+      <canvas id="region-3d" class="view3d" hidden></canvas>
+    </div>
+    <div class="exag" id="exag-row" hidden>
+      <label><span><span data-t="exag">Vertical exaggeration</span> <input id="exag" type="range" min="1" max="8" step="0.5" value="3"> <span id="exag-val">3×</span></span></label>
+      <span class="muted" data-t="howto3d">Drag to rotate, wheel to zoom, right-drag to pan</span>
+    </div>
+  </section>
+  <footer class="foot muted" data-t="foot"></footer>
+</main>
+
+<script src="terrain3d.js?v=4"></script>
+<script src="showcase.js?v=4"></script>
+</body>
+</html>

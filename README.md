@@ -1,17 +1,21 @@
 # Terragenesis
 
+English · [中文](README.zh-CN.md)
+
 Terragenesis generates terrain from a single seed by simulating the processes that shape it:
 
 - plate motion raises mountain belts;
 - rivers cut valleys while the crust rebounds;
 - a coarse planning layer solves the climate, decides which basins drain to the sea, and settles lakes and sediment fill by water balance.
 
-It runs on the CPU and reads no stored maps or training data. The same seed gives byte-identical output on any machine.
+It runs on the CPU and reads no stored maps. The same seed gives byte-identical output on any machine.
+
+> **Status: research prototype.** It makes finite regions (300–2,000 km windows at 960 m) and a 10,000 km world map. The terrain is not yet as good as I want it to be: the land is too flat, ranges are often one-sided, and neighbouring windows do not join seamlessly. See [Known limits](#how-it-compares-with-earth-and-known-limits), [Work in progress](#work-in-progress) and [Roadmap](#roadmap).
 
 <p align="center">
   <img src="docs/images/region-600km-summer.jpg" width="640" alt="A 600 km mountain region generated from one seed">
 </p>
-<p align="center"><sub>A 600 km mountain region in summer, generated from one seed. Styled with a separate map renderer that is not in this repository; <code>--png</code> writes a plain hillshade. · 600 km 山脉区域（夏），由一个种子生成；用另一个未公开的渲染工具做了风格化，本仓库 <code>--png</code> 输出的是素色晕渲。</sub></p>
+<p align="center"><sub>A 600 km mountain region in summer, generated from one seed. This picture comes from an earlier version of the map renderer, with a paper frame; the showcase in <a href="showcase/"><code>showcase/</code></a> draws the same style without the frame.</sub></p>
 
 <table>
   <tr>
@@ -19,8 +23,8 @@ It runs on the CPU and reads no stored maps or training data. The same seed give
     <td width="56%"><img src="docs/images/detail-summer-autumn.jpg" alt="The same mountains in summer and autumn"></td>
   </tr>
   <tr>
-    <td><sub>A continent about 10,000 km across: main rivers and lakes from the 12 km planning layer · 约 1 万 km 宽的大陆：12 km 规划层上的主要河流和湖泊</sub></td>
-    <td><sub>The same mountains in summer (left) and autumn (right) · 同一片山区的夏（左）与秋（右）</sub></td>
+    <td><sub>A continent about 10,000 km across: main rivers and lakes from the 12 km planning layer</sub></td>
+    <td><sub>The same mountains in summer (left) and autumn (right)</sub></td>
   </tr>
 </table>
 
@@ -34,8 +38,9 @@ python -m terrain_pipeline.mountain_region --out mountain-demo --png
 python -m terrain_pipeline.mountain_region --out seed-42 --seed 42 --png
 ```
 
-- **Default seed.** The first run builds a 600 km × 600 km region at 960 m spacing. It takes about 2 minutes on a 16-core desktop. `mountain-demo/mountain-region.npz` should have SHA-256 `c2f9d68ba75f7c00…`.
+- **Default seed.** The first run builds a 600 km × 600 km region at 960 m spacing. It takes about 2 minutes on a 16-thread machine. `mountain-demo/mountain-region.npz` should have SHA-256 `c2f9d68ba75f7c00…`.
 - **Other seeds.** With any other seed, the program first searches the seed's 6,000 km planning core for a mountain window (about 1.5 minutes), then builds the region. That makes about 3 minutes in total.
+- **World map.** `python -m terrain_pipeline.world_map --out world --level full --png` draws land, sea and coarse mountain heights over a 10,000 km square (about 3 minutes; `--level quick` gives land and sea in under a minute).
 - **Outputs.**
   - `mountain-region.npz`: `bed_m` elevation, `land` mask, `lake_id`;
   - `mountain-region.json`: statistics;
@@ -45,6 +50,23 @@ python -m terrain_pipeline.mountain_region --out seed-42 --seed 42 --png
   - If a pool still runs out of memory, the program retries with fewer workers.
   - To choose yourself, set `TG_WORKERS=4` (or `TG_WORKERS=1` for serial). The worker count never changes the output.
 - **Tests.** `python -m pip install pytest`, then `python -m pytest tests`.
+
+## Showcase (local web page)
+
+<p align="center"><img src="docs/images/showcase.jpg" width="760" alt="The showcase page: parameters on the left, the styled world map on the right"></p>
+
+```sh
+python -m pip install -r requirements.txt -r showcase/requirements.txt
+python showcase/server.py          # opens http://127.0.0.1:8770
+```
+
+1. Pick a seed and a land fraction, then generate a world map (quick: land and sea, under a minute; full: plus mountains and climate, about 4 minutes).
+2. Click a spot on the map and generate a 300, 600 or 1,000 km window there (600 km: about 2–3 minutes).
+3. Switch each picture between the styled map, the plain hillshade and a 3-D view (WebGL2).
+
+A few generation constants can be changed with sliders: plate size, plate boundary warp, uplift, erosion time, angle of repose, erosional rebound, lowland roughness, number of steps. With every slider at its default, the output is byte for byte the command-line output. The page is in English and Chinese. Results stay in `showcase-output/`. Details: [`showcase/README.md`](showcase/README.md).
+
+The styled pictures are display only. Vegetation, snow and the river widths on the window picture come from a declared display climate (lapse rate, distance to the sea, orographic rain), not from the planning layer. The world picture takes its colours from the planning-layer climate.
 
 ## What it does
 
@@ -61,7 +83,7 @@ The 12 km planning layer (`planning_one_way`) covers up to 10,000 km and works o
 
 - **Climate.** A latitude-belt climate with moisture transport. The sweep solver, `atmosphere_moisture_sweep`, cut a planet-wide solve from about 43 minutes to about 80 seconds.
 - **Basins.** Water balance decides whether each basin drains inland or to the sea. Outlets are cut according to discharge and landscape age.
-- **Sediment.** Depressions fill with sediment, with mass conserved and isostasy included. The water left over becomes lakes and wetlands.
+- **Sediment.** Depressions fill with sediment, with mass conserved and isostasy included. The water left over becomes lakes and wetlands. An option, `FanPlanningOptions`, lets sediment enter at the inlets and build fans from there (`planning_basin_fans`).
 
 Modules whose names contain `candidate`, and the `plateau_*` modules, are experiments that are off by default.
 
@@ -69,7 +91,7 @@ Modules whose names contain `candidate`, and the `plateau_*` modules, are experi
 
 - **World Machine, Gaea and similar tools** are node-based heightmap editors with erosion filters. You design the terrain. Terragenesis has no editor: plate motion decides where the ranges go, and one seed decides everything else.
 - **mapgen4 and similar map generators** are fast and interactive. Elevation comes from noise and painting, and rivers follow that elevation. Terragenesis is much slower, but its rivers erode the terrain over time and the climate's runoff sets how fast they cut.
-- **Learned generators**, such as diffusion models trained on DEMs, need training data and do not conserve water or sediment. Terragenesis uses process models with stated constants and needs no data.
+- **Learned generators**, such as diffusion models trained on DEMs, need training data and do not conserve water or sediment. Terragenesis uses process models with stated constants and needs no data. (A learned model may later add the detail below 960 m; see the roadmap. It would only refine, not decide, the terrain.)
 
 ## How it compares with Earth, and known limits
 
@@ -88,37 +110,64 @@ Modules whose names contain `candidate`, and the `plateau_*` modules, are experi
 | Median land elevation | 134–270 m | 376 m |
 | Land at 500–1,000 m | 5–9% | 19% |
 
-The land is too flat because only orogens are uplifted. Hills and low plateaus are the next work.
+The land is too flat because only orogens are uplifted.
 
 **Other known limits:**
-- Ranges are often one-sided: steep on one side, with a broad plain on the other.
+- Ranges are often one-sided: steep on one side, with a broad plain on the other. Continental collision thickens only the upper plate.
 - Lowland plains have too many parallel channels; see the continent image.
 - In the planning layer, some sediment-filled basins become dead-flat plates: inland basin floors (about 0.8 million km² on the 10,000 km test continent) and sea-level delta surfaces.
+- 960 m windows keep many small closed pits, mostly where uplift changes quickly across a belt.
 - Some plains show radial, star-shaped hills. The cause is not yet diagnosed.
-- Each window is solved as its own region, with the sea and the window edge as fixed outlets. Neighbouring windows do not join seamlessly. Infinite-world generation is in development.
+- Some plateau edges show straight, rectangular steps from the broad-orogen solve.
+- Each window is solved as its own region, with the sea and the window edge as fixed outlets. Neighbouring windows do not join seamlessly.
 - The calibrated constants hold only at 960 m spacing.
-- There is no CI yet; `tests/` holds only a first unit test. Most code comments and the Chinese section below are in Chinese.
+- There is no CI yet; `tests/` holds only one unit-test file. Most code comments are in Chinese.
 
-## How it is built
+## Work in progress
 
-One person built this, with heavy use of AI coding assistants for design discussion, code and English text. A change becomes the default only after it passes measured checks:
-- the default output must stay byte-identical, or the change is reviewed as a new baseline;
-- Earth statistics;
-- side-by-side images.
+What I am working on now (December 2026). None of it is in the default output yet; each part becomes the default only after it passes the checks under [How it is built](#how-it-is-built).
 
----
+- **Windows that agree with the world.** Plates and orogens are being moved into fixed world coordinates, so a window shows the same ranges as the world map and as its neighbours. This works now, but makes a window 75–93% slower. A world-fixed tile cache that gives byte-identical results is being tested to win the time back.
+- **Trunk rivers.** The paths and long profiles of the main rivers will be decided once on the 12 km planning layer and frozen. The 960 m windows will only read them, so a big river continues across window edges.
+- **Closed pits in windows.** Most pits come from uplift gradients, not from erosion. Simple fixes so far either left flat plates or buried mountains, so none has been adopted.
+- **Detail below 960 m.** A small flow-matching model adds 90 m (later 30 m) detail on top of the 960 m heights and rivers. It is trained only on public-domain NASA elevation data (SRTM, later NASADEM). The goal is CPU inference, so that it also runs without an NVIDIA GPU. A first generic model is trained; evaluation is next.
 
-## 中文说明
+## Roadmap
 
-面向世界地形生成的 Python 算法源码。包含板块构造、山系和岛链、气候与陆面水文、河湖与三角洲、水沙过程，以及局部三维地貌与几何表示。各模块有独立的适用边界；完整无限世界生成尚未通过端到端验收。
+In rough order. The order changes when a step fails its checks.
 
-需要 Python 3.11。在仓库根目录运行：
+1. **Trunk rivers** (above), then **960 m computation domains** that join at river confluences.
+2. **Divide bands** between basins, with river capture decided once before the divide is fixed.
+3. **World-fixed fields**: tectonics and terrain computed once on the generation area and fixed, with calibration on the real generated area.
+4. **Hydrological domains** for a seamless infinite world (next section).
+5. **Coupled planning-layer solver**: an implicit, stack-ordered stream-power update (Yuan et al. 2019) instead of the current operator splitting.
+6. **Hills and low plateaus**: old, eroded mountain belts and broader mantle uplift, to fix the flat land. **Two-sided collision** thickening, to fix one-sided ranges.
+7. **Determinism, saves and caches**: versioned products, cache invalidation, and stress tests on large areas.
+8. **Weather**: daily rain from the climate, storms that move with the prevailing wind, floods routed on the river network.
+9. **More landforms**: lithology, glacial U-valleys and cirques, and climate landforms (karst, dunes, loess, deltas, permafrost).
 
-```sh
-python -m pip install -r requirements.txt
-```
+### Hydrological domains
 
-最小示例：在 10 km 格距的有限周期平面上演化 12 步，返回米制高程数组。将下段粘贴到从仓库根目录启动的 Python 解释器。
+An infinite world has no edge, so rivers must be computed piece by piece, and the result must not depend on which piece comes first. Two common answers both fail:
+
+- **Fixed tiles** (for example super-cells with forced divides on the cell edges) are bounded and order-free, but the grid decides where the divides are.
+- **Growing basins** from what is already generated lets divides follow the terrain, but the result can depend on the order of growth.
+
+A **hydrological domain** combines the two. It is one large river system, from its sources to its end (a river mouth or a terminal lake), plus its zone of influence (floodplain and delta apron). Neighbouring domains may overlap. The plan:
+
+1. **Skeleton.** On a smoothed tectonic field that depends only on world coordinates (60–80 km cells), every cell drains to a local low point or to the coast. Neighbouring macro-basins merge across low saddles in a fixed number of rounds: each basin picks its lowest saddle, and two basins merge only when they pick each other. That keeps the rule local and order-free. The prominence a saddle needs falls as the merged basin grows, and merging stops at a span of 6,000 km. Earth's largest basins span 3,000–4,100 km in a straight line (Nile about 4,100 km, Amazon about 3,300 km), so 6,000 km leaves room.
+2. **Identity.** A domain that drains to the sea is named after the coarse cell of its main river mouth, and an inland one after its deepest cell. Whichever side generation comes from, it finds the same domain.
+3. **Overlap and divides.** Two neighbouring domains share a ridge band. The divide inside the band is solved once at 12 km, used by both sides and then locked. River capture is decided in the band before the divide is locked, with a cap on the area that one capture can move. If the true divide leaves the band, it is cut at the band edge and the cut share is reported; for trunk rivers that share must be zero.
+4. **Overflow.** An inland lake that overflows does not merge two domains. The upstream domain hands a point source (spill height, discharge, sediment) to the downstream one.
+5. **Inside a domain.** Trunk river first, from source to end, then tributaries, from source to confluence.
+
+Acceptance: byte-identical products for any exploration order and for shifted anchors; divide offset percentiles against one whole-continent solve; basins compared with HydroRIVERS. Open problem before this step: the planning-layer climate is solved over a whole area at once, so two overlapping domains would not get byte-identical rain. The climate has to become local first.
+
+Status: design agreed, not implemented.
+
+## Other modules
+
+`terrain_pipeline/` also holds earlier modules: plate tectonics, mountain systems and island chains, climate and land-surface hydrology, rivers, lakes and deltas, water and sediment processes, and local 3-D landforms and geometry. Each has its own stated limits. A minimal example evolves a finite periodic plane at 10 km spacing for 12 steps and returns elevations in metres; paste it into a Python interpreter started at the repository root:
 
 ```python
 from terrain_pipeline.tectonic import TectonicConfig, evolve
@@ -131,55 +180,17 @@ result = evolve(config)
 print(result.elevation_m.shape)
 ```
 
-`terrain_pipeline/` 是算法主体；`diffusion/` 保留算法依赖的噪声、条件场和可选后端适配。纯 CPU 示例不需要模型。使用 Terrain Diffusion 推理须自行准备匹配的上游实现、PyTorch 和本地模型；使用 pyDeltaRCM 后端须单独安装 `pyDeltaRCM==2.3.0`。完整工程的预览、游戏适配、历史数据和验收入口不在此发行范围。
+`diffusion/` keeps the noise, condition fields and optional backend adapters the algorithms use. The CPU examples need no model. Terrain Diffusion inference needs a matching upstream implementation, PyTorch and a local model; the pyDeltaRCM backend needs `pyDeltaRCM==2.3.0`.
 
-### 山脉与区域地形（2026-11 更新）
+## How it is built
 
-`terrain_pipeline/pyramid_*.py` 是米制金字塔上的山脉与区域地形算法，按以下顺序组合使用：
+One person built this, with heavy use of AI coding assistants for design discussion, code and English text. A change becomes the default only after it passes measured checks:
+- the default output must stay byte-identical, or the change is reviewed as a new baseline;
+- Earth statistics;
+- side-by-side images.
 
-1. 构造场：`pyramid_p2_broad_orogen`（宽平顶山带、山带间距与均衡回弹的大陆基底）、`skeleton_mountains`（世界锚定的弯曲山脊带）；
-2. 瞬态河流下切：`pyramid_direct_transient`（隐式下切加有限差分扩散）、`pyramid_hash_tie_routing`（同高程按哈希定序，避免条纹）；
-3. 稳态与分层侵蚀：`pyramid_erosion`、`pyramid_terrain_levels`；
-4. 洼地处理：`pyramid_breach_only_repair`（只挖通、不填平）；
-5. 岩性与冰川地貌（可选）：`pyramid_lithology`、`pyramid_glacial_relief`；
-6. 径流降尺度：`pyramid_runoff_downscale`（Smith–Barstad 地形降水）。
+Training data for any learned part is limited to public-domain or openly licensed sources.
 
-名称带 `candidate` 的模块是默认关闭的试验选项。
+## License
 
-#### 一条命令生成山脉区域
-
-`terrain_pipeline/mountain_region.py` 把上面各步按现行基底的配方串起来：只用世界种子，依次生成板块与造山带网络、P2 构造场（含两次均衡反馈）、大陆基底（低地初始面加 2–50 km 起伏，让低地河网汇成树枝状；现行为基底 b3）、60 步瞬态河流下切（带均衡回弹）、碎石搬运和只挖通的洼地修复，不读任何预存数据。下切默认按上游平均径流加权（湿润山地切得更快，`--no-flow-erosion` 回到 b3）。在仓库根目录运行：
-
-```sh
-python -m terrain_pipeline.mountain_region --out mountain-demo --size-km 600 --png
-```
-
-输出 `mountain-region.npz`（`bed_m` 高程、`land` 陆地、`lake_id` 湖泊，960 m 格距）、统计 `mountain-region.json`，加 `--png` 时另存晕渲图（用 matplotlib，已在 `requirements.txt` 里）。
-
-换种子：
-
-```sh
-python -m terrain_pipeline.mountain_region --out seed-42 --seed 42 --png
-```
-
-默认种子 20260903 用登记好的窗口，落在一条主山带上。换 `--seed` 而不给原点时，程序先在 6,000 km 见方的规划核心上用 20 km 粗网格算一遍构造场（约 1.5 分钟），挑陆地至少 60%、山最高的窗口；`--auto-origin` 对默认种子也这样找。也可以用 `--origin-x-m`、`--origin-z-m` 自己指定窗口左下角，窗口里没有陆地时会直接报错。每个种子的规划核心里陆地占 25–50%。参考耗时（Windows，默认设置）：600 km 约 2 分钟，换种子另加约 1.5 分钟找窗口；1000 km 约 4.5–5 分钟。
-
-并行进程数：默认用逻辑核数减一，并按可用内存封顶；Windows 上还按剩余的提交内存封顶（每个工作进程载入 numpy、scipy 后约占 1 GB 提交内存）。进程池仍然内存不足时自动减半重试，最后退回单进程。可以用 `TG_WORKERS=4`（或 `TG_WORKERS=1` 单进程）自己指定；进程数不改变结果。
-
-窗口作为独立区域求解：四周和海作固定出口，没有窗外的汇水流入。相邻窗口不能无缝拼接：板块和地壳厚度与窗口无关，但山脊线和抬升还依赖窗口范围，同一地点在不同窗口里可能差几十 km（正在修）。无限世界生成还在开发。标定常数只适用于 960 m 格距。
-
-### 规划层：气候、河网与湖泊（2026-12 更新）
-
-12 km 格距的规划层在大范围（实测 10,000 km 见方）上先定出气候、流域和湖泊，再交给 960 m 区域层。采用单向流程：地形先定，气候只算一次。
-
-- 气候：`planning_climate`、`world_climate`、`climate_latitude`（纬度气压带）、`atmosphere_moisture_sweep`（水汽输送的扫掠解法，整球求解从约 43 分钟降到约 80 秒）、`climate_evaporation`、`climate_snow_melt`；
-- 洼地和湖泊：`planning_one_way` 是入口。在原始地表上按水量平衡判内流或外流（`planning_inland`、`pyramid_closed_basins`）；外流洼地的出口按流量和地貌年龄挖开；洼地按"来沙 × 时间"填积，计入沉积均衡，泥沙全程守恒（`planning_basin_sediment`）；剩下的水按深浅分成湖泊和湿地；残余小坑再处理（`planning_residual_pools`）；
-- 共用的河流下切更新：`stream_power`，规划层和 960 m 层用同一份；
-- 低地起伏：`world_lowland_roughness`，只依赖世界坐标的带限分形场（波长 24–500 km），可选；
-- 产品读写与调度：`planning_product`、`planning_flow`、`planning_scheduler`、`planning_construction`。
-
-当前结果对照地球数据（在作者自己的规划层运行上测得，测量脚本和 HydroRIVERS 对照数据不在本仓库）：内流区约占陆地 18–19%（地球约 20%），Hack 指数 0.52–0.55（HydroRIVERS 南美、非洲 0.51），外流湖约占陆地 0.9%（无冰川历史的地球参照 0.3–1%）。还不像地球的地方：陆地整体偏平（陆地高程中位数 134–270 m，地球 376 m；500–1,000 m 只占 5–9%，地球 19%），山脉常常一侧陡、一侧是大平原，低地的平行河道偏多，部分被泥沙填满的盆地成了完全水平的平板（内流盆地底约 80 万 km²，另有海平面三角洲面），部分平原有放射状的星形小丘（原因还没查清）。`plateau_*`、`pyramid_hillslope_coupling`、`pyramid_multiflow`、`pyramid_time_steady` 和名称带 `candidate` 的模块是默认关闭的试验选项。
-
-## License · 许可证
-
-Apache License 2.0; see [LICENSE](LICENSE). Third-party credits are in [NOTICE](NOTICE). · 本仓库以 [Apache License 2.0](LICENSE) 发布，第三方致谢与说明见 [NOTICE](NOTICE)。
+Apache License 2.0; see [LICENSE](LICENSE). Third-party credits are in [NOTICE](NOTICE).

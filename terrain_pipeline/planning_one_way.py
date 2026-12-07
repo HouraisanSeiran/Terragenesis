@@ -8,7 +8,7 @@ import numpy as np
 
 from .climate_forcing import MONTH_DAYS
 from .drainage import accumulate_flow
-from .planning_basin_sediment import ISOSTATIC_LIFT, BasinForcing
+from .planning_basin_sediment import ISOSTATIC_LIFT, BasinForcing, FanForcing
 from .planning_climate import (
     MACRO_SPACING_M,
     PlanningClimate,
@@ -63,11 +63,25 @@ class OneWayOptions:
             raise ValueError("Planning age must be finite and positive")
 
 
+@dataclass(frozen=True)
+class FanPlanningOptions(OneWayOptions):
+    """R37e inlet-anchored fan fill. Adopted column: F0 (``bury_m=0``, user 2026-12-05); 40 m stays a test column."""
+
+    bury_m: float = 0.
+
+    def __post_init__(self):
+        super().__post_init__()
+        if self.bury_m not in (0., 40.):
+            raise ValueError("Test columns use 0 or 40 m burial depth")
+
+
 def _identity(terrain, options):
     fields = ("initial", "erodibility", "land", "outlets", "boundary")
     modules = ("planning_one_way", "planning_basin_sediment", "planning_climate", "planning_flow",
                "pyramid_closed_basins", "pyramid_depression_repair", "planning_residual_pools",
                "world_lowland_roughness")
+    if isinstance(options, FanPlanningOptions):
+        modules += ("planning_basin_fans", "planning_residual_breach")
     return json.loads(json_text({
         "version": VERSION, "options": asdict(options), "origin_m": terrain.origin_m,
         "spacing_m": terrain.spacing_m, "seed": terrain.world_seed,
@@ -164,6 +178,9 @@ def plan_one_way(terrain, options, output_directory, *, log=None):
     if log:
         log({"event": "classified_raw_basins", "count": len(closed.records)})
     params = BasinForcing(options.age_myr)
+    if isinstance(options, FanPlanningOptions):
+        params = FanForcing(options.age_myr, bury_m=options.bury_m,
+                            runoff_volume=runoff.sum(axis=0, dtype=float).ravel() * (terrain.spacing_m**2 * .001))
     work, sinks, gap, sediment = settle_planning_pools(terrain, original, mesh, closed, classify, params, log)
     receiver, order, keys, unresolved = _route(work, terrain.outlets, sinks, gap, terrain.world_seed)
     area = accumulate_flow(receiver, order, land.ravel().astype(float) * terrain.spacing_m**2).reshape(shape)
@@ -198,5 +215,6 @@ def plan_one_way(terrain, options, output_directory, *, log=None):
             "pool_id": labels.reshape(shape), "hydraulic_gap": (gap & land.ravel()).reshape(shape),
             "fill_ceiling_m": work.fill_ceiling.reshape(shape), "roughness_m": roughness,
             "unresolved_terminal": unresolved.reshape(shape), "inland_lake_mask": inland_lake.reshape(shape),
+            **({"breach_m": work.breach.reshape(shape)} if work.breach is not None else {}),
         },
     }

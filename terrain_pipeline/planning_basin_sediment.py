@@ -7,6 +7,7 @@ import numpy as np
 from numba import njit
 from scipy.spatial import cKDTree
 
+from .planning_basin_fans import FanSurface, InletSources, settle_fan
 from .planning_flow import SECONDS_PER_YEAR, runoff_factor
 from .pyramid_closed_basins import SALT_FLAT, _equilibrium_stage
 
@@ -22,6 +23,12 @@ class BasinForcing:
     denudation_m_per_myr: float = 50.
     wetland_depth_m: float = 2.
     area_exponent: float = .45
+
+
+@dataclass(frozen=True)
+class FanForcing(BasinForcing):
+    bury_m: float = 0.
+    runoff_volume: np.ndarray | None = None
 
 
 @njit(cache=True)
@@ -69,6 +76,8 @@ class BasinWork:
     fill_ceiling: np.ndarray
     water_kind: np.ndarray
     bay: np.ndarray
+    original: np.ndarray
+    breach: np.ndarray | None = None
 
 
 def _least_cost_path(work, basin_id, spill, minimum_level):
@@ -226,20 +235,41 @@ def _deposit_basin(bed, rise, anchor_limit, spill, volume, cell_area):
     return np.maximum(bed, np.minimum(spill, low + rise)), False
 
 
-def _deposit_and_stage(work, cells, donors, outlet, discharge, slope, budget, record):
+@dataclass(frozen=True)
+class BasinDeposit:
+    outlet: float
+    discharge: float
+    budget: float
+    record: object
+
+
+def _deposit_and_stage(work, cells, donors, slope, job, sources, forcing):
+    outlet, discharge, budget, record = job.outlet, job.discharge, job.budget, job.record
     floor = int(np.ravel_multi_index(record.floor_cell_rc, work.mesh.shape))
     anchor = floor if record.endorheic else int(work.network.spill_cells[record.basin_id])
-    # The slope perturbation is restricted to the registered fan corridor.
-    grade = np.full(cells.size, np.clip(1.2e-3 * max(discharge, 1e-30)**-.30, 2e-5, 2e-3))
-    steep = donors[slope[donors] > 2e-3]
-    if steep.size:
-        near, _ = cKDTree(work.positions[steep]).query(work.positions[cells], distance_upper_bound=40_000.)
-        grade[np.isfinite(near)] *= 2.5
+    grade = np.clip(1.2e-3 * max(discharge, 1e-30)**-.30, 2e-5, 2e-3)
     cell_area = work.mesh.spacing_m**2
     prior = work.bed[cells]
-    rise = _path_rise(work.mesh, cells, anchor, grade)
     spill = record.spill_elevation_m
-    updated, filled = _deposit_basin(prior, rise, outlet, spill, budget * ISOSTATIC_LIFT, cell_area)
+    details = {}
+    selected = sources.select(cells, budget) if sources is not None else ()
+    if len(selected):
+        fan = FanSurface.build(work.mesh, cells, prior, (anchor, spill, grade, forcing.bury_m), sources, selected)
+        anchor_level = float(prior.min()) if record.endorheic else outlet
+        updated, filled, details = settle_fan(
+            fan, record.endorheic, anchor_level, budget * ISOSTATIC_LIFT / cell_area,
+            budget, forcing.wetland_depth_m)
+        details["trap_lift_m3"] = details.pop("trap_lift_cell_m") * cell_area / ISOSTATIC_LIFT
+    else:
+        grades = np.full(cells.size, grade)
+        steep = donors[slope[donors] > 2e-3]
+        if steep.size:
+            near, _ = cKDTree(work.positions[steep]).query(work.positions[cells], distance_upper_bound=40_000.)
+            grades[np.isfinite(near)] *= 2.5
+        rise = _path_rise(work.mesh, cells, anchor, grades)
+        updated, filled = _deposit_basin(prior, rise, outlet, spill, budget * ISOSTATIC_LIFT, cell_area)
+        if sources is not None:
+            details["inlets"] = []
     change = updated - prior
     work.deposit[cells] += change
     work.fill_ceiling[cells[change > 0.]] = spill
@@ -257,7 +287,7 @@ def _deposit_and_stage(work, cells, donors, outlet, discharge, slope, budget, re
     work.stage[cells[wet]] = stage
     work.water_kind[cells] = record.water_class if record.endorheic else 0
     work.bay[cells] = record.marine
-    return used, filled, float(stage)
+    return used, filled, float(stage), details
 
 
 def start_sediment(initial, land, outlets, mesh, forcing):
@@ -265,7 +295,8 @@ def start_sediment(initial, land, outlets, mesh, forcing):
     cover = land.ravel()
     work = BasinWork(bed, np.zeros_like(bed), np.zeros_like(bed), np.full_like(bed, np.nan),
                      mesh, _positions(mesh), outlets.ravel(), outlets.ravel(), cover, None,
-                     np.full_like(bed, np.nan), np.zeros(bed.size, np.uint8), np.zeros(bed.size, bool))
+                     np.full_like(bed, np.nan), np.zeros(bed.size, np.uint8), np.zeros(bed.size, bool),
+                     initial.ravel())
     slope = land_slope(bed, cover, mesh.indptr, mesh.indices, mesh.edge_length_m)
     mean_slope = slope[cover].mean()
     relative_slope = slope / mean_slope if mean_slope > 0. else np.zeros_like(slope)
@@ -287,6 +318,8 @@ def process_basins(work, rock, classification, forcing, local, slope):
     export = {"marine": 0., "frame": 0., "inland": 0.}
     carried = np.where(owned, 0., local)
     rows = [None] * count
+    sources = (InletSources.trace(network, local, forcing.runoff_volume, work.mesh.spacing_m**2, work.original)
+               if isinstance(forcing, FanForcing) else None)
     for basin_id in network.cascade:
         record = classification.records[basin_id]
         cells = pools[basin_id]
@@ -306,7 +339,8 @@ def process_basins(work, rock, classification, forcing, local, slope):
         outlet, opening_rock, max_cut, rock_length, path = _open(work, record, lower, reach)
         opening = opening_rock * ROCK_TO_SEDIMENT
         supply = supplied[basin_id] + incoming[basin_id]
-        deposited, filled, stage = _deposit_and_stage(work, cells, donors[basin_id], outlet, q, slope, supply, record)
+        job = BasinDeposit(outlet, q, supply, record)
+        deposited, filled, stage, details = _deposit_and_stage(work, cells, donors[basin_id], slope, job, sources, forcing)
         remainder = max(float(supply - deposited), 0.)
         outgoing = 0. if record.endorheic else remainder
         stored = remainder if record.endorheic else 0.
@@ -317,6 +351,10 @@ def process_basins(work, rock, classification, forcing, local, slope):
         elif destination >= 0:
             incoming[destination] += outgoing + opening
             upstream_area[destination] += contributing_area
+            if sources is not None:
+                upstream_cell = cells[network.receiver[cells] == rim]
+                upstream_cell = upstream_cell[np.argmax(work.original[upstream_cell])]
+                sources.spill(rim, upstream_cell, outgoing + opening, contributing_area, record.outflow_m3_year)
         else:
             release = floor if rim < 0 else rim
             terminal = _terminal(release, network.receiver, work)
@@ -334,6 +372,7 @@ def process_basins(work, rock, classification, forcing, local, slope):
             "rock_sill_length_m": rock_length,
             "equilibrium_lake_area_m2": record.equilibrium_lake_area_m2, "stage_m": stage,
             "terminal_kind": terminal, "opening_terminal_kind": terminal if opening else "none",
+            **details,
         }
     # Direct coastal and frame catchments never encounter a depression.
     terminal_nodes = terminal_index(network.receiver, network.order)

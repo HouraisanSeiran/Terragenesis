@@ -42,6 +42,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass, asdict
 import json
+import math
 from pathlib import Path
 import time
 
@@ -113,6 +114,18 @@ def _window_runoff(bed, land, origin, shape, dx, seed, domain):
     sampled = PlanningClimate(climate.grid, {RUNOFF: annual}, {}, climate.identity, land40=climate.land40)
     runoff = np.maximum(sampled.at_grid(RUNOFF, origin, shape, dx, land=land), 0.)
     return dict(annual_runoff_mm=runoff, reference_runoff_mm=PlanningLoopConfig().reference_runoff_mm)
+
+
+MIN_SIZE_CELLS = 64          # about 61 km
+MAX_SIZE_CELLS = 2_100       # about 2,016 km: the largest window the base was run at (r21)
+
+
+def _window_has_land(seed, origin, size_cells):
+    """Cheap pre-check of the P1 land mask of a window (the same coast rule ``build_construction`` uses)."""
+    from .regional_orogen_relief import coast_land, landform
+    axis = np.arange(size_cells) * SPACING_M
+    x, z = np.meshgrid(origin[0] + axis, origin[1] + axis)
+    return bool(coast_land(seed, landform(seed, x, z), origin, (size_cells, size_cells), SPACING_M).any())
 
 
 SEARCH_SPACING_M = 20_000.0
@@ -362,39 +375,73 @@ def main(argv=None):
                         "default seed and no origin is given)")
     p.add_argument("--threads", type=int, default=2)
     p.add_argument("--lowland-roughness-mode", choices=("b2", "t8"), default="t8",
-                   help="lowland weight: b2 150–300 km ramp or b3/t8 0–10 km smoothstep (default)")
-    p.add_argument("--no-lowland-roughness", action="store_true", help="use the previous base b initial surface")
+                   help="how far from mountains the lowland roughness fades in: b2 over 150-300 km, "
+                        "t8 over 0-10 km (default)")
+    p.add_argument("--no-lowland-roughness", action="store_true", help="start from the earlier, smooth initial surface")
     p.add_argument("--png", action="store_true", help="also write a hillshade PNG (needs matplotlib)")
     p.add_argument("--plateau-outline-fractal", action="store_true", help="try the fractal P1 plateau outline")
     p.add_argument("--plateau-atlas", help="try a prepared world-coordinate P1 plateau atlas")
     p.add_argument("--hotspot-outline-fractal", action=argparse.BooleanOptionalAction, default=False,
-                   help="warp the P2 hotspot and companion hard-rock outline (b4 candidate, default off)")
+                   help="warp the hotspot and companion hard-rock outline (experimental, default off)")
     p.add_argument("--use-plateau-atlas", action="store_true",
-                   help="prepare and use the world plateau atlas (b4 candidate, default off)")
-    p.add_argument("--no-plateau-atlas", action="store_true", help="use the b3 P1 plateau forcing (default)")
+                   help="prepare and use the world plateau atlas (experimental, default off)")
+    p.add_argument("--no-plateau-atlas", action="store_true", help="use the standard plateau forcing (default)")
     p.add_argument("--plateau-atlas-cache", help="directory for automatically prepared atlases")
     p.add_argument("--planning-core-origin-m", nargs=2, type=float, default=PlanningDomain().core_origin_m,
                    metavar=("X", "Z"), help="lower corner of the 6000 km planning core")
     p.add_argument("--plateau-b3a", action="store_true", help="add fine plateau outline detail (default off)")
     p.add_argument("--plateau-b3b", action="store_true", help="vary rim uplift and erodibility; requires B3a")
     p.add_argument("--flow-erosion", action=argparse.BooleanOptionalAction, default=True,
-                   help="scale incision by upstream mean runoff (default); --no-flow-erosion gives b3")
+                   help="scale river incision by upstream mean runoff (default); --no-flow-erosion uses uniform incision")
+    p.add_argument("--land-band", nargs=2, type=float, metavar=("LOW", "HIGH"),
+                   help="hold the land fraction of --land-frame in [LOW, HIGH] (default: planning core, "
+                        "0.25 0.50); a window cut from a world map must use the map's band and frame")
+    p.add_argument("--land-frame", nargs=3, type=float, metavar=("X0", "Z0", "SIDE"),
+                   help="square the land band applies to, in metres (default with --land-band: the "
+                        "10,000 km world map frame)")
     a = p.parse_args(argv)
+    if a.land_band is not None or a.land_frame is not None:
+        from terrain_pipeline.world_water_layout import LayoutError, set_land_policy
+        try:
+            set_land_policy(a.land_frame, a.land_band)
+        except LayoutError as error:
+            p.error(f"--land-band / --land-frame: {error}")
     if a.plateau_atlas and a.no_plateau_atlas:
         p.error("--plateau-atlas and --no-plateau-atlas are mutually exclusive")
     if (a.origin_x_m is None) != (a.origin_z_m is None):
         p.error("give both --origin-x-m and --origin-z-m, or neither")
     if a.auto_origin and a.origin_x_m is not None:
         p.error("--auto-origin and an explicit origin are mutually exclusive")
+    if not 0 <= a.seed < 2**64:
+        p.error("--seed must be between 0 and 2**64 - 1")
+    if not math.isfinite(a.size_km):
+        p.error("--size-km must be a finite number")
     size_cells = int(round(a.size_km * 1000 / SPACING_M))
+    if not MIN_SIZE_CELLS <= size_cells <= MAX_SIZE_CELLS:
+        p.error(f"--size-km must be between {MIN_SIZE_CELLS * SPACING_M / 1000:.0f} and "
+                f"{MAX_SIZE_CELLS * SPACING_M / 1000:.0f} km (960 m cells)")
+    if a.origin_x_m is not None and not (math.isfinite(a.origin_x_m) and math.isfinite(a.origin_z_m)):
+        p.error("the origin must be finite")
+    if a.out.exists() and not a.out.is_dir():
+        p.error(f"--out {a.out} exists and is not a folder")
     domain = PlanningDomain(tuple(a.planning_core_origin_m))
+    if (a.origin_x_m is None) and size_cells * SPACING_M > domain.core_side_m and (
+            a.auto_origin or a.seed != MountainRegionConfig.world_seed):
+        p.error("the window is larger than the planning core: give an origin or a smaller --size-km")
     if a.origin_x_m is not None:
         origin = (a.origin_x_m, a.origin_z_m)
+        if not (a.plateau_atlas or a.use_plateau_atlas or a.plateau_outline_fractal) and not _window_has_land(
+                a.seed, origin, size_cells):
+            p.error("no land in this window; pick another origin (e.g. on land in a world map) or omit the "
+                    "origin to let the program search for a mountain window")
     elif a.auto_origin or a.seed != MountainRegionConfig.world_seed:
         print("searching the planning core for a mountain window (20 km P1 + P2, about a minute) ...", flush=True)
         origin, found = find_mountain_origin(a.seed, size_cells * SPACING_M, domain)
         print(f"origin ({origin[0]:.0f}, {origin[1]:.0f}) m: land {found['land_fraction']:.2f}, "
               f"coarse target p90 {found['target_p90_m']:.0f} m", flush=True)
+        if found["land_fraction"] <= 0:
+            p.error("the planning core of this seed has no land at this window size; pick an origin on land "
+                    "in a world map (python -m terrain_pipeline.world_map)")
     else:
         # Registered window of the default seed (flash-base-r37).
         origin = (MountainRegionConfig.origin_x_m, MountainRegionConfig.origin_z_m)
@@ -418,6 +465,10 @@ def main(argv=None):
     for option in ("plateau_outline_fractal", "plateau_atlas", "plateau_atlas_cache"):
         if not config_record[option]:
             del config_record[option]
+    if a.land_band is not None or a.land_frame is not None:
+        from terrain_pipeline.world_water_layout import land_policy
+        frame, band = land_policy()
+        config_record["land_policy"] = dict(frame_m=list(frame), band=list(band))
     (a.out / "mountain-region.json").write_text(
         json.dumps(dict(config=config_record, **result["stats"]), indent=2) + "\n", encoding="utf-8")
     if a.png:

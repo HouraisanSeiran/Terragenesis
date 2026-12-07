@@ -2,3 +2,6 @@ __pycache__/
 .venv/
 .pytest_cache/
 *.py[co]
+
+# showcase results
+showcase-output/

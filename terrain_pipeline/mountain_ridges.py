@@ -154,6 +154,10 @@ def _resample(pts, step):
 
 
 def _normals(pts):
+    if len(pts) < 2:        # a belt that collapsed to one vertex has no direction; its tangent is never used
+        t = np.zeros((len(pts), 2))
+        t[:, 0] = 1.0
+        return t, np.stack([-t[:, 1], t[:, 0]], 1)
     t = np.gradient(pts, axis=0)
     t /= np.maximum(np.hypot(t[:, 0], t[:, 1]), 1e-9)[:, None]
     return t, np.stack([-t[:, 1], t[:, 0]], 1)     # tangent, left normal

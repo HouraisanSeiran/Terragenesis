@@ -95,9 +95,18 @@ python showcase/server.py          # 打开 http://127.0.0.1:8770
 
 ## 和其他工具的区别
 
-- **World Machine、Gaea 等**是基于节点的高度图编辑器，带侵蚀滤镜，地形由你来设计。Terragenesis 没有编辑器：板块运动决定山脉的位置，其余一切由一个种子决定。
-- **mapgen4 等地图生成器**又快又能交互，高程来自噪声和手绘，河流顺着高程走。Terragenesis 慢得多，但它的河流会随时间侵蚀地形，下切多快由气候的径流决定。
-- **学习型生成器**（例如在 DEM 上训练的扩散模型）需要训练数据，也不守恒水和泥沙。Terragenesis 用写明常数的过程模型，不需要数据。（以后可能用一个学习模型补 960 m 以下的细节，见路线图。它只做细化，不决定地形。）
+核心方程不是新的。不同在于输入从哪来、哪些过程耦合在一起。
+
+- **"抬升 + 河流下切"的图形学论文**是直接前辈：[Cordonnier 等 2016](https://hal.science/hal-01262376)、[Schott 等 2023](https://h-schott.github.io/publications/uplift/publi_uplift.html)、[Tzathas 等 2024](https://diglib.eg.org/handle/10.1111/cgf15033)。用户画一张抬升图，河流下切方程刻出地形，可以交互，或者用解析解一次算出。Terragenesis 用的是同一类方程，但有三点不同：
+  - 抬升来自板块运动和造山带网络，不靠手画；
+  - 下切速度按气候算出的径流加权；
+  - 大陆规划层加上了水量平衡、内流盆地、湖泊和泥沙填积。
+
+  代价是更慢、不能编辑、只有 960 m 精度。
+- **World Machine、Gaea 等**是基于节点的高度图编辑器，带侵蚀滤镜，地形由你来设计，细节（米级）和控制力都强得多。Terragenesis 没有编辑器：板块运动决定山脉的位置，其余一切由一个种子决定。
+- **mapgen4、Azgaar 等地图生成器**又快又能交互，高程来自噪声和手绘，河流顺着高程走。Terragenesis 慢得多，但它的河流会随时间侵蚀地形，下切多快由气候的径流决定。
+- **整颗星球的世界生成器**，例如 [WorldEngine](https://github.com/Mindwerks/worldengine)、[Undiscovered Worlds](https://github.com/JonathanCRH/Undiscovered_Worlds)，在整个球面上模拟板块、气候和河流。Terragenesis 不做球面（世界地图是 10,000 km 见方），但它的山是河流刻出来的，盆地和湖泊由水量平衡决定。
+- **学习型生成器**，例如 [Terrain Diffusion](https://github.com/xandergos/terrain-diffusion)，从地球高程数据学习，能在 GPU 上实时生成无限、种子一致、带 30 m 真实细节的地形。它不保证河流连通，也不守恒水和泥沙。Terragenesis 用写明常数的过程模型，不需要数据。（以后可能用一个学习模型补 960 m 以下的细节，见路线图。它只做细化，不决定地形。）
 
 ## 对照地球和已知局限
 

@@ -95,9 +95,18 @@ Modules whose names contain `candidate`, and the `plateau_*` modules, are experi
 
 ## How it differs
 
-- **World Machine, Gaea and similar tools** are node-based heightmap editors with erosion filters. You design the terrain. Terragenesis has no editor: plate motion decides where the ranges go, and one seed decides everything else.
-- **mapgen4 and similar map generators** are fast and interactive. Elevation comes from noise and painting, and rivers follow that elevation. Terragenesis is much slower, but its rivers erode the terrain over time and the climate's runoff sets how fast they cut.
-- **Learned generators**, such as diffusion models trained on DEMs, need training data and do not conserve water or sediment. Terragenesis uses process models with stated constants and needs no data. (A learned model may later add the detail below 960 m; see the roadmap. It would only refine, not decide, the terrain.)
+The core equations are not new. What differs is where the inputs come from and what is coupled to what.
+
+- **Uplift and stream-power papers** are the direct predecessors: [Cordonnier et al. 2016](https://hal.science/hal-01262376), [Schott et al. 2023](https://h-schott.github.io/publications/uplift/publi_uplift.html) and [Tzathas et al. 2024](https://diglib.eg.org/handle/10.1111/cgf15033). You paint an uplift map, and stream-power erosion carves the relief, interactively or analytically. Terragenesis uses the same family of equations, but:
+  - the uplift comes from plate motion and an orogen network, not from a painted map;
+  - incision is scaled by runoff from a solved climate;
+  - a continental planning layer adds water balance, endorheic basins, lakes and sediment fill.
+
+  In exchange it is slower, cannot be edited, and runs only at 960 m.
+- **World Machine, Gaea and similar tools** are node-based heightmap editors with erosion filters. You design the terrain, with far more detail (metres) and control. Terragenesis has no editor: plate motion decides where the ranges go, and one seed decides everything else.
+- **mapgen4, Azgaar and similar map generators** are fast and interactive. Elevation comes from noise and painting, and rivers follow that elevation. Terragenesis is much slower, but its rivers erode the terrain over time and the climate's runoff sets how fast they cut.
+- **Whole-planet generators** such as [WorldEngine](https://github.com/Mindwerks/worldengine) and [Undiscovered Worlds](https://github.com/JonathanCRH/Undiscovered_Worlds) simulate plates, climate and rivers over a whole sphere. Terragenesis does not do a sphere (its world map is a 10,000 km square), but its mountains are carved by rivers, and its basins and lakes come from water balance.
+- **Learned generators** such as [Terrain Diffusion](https://github.com/xandergos/terrain-diffusion) make infinite, seed-consistent terrain with realistic 30 m detail in real time on a GPU, learned from Earth elevation data. They do not guarantee connected rivers and do not conserve water or sediment. Terragenesis uses process models with stated constants and needs no data. (A learned model may later add the detail below 960 m; see the roadmap. It would only refine, not decide, the terrain.)
 
 ## How it compares with Earth, and known limits
 

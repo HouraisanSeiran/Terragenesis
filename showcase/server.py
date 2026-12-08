@@ -50,9 +50,9 @@ REGION_SIZES_KM = (300, 600, 1000)
 REGION_ESTIMATE_S = {300: 60, 600: 170, 1000: 420}     # terrain + styled picture, 8-core laptop
 # Two world-map levels. A coarser grid than 20 km is not faster: the time goes into the plate network of the
 # whole frame.
-LEVELS = {
-    "quick": dict(seconds=50),
+LEVELS = {                          # first = default: a quick map has no mountains to click on
     "full": dict(seconds=300),
+    "quick": dict(seconds=50),
 }
 DEFAULT_SEED = 20260903
 NPZ = {"world": "world-map.npz", "region": "mountain-region.npz"}
@@ -97,7 +97,7 @@ def _check_params(values, kind):
 class WorldRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     seed: int = Field(DEFAULT_SEED, ge=0, le=2**63 - 1)
-    level: Literal["quick", "full"] = "quick"
+    level: Literal["quick", "full"] = "full"
     land_low: float = Field(0.30, gt=0, lt=1)
     land_high: float = Field(0.40, gt=0, lt=1)
     params: dict = Field(default_factory=dict)
@@ -183,7 +183,7 @@ class Jobs:
                     levels=[dict(id=k, seconds=v["seconds"]) for k, v in LEVELS.items()],
                     region_sizes_km=list(REGION_SIZES_KM),
                     region_seconds={str(k): v for k, v in REGION_ESTIMATE_S.items()},
-                    defaults=dict(seed=DEFAULT_SEED, level="quick", land_low=0.30, land_high=0.40))
+                    defaults=dict(seed=DEFAULT_SEED, level="full", land_low=0.30, land_high=0.40))
 
     def list(self):
         with self._lock:

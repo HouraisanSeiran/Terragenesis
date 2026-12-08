@@ -1,8 +1,8 @@
 """Seed-to-mountains regional entry: the Flash base recipe on one finite window.
 
-The default is base b3 with runoff-scaled incision (``--flow-erosion``, tag
-``flash-base-r37``); ``--no-flow-erosion`` reproduces base b3. The b4 plateau
-candidates (``--use-plateau-atlas``, ``--hotspot-outline-fractal``) stay off.
+The default scales river incision by upstream runoff (``--flow-erosion``);
+``--no-flow-erosion`` uses uniform incision. The experimental plateau options
+(``--use-plateau-atlas``, ``--hotspot-outline-fractal`` and others) stay off.
 
 Chain (all inputs derived from the world seed; no saved intermediate files):
 
@@ -74,9 +74,9 @@ class MountainRegionConfig:
     lowland_roughness: bool = True
     lowland_roughness_mode: str = "t8"
     plateau_outline_fractal: bool = False
-    hotspot_outline_fractal: bool = False  # b4 candidate; off until the rim fix (r35 review)
+    hotspot_outline_fractal: bool = False  # experimental; off until its plateau-rim artefact is fixed
     plateau_atlas: str | None = None
-    use_plateau_atlas: bool = False  # b4 candidate; off until the rim fix (r35 review)
+    use_plateau_atlas: bool = False  # experimental; off until its plateau-rim artefact is fixed
     planning_domain: PlanningDomain = PlanningDomain()
     plateau_atlas_cache: str | None = None
     plateau_b3a: bool = False
@@ -379,18 +379,19 @@ def main(argv=None):
                         "t8 over 0-10 km (default)")
     p.add_argument("--no-lowland-roughness", action="store_true", help="start from the earlier, smooth initial surface")
     p.add_argument("--png", action="store_true", help="also write a hillshade PNG (needs matplotlib)")
-    p.add_argument("--plateau-outline-fractal", action="store_true", help="try the fractal P1 plateau outline")
-    p.add_argument("--plateau-atlas", help="try a prepared world-coordinate P1 plateau atlas")
-    p.add_argument("--hotspot-outline-fractal", action=argparse.BooleanOptionalAction, default=False,
+    x = p.add_argument_group("experimental options (all off by default)")
+    x.add_argument("--plateau-outline-fractal", action="store_true", help="try the fractal P1 plateau outline")
+    x.add_argument("--plateau-atlas", help="try a prepared world-coordinate P1 plateau atlas")
+    x.add_argument("--hotspot-outline-fractal", action=argparse.BooleanOptionalAction, default=False,
                    help="warp the hotspot and companion hard-rock outline (experimental, default off)")
-    p.add_argument("--use-plateau-atlas", action="store_true",
+    x.add_argument("--use-plateau-atlas", action="store_true",
                    help="prepare and use the world plateau atlas (experimental, default off)")
     p.add_argument("--no-plateau-atlas", action="store_true", help="use the standard plateau forcing (default)")
-    p.add_argument("--plateau-atlas-cache", help="directory for automatically prepared atlases")
+    x.add_argument("--plateau-atlas-cache", help="directory for automatically prepared atlases")
     p.add_argument("--planning-core-origin-m", nargs=2, type=float, default=PlanningDomain().core_origin_m,
                    metavar=("X", "Z"), help="lower corner of the 6000 km planning core")
-    p.add_argument("--plateau-b3a", action="store_true", help="add fine plateau outline detail (default off)")
-    p.add_argument("--plateau-b3b", action="store_true", help="vary rim uplift and erodibility; requires B3a")
+    x.add_argument("--plateau-b3a", action="store_true", help="add fine plateau outline detail (default off)")
+    x.add_argument("--plateau-b3b", action="store_true", help="vary rim uplift and erodibility; requires B3a")
     p.add_argument("--flow-erosion", action=argparse.BooleanOptionalAction, default=True,
                    help="scale river incision by upstream mean runoff (default); --no-flow-erosion uses uniform incision")
     p.add_argument("--land-band", nargs=2, type=float, metavar=("LOW", "HIGH"),
@@ -443,7 +444,7 @@ def main(argv=None):
             p.error("the planning core of this seed has no land at this window size; pick an origin on land "
                     "in a world map (python -m terrain_pipeline.world_map)")
     else:
-        # Registered window of the default seed (flash-base-r37).
+        # Fixed window of the default seed (the README hash refers to it).
         origin = (MountainRegionConfig.origin_x_m, MountainRegionConfig.origin_z_m)
     config = MountainRegionConfig(world_seed=a.seed, origin_x_m=origin[0], origin_z_m=origin[1],
                                   size_cells=size_cells, threads=a.threads,

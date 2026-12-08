@@ -20,7 +20,7 @@
       levelShort: {quick: 'quick', full: 'full'},
       status: {queued: 'queued', running: 'running', succeeded: 'done', failed: 'failed', cancelled: 'cancelled', interrupted: 'interrupted'},
       groupWorld: 'world', groupRegion: 'window', on: 'on', off: 'off', dblclick: 'Double-click to reset',
-      noWorld: 'No world map yet. Set the parameters on the left and click "Generate world map" (quick: under a minute).',
+      noWorld: 'No world map yet. Set the parameters on the left and click "Generate world map" (full: about 5 minutes; quick: under a minute, but land and sea only).',
       firstWorld: 'Generate a world map first, then click on it to pick the window centre.',
       clickWorld: 'Click on the world map to pick the window centre.',
       plateChanged: 'The "World and plates" parameters changed: a window keeps the plate parameters of its world map. Generate the world map again to use the new ones.',
@@ -55,7 +55,7 @@
       levelShort: {quick: '快速', full: '完整'},
       status: {queued: '排队中', running: '运行中', succeeded: '已完成', failed: '失败', cancelled: '已取消', interrupted: '已中断'},
       groupWorld: '世界', groupRegion: '局部', on: '开', off: '关', dblclick: '双击恢复默认',
-      noWorld: '还没有世界地图。左边设好参数，点"生成世界地图"。快速档不到 1 分钟。',
+      noWorld: '还没有世界地图。左边设好参数，点"生成世界地图"。完整档约 5 分钟；快速档不到 1 分钟，但只有海陆。',
       firstWorld: '先生成世界地图，再在图上点一下选中心。',
       clickWorld: '在世界地图上点一下，选局部地图的中心。',
       plateChanged: '「世界与板块」的参数改了：局部地图会沿用当前世界地图的板块参数。要用新参数，先重新生成世界地图。',
@@ -123,7 +123,7 @@
     document.querySelectorAll('[data-tt]').forEach(el => { el.title = t()[el.dataset.tt]; });
     $('lang').textContent = lang === 'zh' ? 'English' : '中文';
     if (!opts) return;
-    const level = $('level').value || 'quick';
+    const level = $('level').value || opts.defaults.level;
     $('level').innerHTML = '';
     for (const l of opts.levels) { const o = document.createElement('option'); o.value = l.id; o.textContent = `${t().levels[l.id]}, ${t().approx(dur(l.seconds))}`; $('level').append(o); }
     $('level').value = level;

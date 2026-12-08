@@ -23,8 +23,8 @@ One job runs at a time. Jobs and their pictures stay on disk, and "Recent" reope
 ## Use
 
 1. **World map.** Set the seed, the land fraction band and the detail level, then "Generate world map".
-   - Quick: land and sea on 50 km cells, under a minute.
-   - Full: plus coarse mountain heights on 20 km cells and the planning-layer climate, about 4 minutes. Most of the time goes into the plate network of the whole 10,000 km frame.
+   - Full (the default): land, sea, coarse mountain heights on 20 km cells and the planning-layer climate, about 4–5 minutes. Most of the time goes into the plate network of the whole 10,000 km frame. Click on a mountain belt for a window with relief.
+   - Quick: land and sea only on 50 km cells, under a minute. Good for choosing a seed and a land fraction, not for choosing a window.
 2. **Window.** Click on the world map to pick the centre, choose 300, 600 or 1,000 km, then "Generate window" (600 km: about 2–3 minutes with the picture). A window uses the plate parameters and the land band of its world map, so it shows the same coast and mountain belts.
 3. **Views.** Styled, plain (the hillshade of `--png`) or 3-D. In 3-D: drag to rotate, wheel to zoom, right-drag to pan; the slider sets the vertical exaggeration.
 

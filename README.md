@@ -8,7 +8,7 @@ Terragenesis generates terrain from a single seed by simulating the processes th
 - rivers cut valleys while the crust rebounds;
 - a coarse planning layer solves the climate, decides which basins drain to the sea, and settles lakes and sediment fill by water balance.
 
-It runs on the CPU and reads no stored maps. The same seed gives byte-identical output on any machine.
+It runs on the CPU and reads no stored maps. The same seed gives byte-identical output: checked across machines and Python 3.11 patch versions on Windows; Linux and macOS are not checked yet.
 
 > **Status: research prototype.** It makes finite regions (300–2,000 km windows at 960 m) and a 10,000 km world map. The terrain is not yet as good as I want it to be: the land is too flat, ranges are often one-sided, and neighbouring windows do not join seamlessly. See [Known limits](#how-it-compares-with-earth-and-known-limits), [Work in progress](#work-in-progress) and [Roadmap](#roadmap).
 
@@ -30,7 +30,7 @@ It runs on the CPU and reads no stored maps. The same seed gives byte-identical 
 
 ## Quick start
 
-Python 3.11 (the tested version). From the repository root:
+Tested on Windows 10/11 with Python 3.11; Linux and macOS should work but are not tested yet. It needs no GPU, and a few GB of free RAM (each worker process takes about 1 GB). From the repository root:
 
 ```sh
 python -m pip install -r requirements.txt
@@ -55,7 +55,7 @@ python -m terrain_pipeline.mountain_region --out seed-42 --seed 42 --png
   - By default the program uses one worker process fewer than the logical cores, capped by available memory. On Windows it is also capped by the remaining commit limit, because every worker reserves about 1 GB when it loads numpy and scipy.
   - If a pool still runs out of memory, the program retries with fewer workers.
   - To choose yourself, set `TG_WORKERS=4` (or `TG_WORKERS=1` for serial). The worker count never changes the output.
-- **Tests.** `python -m pip install pytest`, then `python -m pytest tests`.
+- **Tests.** `python -m pip install pytest`, then `python -m pytest tests`: 39 files, 270 tests, about 7 minutes on Windows. They cover routing, depression repair, erosion, climate and moisture, the planning layer and its water ledger, the window entry and the command lines, and pin byte-identical outputs where the code promises them.
 
 ## Showcase (local web page)
 
@@ -66,8 +66,8 @@ python -m pip install -r requirements.txt -r showcase/requirements.txt
 python showcase/server.py          # opens http://127.0.0.1:8770
 ```
 
-1. Pick a seed and a land fraction, then generate a world map (quick: land and sea, under a minute; full: plus mountains and climate, about 4 minutes).
-2. Click a spot on the map and generate a 300, 600 or 1,000 km window there (600 km: about 2–3 minutes).
+1. Pick a seed and a land fraction, then generate a world map. The default "full" level shows mountains and climate and takes about 4–5 minutes; "quick" shows only land and sea, in under a minute.
+2. Click a spot on a mountain belt (a lowland spot gives a flat window) and generate a 300, 600 or 1,000 km window there (600 km: about 2–3 minutes).
 3. Switch each picture between the styled map, the plain hillshade and a 3-D view (WebGL2).
 
 A few generation constants can be changed with sliders: plate size, plate boundary warp, uplift, erosion time, angle of repose, erosional rebound, lowland roughness, number of steps. With every slider at its default, the output is byte for byte the command-line output. The page is in English and Chinese. Results stay in `showcase-output/`. Details: [`showcase/README.md`](showcase/README.md).
@@ -89,7 +89,7 @@ The 12 km planning layer (`planning_one_way`) covers up to 10,000 km and works o
 
 - **Climate.** A latitude-belt climate with moisture transport. The sweep solver, `atmosphere_moisture_sweep`, cut a planet-wide solve from about 43 minutes to about 80 seconds.
 - **Basins.** Water balance decides whether each basin drains inland or to the sea. Outlets are cut according to discharge and landscape age.
-- **Sediment.** Depressions fill with sediment, with mass conserved and isostasy included. The water left over becomes lakes and wetlands. An option, `FanPlanningOptions`, lets sediment enter at the inlets and build fans from there (`planning_basin_fans`).
+- **Sediment.** Depressions fill with sediment from a per-basin volume budget (what is deposited is what the basin received), with isostasy included. The monthly water ledger of the planning core is checked to close. The water left over becomes lakes and wetlands. An option, `FanPlanningOptions`, lets sediment enter at the inlets and build fans from there (`planning_basin_fans`).
 
 Modules whose names contain `candidate`, and the `plateau_*` modules, are experiments that are off by default.
 
@@ -127,7 +127,7 @@ The land is too flat because only orogens are uplifted.
 - Some plateau edges show straight, rectangular steps from the broad-orogen solve.
 - Each window is solved as its own region, with the sea and the window edge as fixed outlets. Neighbouring windows do not join seamlessly.
 - The calibrated constants hold only at 960 m spacing.
-- There is no CI yet; `tests/` holds only one unit-test file. Most code comments are in Chinese.
+- There is no CI yet, and the tests run on Windows only so far. Many modules have no test of their own. Most code comments are in Chinese.
 
 ## Work in progress
 
@@ -136,7 +136,7 @@ What I am working on now (December 2026). None of it is in the default output ye
 - **Windows that agree with the world.** Plates and orogens are being moved into fixed world coordinates, so a window shows the same ranges as the world map and as its neighbours. This works now, but makes a window 75–93% slower. A world-fixed tile cache that gives byte-identical results is being tested to win the time back.
 - **Trunk rivers.** The paths and long profiles of the main rivers will be decided once on the 12 km planning layer and frozen. The 960 m windows will only read them, so a big river continues across window edges.
 - **Closed pits in windows.** Most pits come from uplift gradients, not from erosion. Simple fixes so far either left flat plates or buried mountains, so none has been adopted.
-- **Detail below 960 m.** A small flow-matching model adds 90 m (later 30 m) detail on top of the 960 m heights and rivers. It is trained only on public-domain NASA elevation data (SRTM, later NASADEM). The goal is CPU inference, so that it also runs without an NVIDIA GPU. A first generic model is trained; evaluation is next.
+- **Detail below 960 m.** A small flow-matching model adds 90 m (later 30 m) detail on top of the 960 m heights and rivers. It is trained only on public-domain NASA elevation data (SRTM 90 m now, NASADEM 30 m next). The goal is CPU inference, so that it also runs without an NVIDIA GPU. A first generic model is trained and evaluated; it is not in this repository and not part of any default output.
 
 ## Roadmap
 
@@ -195,7 +195,7 @@ One person built this, with heavy use of AI coding assistants for design discuss
 - Earth statistics;
 - side-by-side images.
 
-Training data for any learned part is limited to public-domain or openly licensed sources.
+Training data for any learned part is limited to public-domain or openly licensed sources (currently only public-domain NASA elevation data).
 
 ## License
 
